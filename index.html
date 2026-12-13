@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SQL Visualizer — run a query in your browser</title>
   <meta name="description" content="Write a SQL query and see the rows. Use the ready tables, create your own table, or change data with INSERT and UPDATE.">
-  <link rel="stylesheet" href="styles.css?v=40">
+  <link rel="stylesheet" href="styles.css?v=41">
 </head>
 <body>
   <header class="site-header">
@@ -16,6 +16,7 @@
       </span>
       <div class="header-actions">
         <button type="button" class="btn small" id="btn-tables" aria-expanded="false" aria-controls="tables-panel">Tables</button>
+        <button type="button" class="btn small" id="btn-learn" aria-expanded="false" aria-controls="learn-panel">Learn &amp; practice</button>
         <button type="button" class="btn small primary" id="btn-new-table" aria-expanded="false" aria-controls="new-table-panel">New table</button>
       </div>
     </div>
@@ -181,27 +182,106 @@
         <p class="viz-tip">One step shows at a time in the middle. Press Play to move through the steps. Use Left/Right keys, Space to play or pause. The table is read first, so FROM runs before SELECT.</p>
       </section>
 
-      <section class="panel" id="learn-panel">
-        <div class="panel-head">
-          <h2>Learn and practice</h2>
-          <span class="muted">Pick a lesson, then try the task.</span>
-        </div>
-        <div class="learn-grid">
+      <section class="panel subpage learn-page" id="learn-panel" aria-labelledby="learn-title" hidden>
+        <div class="subpage-head learn-head">
           <div>
-            <label class="panel-label" for="lesson-select">Lesson</label>
-            <select class="text-input select-input" id="lesson-select"></select>
-            <p class="hint" id="lesson-text"></p>
+            <p class="learn-eyebrow">Learn &amp; practice</p>
+            <h2 id="learn-title">Build SQL step by step</h2>
+            <p class="learn-lead">Read a short lesson, then solve a task. Your progress stays on this device.</p>
           </div>
-          <div>
-            <label class="panel-label" for="practice-select">Practice task</label>
-            <select class="text-input select-input" id="practice-select"></select>
-            <p class="hint" id="practice-task"></p>
-            <div class="button-row">
-              <button type="button" class="btn small" id="btn-load-task">Load task</button>
-              <button type="button" class="btn small primary" id="btn-check-task">Check answer</button>
-              <button type="button" class="btn small" id="btn-show-solution">Show solution</button>
+          <div class="subpage-actions learn-head-actions">
+            <div class="learn-progress-pill" aria-live="polite">
+              <span class="learn-progress-label">Progress</span>
+              <strong id="learn-progress-text">0 / 0 done</strong>
             </div>
-            <div class="message" id="practice-message" role="status" aria-live="polite"></div>
+            <button type="button" class="btn small ghost" id="btn-learn-back">Back to dashboard</button>
+          </div>
+        </div>
+
+        <div class="learn-progress-track" role="progressbar" aria-label="Learning progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span class="learn-progress-fill" id="learn-progress-fill"></span>
+        </div>
+
+        <div class="learn-tabs" role="tablist" aria-label="Learn and practice">
+          <button type="button" class="learn-tab is-on" id="tab-lessons" role="tab" aria-selected="true" aria-controls="learn-lessons-pane" data-learn-tab="lessons">
+            <span class="learn-tab-name">Lessons</span>
+            <span class="learn-tab-meta" id="learn-lessons-meta">0 lessons</span>
+          </button>
+          <button type="button" class="learn-tab" id="tab-practice" role="tab" aria-selected="false" aria-controls="learn-practice-pane" data-learn-tab="practice">
+            <span class="learn-tab-name">Practice</span>
+            <span class="learn-tab-meta" id="learn-practice-meta">0 tasks</span>
+          </button>
+        </div>
+
+        <div class="learn-pane" id="learn-lessons-pane" role="tabpanel" aria-labelledby="tab-lessons">
+          <div class="learn-layout">
+            <div class="learn-list-col">
+              <p class="panel-label">Lessons</p>
+              <div class="learn-card-list" id="lesson-list"></div>
+            </div>
+            <article class="learn-detail" id="lesson-detail" aria-live="polite">
+              <div class="learn-detail-top">
+                <span class="learn-kicker" id="lesson-kicker">Lesson 1</span>
+                <span class="learn-done-badge" id="lesson-done-badge" hidden>Done</span>
+              </div>
+              <h3 class="learn-detail-title" id="lesson-title"></h3>
+              <p class="learn-detail-text" id="lesson-text"></p>
+              <div class="learn-points" id="lesson-points"></div>
+              <div class="learn-example">
+                <div class="learn-example-head">
+                  <span class="panel-label">Example query</span>
+                  <button type="button" class="btn small" id="btn-lesson-load">Try in playground</button>
+                </div>
+                <pre class="learn-code"><code id="lesson-code"></code></pre>
+              </div>
+              <div class="learn-detail-actions">
+                <button type="button" class="btn small" id="btn-lesson-prev">Previous lesson</button>
+                <button type="button" class="btn small primary" id="btn-lesson-done">Mark as done</button>
+                <button type="button" class="btn small" id="btn-lesson-next">Next lesson</button>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="learn-pane" id="learn-practice-pane" role="tabpanel" aria-labelledby="tab-practice" hidden>
+          <div class="learn-layout">
+            <div class="learn-list-col">
+              <p class="panel-label">Tasks</p>
+              <div class="learn-card-list" id="practice-list"></div>
+            </div>
+            <article class="learn-detail" id="practice-detail" aria-live="polite">
+              <div class="learn-detail-top">
+                <span class="learn-kicker" id="practice-kicker">Task 1</span>
+                <span class="learn-diff" id="practice-diff">Easy</span>
+                <span class="learn-done-badge" id="practice-done-badge" hidden>Solved</span>
+              </div>
+              <h3 class="learn-detail-title" id="practice-title"></h3>
+              <p class="learn-detail-text" id="practice-task"></p>
+
+              <div class="learn-hint-box">
+                <button type="button" class="btn small ghost learn-hint-toggle" id="btn-practice-hint" aria-expanded="false" aria-controls="practice-hint">Show hint</button>
+                <p class="learn-hint" id="practice-hint" hidden></p>
+              </div>
+
+              <label class="panel-label" for="practice-answer">Your answer</label>
+              <textarea id="practice-answer" class="sql-input learn-answer" rows="5" spellcheck="false" placeholder="Write your SQL here..."></textarea>
+
+              <div class="button-row learn-action-row">
+                <button type="button" class="btn small primary" id="btn-check-task">Check answer</button>
+                <button type="button" class="btn small" id="btn-practice-reset">Reset answer</button>
+                <button type="button" class="btn small" id="btn-show-solution">Show solution</button>
+                <button type="button" class="btn small" id="btn-practice-load">Try in playground</button>
+              </div>
+              <div class="message" id="practice-message" role="status" aria-live="polite"></div>
+
+              <div class="learn-expected">
+                <div class="learn-example-head">
+                  <span class="panel-label">Expected result</span>
+                  <span class="muted">Your query should return the same rows.</span>
+                </div>
+                <div id="practice-expected"></div>
+              </div>
+            </article>
           </div>
         </div>
       </section>
@@ -210,6 +290,6 @@
 
   <script src="engine.js"></script>
   <script src="sql-advanced.js?v=4"></script>
-  <script src="app.js?v=40"></script>
+  <script src="app.js?v=41"></script>
 </body>
 </html>

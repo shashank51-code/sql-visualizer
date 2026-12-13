@@ -55,11 +55,29 @@
     els.sampleSelect = document.getElementById('sample-select');
     els.historySelect = document.getElementById('history-select');
     els.copyResultBtn = document.getElementById('btn-copy-result');
-    els.lessonSelect = document.getElementById('lesson-select');
+    els.learnPanel = document.getElementById('learn-panel');
+    els.lessonList = document.getElementById('lesson-list');
+    els.lessonKicker = document.getElementById('lesson-kicker');
+    els.lessonTitle = document.getElementById('lesson-title');
     els.lessonText = document.getElementById('lesson-text');
-    els.practiceSelect = document.getElementById('practice-select');
+    els.lessonPoints = document.getElementById('lesson-points');
+    els.lessonCode = document.getElementById('lesson-code');
+    els.lessonDoneBadge = document.getElementById('lesson-done-badge');
+    els.practiceList = document.getElementById('practice-list');
+    els.practiceKicker = document.getElementById('practice-kicker');
+    els.practiceTitle = document.getElementById('practice-title');
     els.practiceTask = document.getElementById('practice-task');
+    els.practiceDiff = document.getElementById('practice-diff');
+    els.practiceHint = document.getElementById('practice-hint');
+    els.practiceAnswer = document.getElementById('practice-answer');
     els.practiceMsg = document.getElementById('practice-message');
+    els.practiceExpected = document.getElementById('practice-expected');
+    els.practiceDoneBadge = document.getElementById('practice-done-badge');
+    els.learnProgressText = document.getElementById('learn-progress-text');
+    els.learnProgressFill = document.getElementById('learn-progress-fill');
+    els.learnProgressTrack = document.querySelector('.learn-progress-track');
+    els.learnLessonsMeta = document.getElementById('learn-lessons-meta');
+    els.learnPracticeMeta = document.getElementById('learn-practice-meta');
 
     els.tablesPanel = document.getElementById('tables-panel');
     els.tablesList = document.getElementById('tables-list');
@@ -86,12 +104,10 @@
     if (els.vizScrub) {
       els.vizScrub.addEventListener('input', function () { vizStop(); vizShow(Number(els.vizScrub.value) - 1); });
     }
-    if (els.lessonSelect) {
-      els.lessonSelect.addEventListener('change', showLesson);
-      els.practiceSelect.addEventListener('change', showTask);
-      document.getElementById('btn-load-task').addEventListener('click', loadTask);
-      document.getElementById('btn-check-task').addEventListener('click', checkTask);
-      document.getElementById('btn-show-solution').addEventListener('click', showSolution);
+    if (els.learnPanel) {
+      document.getElementById('btn-learn').addEventListener('click', openLearn);
+      document.getElementById('btn-learn-back').addEventListener('click', goDashboard);
+      els.learnPanel.addEventListener('click', onLearnClick);
     }
     document.addEventListener('keydown', vizKeyboard);
     loadFromHash();
@@ -252,9 +268,12 @@
   function showPanel(name) {
     els.tablesPanel.hidden = name !== 'tables';
     els.newPanel.hidden = name !== 'new';
-    document.body.classList.toggle('in-subpage', name === 'tables' || name === 'new');
+    if (els.learnPanel) { els.learnPanel.hidden = name !== 'learn'; }
+    document.body.classList.toggle('in-subpage', name === 'tables' || name === 'new' || name === 'learn');
     document.getElementById('btn-tables').setAttribute('aria-expanded', String(name === 'tables'));
     document.getElementById('btn-new-table').setAttribute('aria-expanded', String(name === 'new'));
+    var learnBtn = document.getElementById('btn-learn');
+    if (learnBtn) { learnBtn.setAttribute('aria-expanded', String(name === 'learn')); }
   }
 
   function scrollToPanel(el) {
@@ -663,17 +682,105 @@
   ];
 
   var LESSONS = [
-    { name: 'SELECT basics', text: 'SELECT picks columns. FROM picks the table. WHERE keeps rows that pass a test. ORDER BY sorts. LIMIT cuts the list.', sql: "SELECT name, gpa FROM students WHERE gpa >= 3.5 ORDER BY gpa DESC LIMIT 3;" },
-    { name: 'JOIN', text: 'JOIN links two tables by a shared id. ON says how rows match. LEFT JOIN keeps all left rows.', sql: "SELECT s.name, c.title FROM enrollments e JOIN students s ON e.student_id = s.id JOIN courses c ON e.course_id = c.id LIMIT 5;" },
-    { name: 'GROUP BY and HAVING', text: 'GROUP BY makes groups. COUNT, SUM and AVG work on a group. HAVING filters groups after they are made.', sql: "SELECT city, COUNT(*) AS n FROM students GROUP BY city HAVING COUNT(*) > 1;" },
-    { name: 'CTEs with WITH', text: 'WITH names a result so you can reuse it. The main SELECT reads from that named result.', sql: "WITH good AS (SELECT * FROM students WHERE gpa >= 3.5) SELECT name FROM good;" },
-    { name: 'Window functions', text: 'Window functions rank or carry a value inside a group, without collapsing rows.', sql: "SELECT name, gpa, ROW_NUMBER() OVER (ORDER BY gpa DESC) AS r FROM students;" }
+    {
+      name: 'SELECT basics',
+      sub: 'Columns, filters and top rows',
+      text: 'SELECT picks columns. FROM picks the table. WHERE keeps rows that pass a test. ORDER BY sorts. LIMIT cuts the list.',
+      points: ['SELECT chooses only the columns you need.', 'FROM reads the table. WHERE keeps rows that pass the test.', 'ORDER BY sorts, and LIMIT keeps the first rows.'],
+      sql: "SELECT name, gpa FROM students\nWHERE gpa >= 3.5\nORDER BY gpa DESC\nLIMIT 3;"
+    },
+    {
+      name: 'JOIN',
+      sub: 'Link two tables with a shared id',
+      text: 'JOIN links two tables by a shared id. ON says how rows match. LEFT JOIN keeps all left rows.',
+      points: ['JOIN uses a shared id, like student_id = id.', 'ON says how rows match.', 'LEFT JOIN keeps every left row, even with no match.'],
+      sql: "SELECT s.name, c.title\nFROM enrollments e\nJOIN students s ON e.student_id = s.id\nJOIN courses c ON e.course_id = c.id\nLIMIT 5;"
+    },
+    {
+      name: 'GROUP BY and HAVING',
+      sub: 'Count, sum and filter groups',
+      text: 'GROUP BY makes groups. COUNT, SUM and AVG work on a group. HAVING filters groups after they are made.',
+      points: ['GROUP BY puts rows with the same value in one group.', 'COUNT, SUM and AVG work on a whole group.', 'HAVING tests a group after grouping. WHERE tests rows before grouping.'],
+      sql: "SELECT city, COUNT(*) AS n\nFROM students\nGROUP BY city\nHAVING COUNT(*) > 1;"
+    },
+    {
+      name: 'CTEs with WITH',
+      sub: 'Name a result, then reuse it',
+      text: 'WITH names a result so you can reuse it. The main SELECT reads from that named result.',
+      points: ['WITH makes a named result first.', 'The main SELECT reads from that name.', 'CTEs make long queries easier to read.'],
+      sql: "WITH good AS (\n  SELECT * FROM students WHERE gpa >= 3.5\n)\nSELECT name FROM good;"
+    },
+    {
+      name: 'Window functions',
+      sub: 'Rank rows without collapsing them',
+      text: 'Window functions rank or carry a value inside a group, without collapsing rows.',
+      points: ['ROW_NUMBER ranks rows inside a window.', 'OVER says which rows form the window.', 'Rows stay separate. They do not collapse like GROUP BY.'],
+      sql: "SELECT name, gpa, ROW_NUMBER() OVER (ORDER BY gpa DESC) AS r\nFROM students;"
+    },
+    {
+      name: 'CASE and NULL',
+      sub: 'If tests and missing values',
+      text: 'CASE tests conditions in order and returns a value. NULL means missing. Use IS NULL to test it, and COALESCE to replace it.',
+      points: ['CASE works like if, then, else.', 'NULL never equals a value. Test it with IS NULL.', 'COALESCE returns the first value that is not NULL.'],
+      sql: "SELECT name,\n  CASE WHEN gpa >= 3.5 THEN 'Excellent' ELSE 'Okay' END AS band,\n  COALESCE(gpa, 0) AS shown_gpa\nFROM students;"
+    }
   ];
 
   var TASKS = [
-    { name: 'Task 1 - Top 3 students', task: 'Show name and gpa for the top 3 students by gpa.', check: "SELECT name, gpa FROM students ORDER BY gpa DESC LIMIT 3;", answer: "SELECT name, gpa FROM students ORDER BY gpa DESC LIMIT 3;" },
-    { name: 'Task 2 - Bristol only', task: 'Show all students from Bristol.', check: "SELECT * FROM students WHERE city = 'Bristol';", answer: "SELECT * FROM students WHERE city = 'Bristol';" },
-    { name: 'Task 3 - Count per city', task: 'Count students per city.', check: "SELECT city, COUNT(*) FROM students GROUP BY city;", answer: "SELECT city, COUNT(*) AS n FROM students GROUP BY city;" }
+    {
+      name: 'Top 3 students',
+      sub: 'ORDER BY + LIMIT',
+      difficulty: 'Easy',
+      task: 'Show name and gpa for the top 3 students by gpa.',
+      hint: 'Sort by gpa in descending order, then keep only the first 3 rows.',
+      check: "SELECT name, gpa FROM students ORDER BY gpa DESC LIMIT 3;",
+      answer: "SELECT name, gpa FROM students\nORDER BY gpa DESC\nLIMIT 3;"
+    },
+    {
+      name: 'Bristol only',
+      sub: 'Filter with WHERE',
+      difficulty: 'Easy',
+      task: 'Show all students from Bristol.',
+      hint: 'Use WHERE to keep only the rows where city is Bristol. Text values use single quotes.',
+      check: "SELECT * FROM students WHERE city = 'Bristol';",
+      answer: "SELECT * FROM students\nWHERE city = 'Bristol';"
+    },
+    {
+      name: 'Count per city',
+      sub: 'GROUP BY + COUNT',
+      difficulty: 'Medium',
+      task: 'Count students per city. Show the city and the count.',
+      hint: 'GROUP BY city, then COUNT(*) counts the rows in each group.',
+      check: "SELECT city, COUNT(*) FROM students GROUP BY city;",
+      answer: "SELECT city, COUNT(*) AS n\nFROM students\nGROUP BY city;"
+    },
+    {
+      name: 'High GPA students',
+      sub: 'WHERE with numbers',
+      difficulty: 'Easy',
+      task: 'Show name and gpa for students with a gpa of 3.5 or more.',
+      hint: 'Use WHERE gpa >= 3.5. Numbers do not need quotes.',
+      check: "SELECT name, gpa FROM students WHERE gpa >= 3.5;",
+      answer: "SELECT name, gpa\nFROM students\nWHERE gpa >= 3.5;"
+    },
+    {
+      name: 'Courses with students',
+      sub: 'JOIN two tables',
+      difficulty: 'Medium',
+      task: 'Show each course title with the student name. Use enrollments to link students and courses.',
+      hint: 'Start FROM enrollments. JOIN students on student_id = id. JOIN courses on course_id = id.',
+      check: "SELECT c.title, s.name FROM enrollments e JOIN students s ON e.student_id = s.id JOIN courses c ON e.course_id = c.id;",
+      answer: "SELECT c.title, s.name\nFROM enrollments e\nJOIN students s ON e.student_id = s.id\nJOIN courses c ON e.course_id = c.id;"
+    },
+    {
+      name: 'Band by GPA',
+      sub: 'CASE WHEN',
+      difficulty: 'Hard',
+      task: "Show name, gpa and a band. The band is 'Excellent' when gpa is 3.5 or more, else 'Okay'.",
+      hint: "Use CASE WHEN gpa >= 3.5 THEN 'Excellent' ELSE 'Okay' END AS band.",
+      check: "SELECT name, gpa, CASE WHEN gpa >= 3.5 THEN 'Excellent' ELSE 'Okay' END AS band FROM students;",
+      answer: "SELECT name, gpa,\n  CASE WHEN gpa >= 3.5 THEN 'Excellent' ELSE 'Okay' END AS band\nFROM students;"
+    }
   ];
 
   function formatSQL() {
@@ -889,14 +996,187 @@
     els.historySelect.value = '';
   }
 
-  function initLearn() {
-    if (els.lessonSelect) {
-      fillSelect(els.lessonSelect, LESSONS);
-      showLesson();
+  var LEARN_KEY = 'sqlvis.learn.v1';
+  var lessonIndex = 0;
+  var taskIndex = 0;
+  var learnTab = 'lessons';
+  var learnState = { lessonsDone: {}, tasksDone: {}, answers: {} };
+
+  function loadLearnState() {
+    try {
+      var saved = JSON.parse(window.localStorage.getItem(LEARN_KEY) || 'null');
+      if (saved && typeof saved === 'object') {
+        learnState.lessonsDone = saved.lessonsDone && typeof saved.lessonsDone === 'object' ? saved.lessonsDone : {};
+        learnState.tasksDone = saved.tasksDone && typeof saved.tasksDone === 'object' ? saved.tasksDone : {};
+        learnState.answers = saved.answers && typeof saved.answers === 'object' ? saved.answers : {};
+      }
+    } catch (e) { /* ignore */ }
+  }
+  function saveLearnState() {
+    try { window.localStorage.setItem(LEARN_KEY, JSON.stringify(learnState)); } catch (e) { /* ignore */ }
+  }
+  function clampLearnIndex(value, total) {
+    value = Number(value || 0);
+    if (!isFinite(value)) { return 0; }
+    return Math.max(0, Math.min(Math.floor(value), Math.max(0, total - 1)));
+  }
+  function isLessonDone(i) { return !!learnState.lessonsDone[String(i)]; }
+  function isTaskDone(i) { return !!learnState.tasksDone[String(i)]; }
+  function learnDoneCount() {
+    var n = 0;
+    LESSONS.forEach(function (_, i) { if (isLessonDone(i)) { n++; } });
+    TASKS.forEach(function (_, i) { if (isTaskDone(i)) { n++; } });
+    return n;
+  }
+  function renderLearnProgress() {
+    var total = LESSONS.length + TASKS.length;
+    var done = learnDoneCount();
+    var pct = total ? Math.round((done / total) * 100) : 0;
+    if (els.learnProgressText) { els.learnProgressText.textContent = done + ' / ' + total + ' done'; }
+    if (els.learnLessonsMeta) {
+      var ld = 0;
+      LESSONS.forEach(function (_, i) { if (isLessonDone(i)) { ld++; } });
+      els.learnLessonsMeta.textContent = ld + ' / ' + LESSONS.length + ' done';
     }
-    if (els.practiceSelect) {
-      fillSelect(els.practiceSelect, TASKS);
-      showTask();
+    if (els.learnPracticeMeta) {
+      var td = 0;
+      TASKS.forEach(function (_, i) { if (isTaskDone(i)) { td++; } });
+      els.learnPracticeMeta.textContent = td + ' / ' + TASKS.length + ' solved';
+    }
+    if (els.learnProgressFill) { els.learnProgressFill.style.width = pct + '%'; }
+    if (els.learnProgressTrack) { els.learnProgressTrack.setAttribute('aria-valuenow', String(pct)); }
+  }
+  function learnCardHTML(kind, item, i, done) {
+    var state = done ? (kind === 'lesson' ? 'Done' : 'Solved') : (kind === 'lesson' ? 'Start' : item.difficulty);
+    return '<button type="button" class="learn-card' + (done ? ' is-done' : '') + '" data-learn-kind="' + kind + '" data-learn-index="' + i + '">' +
+      '<span class="learn-card-num">' + (done ? '&#10003;' : (i + 1)) + '</span>' +
+      '<span class="learn-card-main"><span class="learn-card-name">' + escapeHTML(item.name) + '</span>' +
+      '<span class="learn-card-sub">' + escapeHTML(item.sub || '') + '</span></span>' +
+      '<span class="learn-card-state' + (done ? ' is-done' : '') + '">' + escapeHTML(state) + '</span></button>';
+  }
+  function renderLessonList() {
+    if (!els.lessonList) { return; }
+    els.lessonList.innerHTML = LESSONS.map(function (item, i) {
+      return learnCardHTML('lesson', item, i, isLessonDone(i));
+    }).join('');
+    Array.prototype.forEach.call(els.lessonList.querySelectorAll('.learn-card'), function (btn) {
+      btn.classList.toggle('is-on', Number(btn.getAttribute('data-learn-index')) === lessonIndex);
+    });
+  }
+  function renderPracticeList() {
+    if (!els.practiceList) { return; }
+    els.practiceList.innerHTML = TASKS.map(function (item, i) {
+      return learnCardHTML('task', item, i, isTaskDone(i));
+    }).join('');
+    Array.prototype.forEach.call(els.practiceList.querySelectorAll('.learn-card'), function (btn) {
+      btn.classList.toggle('is-on', Number(btn.getAttribute('data-learn-index')) === taskIndex);
+    });
+  }
+  function renderLearnLists() { renderLessonList(); renderPracticeList(); renderLearnProgress(); }
+  function setLearnTab(tab) {
+    learnTab = tab === 'practice' ? 'practice' : 'lessons';
+    var lessonsOn = learnTab === 'lessons';
+    var tabLessons = document.getElementById('tab-lessons');
+    var tabPractice = document.getElementById('tab-practice');
+    var paneLessons = document.getElementById('learn-lessons-pane');
+    var panePractice = document.getElementById('learn-practice-pane');
+    if (tabLessons) { tabLessons.classList.toggle('is-on', lessonsOn); tabLessons.setAttribute('aria-selected', String(lessonsOn)); }
+    if (tabPractice) { tabPractice.classList.toggle('is-on', !lessonsOn); tabPractice.setAttribute('aria-selected', String(!lessonsOn)); }
+    if (paneLessons) { paneLessons.hidden = !lessonsOn; }
+    if (panePractice) { panePractice.hidden = lessonsOn; }
+  }
+  function renderExpected(task) {
+    if (!els.practiceExpected || !task) { return; }
+    try {
+      var out = ADV ? ADV.run(task.check, SQL) : SQL.run(task.check);
+      var cols = out.result.columns;
+      var rows = out.result.rows;
+      els.practiceExpected.innerHTML = rows.length
+        ? tableHTML(cols, rows, 'small') + '<p class="muted">' + rows.length + ' row' + plural(rows.length) + '</p>'
+        : '<p class="empty-note">The expected result has no rows.</p>';
+    } catch (e) {
+      els.practiceExpected.innerHTML = '<p class="empty-note">Expected result is not available.</p>';
+    }
+  }
+  function openLearn() {
+    vizStop();
+    hideViz();
+    savedQuery = els.sql.value;
+    showPanel('learn');
+    setLearnTab(learnTab);
+    renderLearnLists();
+    showLesson();
+    showTask();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function onLearnClick(event) {
+    var tab = event.target.closest('[data-learn-tab]');
+    if (tab) { setLearnTab(tab.getAttribute('data-learn-tab')); return; }
+    var card = event.target.closest('.learn-card');
+    if (card) {
+      var idx = Number(card.getAttribute('data-learn-index'));
+      if (card.getAttribute('data-learn-kind') === 'lesson') { lessonIndex = clampLearnIndex(idx, LESSONS.length); showLesson(); }
+      else { taskIndex = clampLearnIndex(idx, TASKS.length); showTask(); }
+      return;
+    }
+    var id = event.target.id;
+    if (id === 'btn-lesson-prev') { lessonIndex = clampLearnIndex(lessonIndex - 1, LESSONS.length); showLesson(); }
+    else if (id === 'btn-lesson-next') { lessonIndex = clampLearnIndex(lessonIndex + 1, LESSONS.length); showLesson(); }
+    else if (id === 'btn-lesson-done') { toggleLessonDone(); }
+    else if (id === 'btn-lesson-load') { loadLessonToPlayground(); }
+    else if (id === 'btn-practice-hint') { togglePracticeHint(); }
+    else if (id === 'btn-check-task') { checkTask(); }
+    else if (id === 'btn-practice-reset') { resetTaskAnswer(); }
+    else if (id === 'btn-show-solution') { showSolution(); }
+    else if (id === 'btn-practice-load') { loadTask(); }
+  }
+  function togglePracticeHint() {
+    var btn = document.getElementById('btn-practice-hint');
+    if (!els.practiceHint) { return; }
+    var open = els.practiceHint.hidden;
+    els.practiceHint.hidden = !open;
+    if (btn) { btn.textContent = open ? 'Hide hint' : 'Show hint'; btn.setAttribute('aria-expanded', String(open)); }
+  }
+  function toggleLessonDone() {
+    var key = String(lessonIndex);
+    if (learnState.lessonsDone[key]) { delete learnState.lessonsDone[key]; }
+    else { learnState.lessonsDone[key] = true; }
+    saveLearnState();
+    renderLearnLists();
+    showLesson();
+  }
+  function goToPlayground(sql) {
+    if (!sql) { return; }
+    els.sql.value = sql;
+    syncKind();
+    savedQuery = null;
+    showPanel(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    els.sql.focus();
+    setMessage(els.message, 'Loaded from Learn & practice. Press Run query to see the result.', 'info');
+  }
+  function loadLessonToPlayground() {
+    var les = LESSONS[lessonIndex];
+    if (!les) { return; }
+    learnState.lessonsDone[String(lessonIndex)] = true;
+    saveLearnState();
+    renderLearnLists();
+    showLesson();
+    goToPlayground(les.sql);
+  }
+  function initLearn() {
+    loadLearnState();
+    lessonIndex = clampLearnIndex(lessonIndex, LESSONS.length);
+    taskIndex = clampLearnIndex(taskIndex, TASKS.length);
+    setLearnTab('lessons');
+    renderLearnLists();
+    showLesson();
+    showTask();
+    if (els.practiceAnswer) {
+      els.practiceAnswer.addEventListener('input', function () {
+        learnState.answers[String(taskIndex)] = els.practiceAnswer.value;
+        saveLearnState();
+      });
     }
     if (els.sampleSelect) {
       els.sampleSelect.innerHTML = '<option value="">Sample queries...</option>';
@@ -910,51 +1190,127 @@
     refreshHistory();
   }
   function showLesson() {
-    if (!els.lessonSelect) { return; }
-    var i = Number(els.lessonSelect.value || 0);
-    var les = LESSONS[i];
-    if (les && els.lessonText) { els.lessonText.textContent = les.text; }
+    lessonIndex = clampLearnIndex(lessonIndex, LESSONS.length);
+    var les = LESSONS[lessonIndex];
+    if (!les) { return; }
+    if (els.lessonKicker) { els.lessonKicker.textContent = 'Lesson ' + (lessonIndex + 1) + ' of ' + LESSONS.length; }
+    if (els.lessonTitle) { els.lessonTitle.textContent = les.name; }
+    if (els.lessonText) { els.lessonText.textContent = les.text; }
+    if (els.lessonPoints) {
+      els.lessonPoints.innerHTML = (les.points || []).map(function (p) {
+        return '<p class="learn-point"><span class="learn-point-dot" aria-hidden="true"></span><span>' + escapeHTML(p) + '</span></p>';
+      }).join('');
+    }
+    if (els.lessonCode) { els.lessonCode.textContent = les.sql; }
+    if (els.lessonDoneBadge) { els.lessonDoneBadge.hidden = !isLessonDone(lessonIndex); }
+    var doneBtn = document.getElementById('btn-lesson-done');
+    if (doneBtn) { doneBtn.textContent = isLessonDone(lessonIndex) ? 'Done — tap to undo' : 'Mark as done'; }
+    var prevBtn = document.getElementById('btn-lesson-prev');
+    var nextBtn = document.getElementById('btn-lesson-next');
+    if (prevBtn) { prevBtn.disabled = lessonIndex <= 0; }
+    if (nextBtn) { nextBtn.disabled = lessonIndex >= LESSONS.length - 1; }
+    renderLessonList();
+    renderLearnProgress();
   }
   function showTask() {
-    if (!els.practiceSelect) { return; }
-    var i = Number(els.practiceSelect.value || 0);
-    var t = TASKS[i];
-    if (t && els.practiceTask) { els.practiceTask.textContent = t.task; }
+    taskIndex = clampLearnIndex(taskIndex, TASKS.length);
+    var t = TASKS[taskIndex];
+    if (!t) { return; }
+    if (els.practiceKicker) { els.practiceKicker.textContent = 'Task ' + (taskIndex + 1) + ' of ' + TASKS.length; }
+    if (els.practiceTitle) { els.practiceTitle.textContent = t.name; }
+    if (els.practiceTask) { els.practiceTask.textContent = t.task; }
+    if (els.practiceDiff) {
+      els.practiceDiff.textContent = t.difficulty || 'Easy';
+      els.practiceDiff.className = 'learn-diff' + (t.difficulty === 'Hard' ? ' is-hard' : t.difficulty === 'Medium' ? ' is-medium' : '');
+    }
+    if (els.practiceDoneBadge) { els.practiceDoneBadge.hidden = !isTaskDone(taskIndex); }
+    if (els.practiceHint) {
+      els.practiceHint.textContent = t.hint || '';
+      els.practiceHint.hidden = true;
+      var hintBtn = document.getElementById('btn-practice-hint');
+      if (hintBtn) { hintBtn.textContent = 'Show hint'; hintBtn.setAttribute('aria-expanded', 'false'); }
+    }
+    if (els.practiceAnswer) {
+      var saved = learnState.answers[String(taskIndex)];
+      els.practiceAnswer.value = typeof saved === 'string' ? saved : '';
+    }
     if (els.practiceMsg) { setMessage(els.practiceMsg, '', 'info'); }
+    renderExpected(t);
+    renderPracticeList();
+    renderLearnProgress();
   }
   function loadTask() {
-    var t = TASKS[Number(els.practiceSelect.value || 0)];
+    var t = TASKS[taskIndex];
     if (!t) { return; }
-    els.sql.value = '';
-    syncKind();
-    els.sql.focus();
-    setMessage(els.practiceMsg, 'Now write your answer in the query box, then press Check answer.', 'info');
+    savePracticeAnswer();
+    goToPlayground(els.practiceAnswer && els.practiceAnswer.value.trim() ? els.practiceAnswer.value : t.answer);
+  }
+  function resetTaskAnswer() {
+    if (els.practiceAnswer) { els.practiceAnswer.value = ''; }
+    delete learnState.answers[String(taskIndex)];
+    saveLearnState();
+    if (els.practiceMsg) { setMessage(els.practiceMsg, 'Answer cleared. Write a new query.', 'info'); }
+    if (els.practiceAnswer) { els.practiceAnswer.focus(); }
   }
   function showSolution() {
-    var t = TASKS[Number(els.practiceSelect.value || 0)];
+    var t = TASKS[taskIndex];
     if (!t) { return; }
-    els.sql.value = t.answer;
-    syncKind();
-    setMessage(els.practiceMsg, 'Solution loaded. Press Run query to see it.', 'info');
+    if (els.practiceAnswer) { els.practiceAnswer.value = t.answer; }
+    learnState.answers[String(taskIndex)] = t.answer;
+    saveLearnState();
+    if (els.practiceMsg) { setMessage(els.practiceMsg, 'Solution shown. Press Check answer, then try to write it yourself.', 'info'); }
+  }
+  function savePracticeAnswer() {
+    if (!els.practiceAnswer) { return; }
+    learnState.answers[String(taskIndex)] = els.practiceAnswer.value;
+    saveLearnState();
   }
   function normalizeRows(rows) {
     return (rows || []).map(function (r) { return r.map(function (v) { return v === undefined ? null : v; }); });
   }
+  function rowsEqualOrdered(a, b) {
+    if (a.length !== b.length) { return false; }
+    for (var i = 0; i < a.length; i++) { if (JSON.stringify(a[i]) !== JSON.stringify(b[i])) { return false; } }
+    return true;
+  }
+  function rowsEqualUnordered(a, b) {
+    if (a.length !== b.length) { return false; }
+    var used = {};
+    for (var i = 0; i < a.length; i++) {
+      var key = JSON.stringify(a[i]);
+      used[key] = (used[key] || 0) + 1;
+    }
+    for (var j = 0; j < b.length; j++) {
+      var key2 = JSON.stringify(b[j]);
+      if (!used[key2]) { return false; }
+      used[key2]--;
+    }
+    return true;
+  }
   function checkTask() {
-    var t = TASKS[Number(els.practiceSelect.value || 0)];
+    var t = TASKS[taskIndex];
     if (!t) { return; }
-    var userSql = els.sql.value.trim();
-    if (!userSql) { setMessage(els.practiceMsg, 'Write a query first.', 'bad'); return; }
+    savePracticeAnswer();
+    var userSql = els.practiceAnswer ? els.practiceAnswer.value.trim() : '';
+    if (!userSql) { setMessage(els.practiceMsg, 'Write a query first.', 'bad'); if (els.practiceAnswer) { els.practiceAnswer.focus(); } return; }
     try {
       var expected = (ADV ? ADV.run(t.check, SQL) : SQL.run(t.check));
       var got = (ADV ? ADV.run(userSql, SQL) : SQL.run(userSql));
-      var a = JSON.stringify(normalizeRows(expected.result.rows));
-      var b = JSON.stringify(normalizeRows(got.result.rows));
+      var a = normalizeRows(expected.result.rows);
+      var b = normalizeRows(got.result.rows);
       var sameCols = JSON.stringify(expected.result.columns) === JSON.stringify(got.result.columns);
-      if (a === b) {
-        setMessage(els.practiceMsg, 'Correct! Your result matches the task.', 'ok');
-      } else if (!sameCols) {
+      var sameOrdered = rowsEqualOrdered(a, b);
+      var sameUnordered = rowsEqualUnordered(a, b);
+      if (sameOrdered) {
+        learnState.tasksDone[String(taskIndex)] = true;
+        saveLearnState();
+        renderLearnLists();
+        if (els.practiceDoneBadge) { els.practiceDoneBadge.hidden = false; }
+        if (els.practiceMsg) { setMessage(els.practiceMsg, 'Correct. Your result matches the task. Pick the next task when you are ready.', 'ok'); }
+      } else if (!sameCols && !sameUnordered) {
         setMessage(els.practiceMsg, 'Close. The columns do not match yet. Check the column names in your SELECT.', 'bad');
+      } else if (sameUnordered && !sameOrdered) {
+        setMessage(els.practiceMsg, 'Close. The rows match, but the order is wrong. Check ORDER BY.', 'bad');
       } else {
         setMessage(els.practiceMsg, 'Not quite. Expected ' + expected.result.rows.length + ' rows, you got ' + got.result.rows.length + '. Check your WHERE or ORDER BY.', 'bad');
       }
