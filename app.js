@@ -87,6 +87,11 @@
     els.dailyExpected = document.getElementById('daily-expected');
     els.dailyDoneBadge = document.getElementById('daily-done-badge');
     els.dailyNote = document.getElementById('daily-note');
+    els.dailyPanel = document.getElementById('daily-panel');
+    els.dailyCountdown = document.getElementById('daily-countdown');
+    els.dailyTeaser = document.getElementById('daily-teaser');
+    els.dailyTeaserDate = document.getElementById('daily-teaser-date');
+    els.dailyTeaserState = document.getElementById('daily-teaser-state');
 
     els.tablesPanel = document.getElementById('tables-panel');
     els.tablesList = document.getElementById('tables-list');
@@ -117,6 +122,14 @@
       document.getElementById('btn-learn').addEventListener('click', openLearn);
       document.getElementById('btn-learn-back').addEventListener('click', goDashboard);
       els.learnPanel.addEventListener('click', onLearnClick);
+    }
+    if (els.dailyPanel) {
+      var dailyOpen = document.getElementById('btn-daily-open');
+      if (dailyOpen) { dailyOpen.addEventListener('click', openDaily); }
+      var dailyBack = document.getElementById('btn-daily-back');
+      if (dailyBack) { dailyBack.addEventListener('click', goDashboard); }
+      var dailyTeaserOpen = document.getElementById('btn-daily-teaser-open');
+      if (dailyTeaserOpen) { dailyTeaserOpen.addEventListener('click', openDaily); }
     }
     document.addEventListener('keydown', vizKeyboard);
     loadFromHash();
@@ -279,11 +292,15 @@
     els.tablesPanel.hidden = name !== 'tables';
     els.newPanel.hidden = name !== 'new';
     if (els.learnPanel) { els.learnPanel.hidden = name !== 'learn'; }
-    document.body.classList.toggle('in-subpage', name === 'tables' || name === 'new' || name === 'learn');
+    if (els.dailyPanel) { els.dailyPanel.hidden = name !== 'daily'; }
+    if (els.dailyTeaser) { els.dailyTeaser.hidden = name !== null; }
+    document.body.classList.toggle('in-subpage', name === 'tables' || name === 'new' || name === 'learn' || name === 'daily');
     document.getElementById('btn-tables').setAttribute('aria-expanded', String(name === 'tables'));
     document.getElementById('btn-new-table').setAttribute('aria-expanded', String(name === 'new'));
     var learnBtn = document.getElementById('btn-learn');
     if (learnBtn) { learnBtn.setAttribute('aria-expanded', String(name === 'learn')); }
+    var dailyBtn = document.getElementById('btn-daily-open');
+    if (dailyBtn) { dailyBtn.setAttribute('aria-expanded', String(name === 'daily')); }
   }
 
   function scrollToPanel(el) {
@@ -1395,6 +1412,35 @@
       els.dailyExpected.innerHTML = '<p class="empty-note">Expected result is not available.</p>';
     }
   }
+  function dailyDateLabel(key) {
+    var parts = key.split('-');
+    var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    return d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  }
+
+  function updateDailyCountdown() {
+    if (!els.dailyCountdown) { return; }
+    var now = new Date();
+    var next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+    var ms = next.getTime() - now.getTime();
+    if (ms < 0) { ms = 0; }
+    var totalSec = Math.floor(ms / 1000);
+    var h = Math.floor(totalSec / 3600);
+    var m = Math.floor((totalSec % 3600) / 60);
+    var sec = totalSec % 60;
+    els.dailyCountdown.textContent = 'Next question in ' + pad2(h) + ':' + pad2(m) + ':' + pad2(sec);
+  }
+
+  function openDaily() {
+    vizStop();
+    hideViz();
+    savedQuery = els.sql.value;
+    showPanel('daily');
+    renderDaily();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (els.dailyAnswer) { els.dailyAnswer.focus(); }
+  }
+
   function renderDaily() {
     var cur = currentDaily();
     dailyCurrentKey = cur.key;
@@ -1402,11 +1448,13 @@
     if (!item) { return; }
     var doneToday = dailyState.date === cur.key && dailyState.done;
     if (els.dailyTitle) { els.dailyTitle.textContent = item.name; }
-    if (els.dailyDate) {
-      var parts = cur.key.split('-');
-      var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-      els.dailyDate.textContent = d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    if (els.dailyDate) { els.dailyDate.textContent = dailyDateLabel(cur.key); }
+    if (els.dailyTeaserDate) { els.dailyTeaserDate.textContent = dailyDateLabel(cur.key); }
+    if (els.dailyTeaserState) {
+      els.dailyTeaserState.textContent = doneToday ? 'Done for today. Come back at 12:00 am for a new one.' : 'A new question is ready. Open it and try to solve it.';
     }
+    var teaserOpen = document.getElementById('btn-daily-teaser-open');
+    if (teaserOpen) { teaserOpen.textContent = doneToday ? 'Open today\'s question' : 'Solve today\'s question'; }
     if (els.dailyTask) { els.dailyTask.textContent = item.task; }
     if (els.dailyHint) { els.dailyHint.textContent = item.hint || ''; els.dailyHint.hidden = true; }
     var hintBtn = document.getElementById('btn-daily-hint');
@@ -1414,9 +1462,10 @@
     if (els.dailyAnswer) { els.dailyAnswer.value = dailyState.date === cur.key ? (dailyState.answer || '') : ''; }
     if (els.dailyDoneBadge) { els.dailyDoneBadge.hidden = !doneToday; }
     if (els.dailyMsg) {
-      if (doneToday) { setMessage(els.dailyMsg, 'Correct. You finished today\'s question. Come back tomorrow at 12:00 am for a new question.', 'ok'); }
+      if (doneToday) { setMessage(els.dailyMsg, 'Correct. You finished today\'s question. Come back at 12:00 am for a new question.', 'ok'); }
       else { setMessage(els.dailyMsg, '', 'info'); }
     }
+    updateDailyCountdown();
     renderDailyExpected(item);
   }
   function saveDailyAnswer() {
@@ -1456,6 +1505,7 @@
         dailyState.answer = els.dailyAnswer.value;
         saveDailyState();
         if (els.dailyDoneBadge) { els.dailyDoneBadge.hidden = false; }
+        if (els.dailyTeaserState) { els.dailyTeaserState.textContent = 'Done for today. Come back at 12:00 am for a new one.'; }
         setMessage(els.dailyMsg, 'Correct. You finished today\'s question. Come back tomorrow at 12:00 am for a new question.', 'ok');
       } else if (sameUnordered && !sameOrdered && needsOrder) {
         setMessage(els.dailyMsg, 'Close. The rows match, but the order is wrong. Check ORDER BY.', 'bad');
@@ -1491,6 +1541,7 @@
     els.sql.focus();
     setMessage(els.message, 'Loaded your daily answer. Press Run query to see the result.', 'info');
   }
+  var dailyCountdownTimer = null;
   function scheduleDailyRollover() {
     window.clearTimeout(dailyTimer);
     var now = new Date();
@@ -1500,6 +1551,8 @@
       renderDaily();
       scheduleDailyRollover();
     }, wait);
+    window.clearInterval(dailyCountdownTimer);
+    dailyCountdownTimer = window.setInterval(updateDailyCountdown, 1000);
   }
   function initDaily() {
     if (!els.dailyTask) { return; }
@@ -1514,7 +1567,15 @@
     if (loadBtn) { loadBtn.addEventListener('click', loadDailyToPlayground); }
     var hintBtn = document.getElementById('btn-daily-hint');
     if (hintBtn) { hintBtn.addEventListener('click', toggleDailyHint); }
-    if (els.dailyAnswer) { els.dailyAnswer.addEventListener('input', saveDailyAnswer); }
+    if (els.dailyAnswer) {
+      els.dailyAnswer.addEventListener('input', saveDailyAnswer);
+      els.dailyAnswer.addEventListener('keydown', function (event) {
+        if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+          event.preventDefault();
+          checkDaily();
+        }
+      });
+    }
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden && dailyKey() !== dailyCurrentKey) { renderDaily(); scheduleDailyRollover(); }
     });

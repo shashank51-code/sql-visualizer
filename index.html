@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SQL Visualizer — run a query in your browser</title>
   <meta name="description" content="Write a SQL query and see the rows. Use the ready tables, create your own table, or change data with INSERT and UPDATE.">
-  <link rel="stylesheet" href="styles.css?v=42">
+  <link rel="stylesheet" href="styles.css?v=43">
 </head>
 <body>
   <header class="site-header">
@@ -16,6 +16,7 @@
       </span>
       <div class="header-actions">
         <button type="button" class="btn small" id="btn-tables" aria-expanded="false" aria-controls="tables-panel">Tables</button>
+        <button type="button" class="btn small" id="btn-daily-open" aria-expanded="false" aria-controls="daily-panel">Daily question</button>
         <button type="button" class="btn small" id="btn-learn" aria-expanded="false" aria-controls="learn-panel">Learn &amp; practice</button>
         <button type="button" class="btn small primary" id="btn-new-table" aria-expanded="false" aria-controls="new-table-panel">New table</button>
       </div>
@@ -26,7 +27,7 @@
     <div class="view-head">
       <h1>SQL Playground</h1>
       <p>Write a query, run it, and see the result. Press Ctrl+Enter to run.</p>
-      <p class="view-note">You can also create tables and change data. A new practice question waits for you below.</p>
+      <p class="view-note">You can also create tables and change data. A new practice question waits for you every day.</p>
     </div>
 
     <div class="page">
@@ -87,36 +88,71 @@
         </form>
       </section>
 
-      <section class="panel daily-panel" id="daily-panel" aria-labelledby="daily-title">
-        <div class="daily-head">
-          <div>
+      <section class="panel subpage daily-page" id="daily-panel" aria-labelledby="daily-title" hidden>
+        <div class="daily-hero">
+          <div class="daily-hero-main">
             <p class="daily-eyebrow">Daily question</p>
             <h2 id="daily-title"></h2>
-            <p class="muted" id="daily-date"></p>
+            <p class="daily-date-line"><span id="daily-date"></span></p>
+            <div class="daily-hero-meta">
+              <span class="daily-countdown-pill" id="daily-countdown" aria-live="polite">New question at 12:00 am</span>
+              <span class="learn-done-badge daily-done-badge" id="daily-done-badge" hidden>Done today</span>
+            </div>
           </div>
-          <span class="learn-done-badge" id="daily-done-badge" hidden>Done today</span>
+          <button type="button" class="btn small ghost daily-back" id="btn-daily-back">Back to dashboard</button>
         </div>
-        <p class="daily-task" id="daily-task"></p>
-        <div class="learn-hint-box">
-          <button type="button" class="btn small ghost learn-hint-toggle" id="btn-daily-hint" aria-expanded="false" aria-controls="daily-hint">Show hint</button>
-          <p class="learn-hint" id="daily-hint" hidden></p>
-        </div>
-        <label class="panel-label" for="daily-answer">Your answer</label>
-        <textarea id="daily-answer" class="sql-input learn-answer" rows="4" spellcheck="false" placeholder="SELECT ..."></textarea>
-        <div class="button-row learn-action-row">
-          <button type="button" class="btn small primary" id="btn-check-daily">Check answer</button>
-          <button type="button" class="btn small" id="btn-daily-solution">Show solution</button>
-          <button type="button" class="btn small" id="btn-daily-load">Try in playground</button>
-        </div>
-        <div class="message" id="daily-message" role="status" aria-live="polite"></div>
-        <div class="learn-expected">
-          <div class="learn-example-head">
-            <span class="panel-label">Expected result</span>
-            <span class="muted">Same columns and rows.</span>
+
+        <div class="daily-grid">
+          <div class="daily-main">
+            <div class="daily-task-card">
+              <p class="panel-label">Your task</p>
+              <p class="daily-task" id="daily-task"></p>
+              <div class="learn-hint-box">
+                <button type="button" class="btn small ghost learn-hint-toggle" id="btn-daily-hint" aria-expanded="false" aria-controls="daily-hint">Show hint</button>
+                <p class="learn-hint" id="daily-hint" hidden></p>
+              </div>
+            </div>
+
+            <div class="daily-editor">
+              <div class="daily-editor-head">
+                <label class="panel-label" for="daily-answer">Your answer</label>
+                <span class="daily-editor-hint">Ctrl+Enter to check</span>
+              </div>
+              <textarea id="daily-answer" class="sql-input daily-answer" rows="5" spellcheck="false" placeholder="SELECT ..."></textarea>
+              <div class="button-row learn-action-row">
+                <button type="button" class="btn small primary" id="btn-check-daily">Check answer</button>
+                <button type="button" class="btn small" id="btn-daily-solution">Show solution</button>
+                <button type="button" class="btn small" id="btn-daily-load">Try in playground</button>
+              </div>
+              <div class="message" id="daily-message" role="status" aria-live="polite"></div>
+            </div>
           </div>
-          <div id="daily-expected"></div>
+
+          <aside class="daily-side">
+            <div class="daily-side-card">
+              <div class="learn-example-head">
+                <span class="panel-label">Expected result</span>
+                <span class="muted">Same columns and rows.</span>
+              </div>
+              <div id="daily-expected"></div>
+            </div>
+            <div class="daily-side-card daily-side-note">
+              <p class="panel-label">Good to know</p>
+              <p class="hint" id="daily-note">New question at 12:00 am.</p>
+              <p class="hint">Use the ready tables: students, courses and enrollments. Press Tables in the header to see the data.</p>
+            </div>
+          </aside>
         </div>
-        <p class="hint" id="daily-note">New question at 12:00 am.</p>
+      </section>
+
+      <section class="panel daily-teaser" id="daily-teaser" aria-labelledby="daily-teaser-title">
+        <div class="daily-teaser-main">
+          <p class="daily-eyebrow">Daily question</p>
+          <h2 id="daily-teaser-title">Today's question</h2>
+          <p class="muted" id="daily-teaser-date"></p>
+          <p class="daily-teaser-state" id="daily-teaser-state"></p>
+        </div>
+        <button type="button" class="btn small primary" id="btn-daily-teaser-open">Open today's question</button>
       </section>
 
       <section class="panel" id="query-panel">
@@ -322,6 +358,6 @@
 
   <script src="engine.js"></script>
   <script src="sql-advanced.js?v=4"></script>
-  <script src="app.js?v=42"></script>
+  <script src="app.js?v=43"></script>
 </body>
 </html>
