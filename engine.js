@@ -69,6 +69,244 @@
         [15, 7, 2, 45, '2025-A'],
         [16, 7, 3, 71, '2025-B']
       ]
+    },
+    products: {
+      name: 'products',
+      columns: [
+        { name: 'product_id', type: 'INTEGER' },
+        { name: 'low_fats', type: 'TEXT' },
+        { name: 'recyclable', type: 'TEXT' }
+      ],
+      rows: [
+        [0, 'Y', 'Y'],
+        [1, 'Y', 'N'],
+        [2, 'N', 'Y'],
+        [3, 'Y', 'Y'],
+        [4, 'N', 'N']
+      ]
+    },
+    world: {
+      name: 'world',
+      columns: [
+        { name: 'name', type: 'TEXT' },
+        { name: 'continent', type: 'TEXT' },
+        { name: 'area', type: 'INTEGER' },
+        { name: 'population', type: 'INTEGER' },
+        { name: 'gdp', type: 'INTEGER' }
+      ],
+      rows: [
+        ['Afghanistan', 'Asia', 652230, 25500100, 203430000000],
+        ['Albania', 'Europe', 28748, 2837743, 12960000000],
+        ['Algeria', 'Africa', 2381741, 37100000, 188681000000],
+        ['Andorra', 'Europe', 468, 77265, 32141200000],
+        ['Angola', 'Africa', 1246700, 20609294, 124523000000],
+        ['Argentina', 'South America', 2780400, 43131987, 459200000000]
+      ]
+    },
+    customer: {
+      name: 'customer',
+      columns: [
+        { name: 'id', type: 'INTEGER' },
+        { name: 'name', type: 'TEXT' },
+        { name: 'referee_id', type: 'INTEGER' }
+      ],
+      rows: [
+        [1, 'Will', null],
+        [2, 'Jane', null],
+        [3, 'Alex', 2],
+        [4, 'Bill', null],
+        [5, 'Zack', 1],
+        [6, 'Mark', 2]
+      ]
+    },
+    users: {
+      name: 'users',
+      columns: [
+        { name: 'user_id', type: 'INTEGER' },
+        { name: 'name', type: 'TEXT' }
+      ],
+      rows: [
+        [1, 'aLice'],
+        [2, 'bOB']
+      ]
+    },
+    person: {
+      name: 'person',
+      columns: [
+        { name: 'id', type: 'INTEGER' },
+        { name: 'email', type: 'TEXT' }
+      ],
+      rows: [
+        [1, 'john@example.com'],
+        [2, 'bob@example.com'],
+        [3, 'john@example.com'],
+        [4, 'sam@example.com'],
+        [5, 'amy@example.com'],
+        [6, 'joe@example.com'],
+        [7, 'john@example.com']
+      ]
+    },
+    weather: {
+      name: 'weather',
+      columns: [
+        { name: 'id', type: 'INTEGER' },
+        { name: 'recordDate', type: 'TEXT' },
+        { name: 'temperature', type: 'INTEGER' }
+      ],
+      rows: [
+        [1, '2015-01-01', 10],
+        [2, '2015-01-02', 25],
+        [3, '2015-01-03', 20],
+        [4, '2015-01-04', 30]
+      ]
+    },
+    cinema: {
+      name: 'cinema',
+      columns: [
+        { name: 'id', type: 'INTEGER' },
+        { name: 'movie', type: 'TEXT' },
+        { name: 'description', type: 'TEXT' },
+        { name: 'rating', type: 'REAL' }
+      ],
+      rows: [
+        [1, 'War', 'great 3D', 8.9],
+        [2, 'Science', 'fiction', 8.5],
+        [3, 'Ice song', 'Fantacy', 8.6],
+        [4, 'House card', 'Interesting', 9.1],
+        [5, 'gold desert', 'boring', 9.9],
+        [6, 'Lost world again', 'boring', 7.3],
+        [7, 'Inception again', 'amazing', 9.0]
+      ]
+    },
+    views: {
+      name: 'views',
+      columns: [
+        { name: 'article_id', type: 'INTEGER' },
+        { name: 'author_id', type: 'INTEGER' },
+        { name: 'viewer_id', type: 'INTEGER' },
+        { name: 'view_date', type: 'TEXT' }
+      ],
+      rows: [
+        [1, 3, 5, '2019-08-01'],
+        [1, 3, 6, '2019-08-02'],
+        [2, 7, 7, '2019-08-01'],
+        [2, 7, 6, '2019-08-02'],
+        [4, 7, 1, '2019-07-22'],
+        [3, 4, 4, '2019-07-21'],
+        [3, 4, 4, '2019-07-21']
+      ]
+    },
+    tweets: {
+      name: 'tweets',
+      columns: [
+        { name: 'tweet_id', type: 'INTEGER' },
+        { name: 'content', type: 'TEXT' }
+      ],
+      rows: [
+        [1, 'Vote for my photo contest'],
+        [2, 'Scratch card is open.'],
+        [3, 'My goal is to make short videos and stories every day.']
+      ]
+    },
+    sales: {
+      name: 'sales',
+      columns: [
+        { name: 'sale_id', type: 'INTEGER' },
+        { name: 'product_id', type: 'INTEGER' },
+        { name: 'year', type: 'INTEGER' },
+        { name: 'quantity', type: 'INTEGER' },
+        { name: 'price', type: 'INTEGER' }
+      ],
+      rows: [
+        [1, 100, 2008, 10, 5000],
+        [2, 100, 2009, 12, 5000],
+        [7, 200, 2011, 15, 9000]
+      ]
+    },
+    product: {
+      name: 'product',
+      columns: [
+        { name: 'product_id', type: 'INTEGER' },
+        { name: 'product_name', type: 'TEXT' }
+      ],
+      rows: [
+        [100, 'Nokia'],
+        [200, 'Apple'],
+        [300, 'Samsung']
+      ]
+    },
+    employees: {
+      name: 'employees',
+      columns: [
+        { name: 'id', type: 'INTEGER' },
+        { name: 'name', type: 'TEXT' }
+      ],
+      rows: [
+        [1, 'Alice'],
+        [7, 'Bob'],
+        [11, 'Meir'],
+        [90, 'Winston'],
+        [3, 'Jonathan']
+      ]
+    },
+    employeeuni: {
+      name: 'employeeuni',
+      columns: [
+        { name: 'id', type: 'INTEGER' },
+        { name: 'unique_id', type: 'INTEGER' }
+      ],
+      rows: [
+        [3, 1],
+        [11, 2],
+        [90, 3]
+      ]
+    },
+    visits: {
+      name: 'visits',
+      columns: [
+        { name: 'visit_id', type: 'INTEGER' },
+        { name: 'customer_id', type: 'INTEGER' }
+      ],
+      rows: [
+        [1, 23],
+        [2, 9],
+        [4, 30],
+        [5, 54],
+        [6, 96],
+        [7, 54],
+        [8, 54],
+        [9, 10],
+        [10, 54]
+      ]
+    },
+    transactions: {
+      name: 'transactions',
+      columns: [
+        { name: 'transaction_id', type: 'INTEGER' },
+        { name: 'visit_id', type: 'INTEGER' },
+        { name: 'amount', type: 'INTEGER' }
+      ],
+      rows: [
+        [2, 5, 310],
+        [3, 5, 300],
+        [9, 5, 200],
+        [12, 1, 910],
+        [13, 2, 970]
+      ]
+    },
+    person_dup: {
+      name: 'person_dup',
+      columns: [
+        { name: 'id', type: 'INTEGER' },
+        { name: 'email', type: 'TEXT' }
+      ],
+      rows: [
+        [1, 'john@example.com'],
+        [2, 'bob@example.com'],
+        [3, 'john@example.com'],
+        [4, 'sam@example.com'],
+        [5, 'sam@example.com']
+      ]
     }
   };
 

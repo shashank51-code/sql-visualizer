@@ -79,6 +79,8 @@
     els.learnLessonsMeta = document.getElementById('learn-lessons-meta');
     els.learnPracticeMeta = document.getElementById('learn-practice-meta');
     els.dailyTitle = document.getElementById('daily-title');
+    els.dailySource = document.getElementById('daily-source');
+    els.dailyTables = document.getElementById('daily-tables');
     els.dailyDate = document.getElementById('daily-date');
     els.dailyTask = document.getElementById('daily-task');
     els.dailyHint = document.getElementById('daily-hint');
@@ -1359,20 +1361,20 @@
   var dailyTimer = null;
 
   var DAILY = [
-    { name: 'Leeds students', task: "Show all students from Leeds.", hint: "Use WHERE city = 'Leeds'. Text values use single quotes.", check: "SELECT * FROM students WHERE city = 'Leeds';", answer: "SELECT *\nFROM students\nWHERE city = 'Leeds';" },
-    { name: 'Low GPA', task: 'Show name and gpa for students with a gpa below 3.0.', hint: 'Use WHERE gpa < 3.0. Numbers do not need quotes.', check: 'SELECT name, gpa FROM students WHERE gpa < 3.0;', answer: "SELECT name, gpa\nFROM students\nWHERE gpa < 3.0;" },
-    { name: 'Top names', task: 'Show only the name of each student with a gpa of 3.5 or more.', hint: 'SELECT name, then WHERE gpa >= 3.5.', check: 'SELECT name FROM students WHERE gpa >= 3.5;', answer: "SELECT name\nFROM students\nWHERE gpa >= 3.5;" },
-    { name: 'Average GPA', task: 'Show the average gpa of all students as avg_gpa.', hint: 'AVG(gpa) works on all rows when there is no GROUP BY.', check: 'SELECT AVG(gpa) AS avg_gpa FROM students;', answer: 'SELECT AVG(gpa) AS avg_gpa\nFROM students;' },
-    { name: 'Lowest and highest', task: 'Show the minimum gpa as min_gpa and the maximum gpa as max_gpa.', hint: 'Use MIN(gpa) and MAX(gpa) in one SELECT.', check: 'SELECT MIN(gpa) AS min_gpa, MAX(gpa) AS max_gpa FROM students;', answer: 'SELECT MIN(gpa) AS min_gpa, MAX(gpa) AS max_gpa\nFROM students;' },
-    { name: 'Count all students', task: 'Count all students and call the count n.', hint: 'COUNT(*) counts rows. Use AS n to name it.', check: 'SELECT COUNT(*) AS n FROM students;', answer: 'SELECT COUNT(*) AS n\nFROM students;' },
-    { name: 'Each city once', task: 'Show each city once. Do not show a city more than once.', hint: 'DISTINCT removes duplicate values.', check: 'SELECT DISTINCT city FROM students;', answer: 'SELECT DISTINCT city\nFROM students;' },
-    { name: 'Two lowest', task: 'Show name and gpa for the two students with the lowest gpa.', hint: 'Sort by gpa with ASC (smallest first), then LIMIT 2.', check: 'SELECT name, gpa FROM students ORDER BY gpa ASC LIMIT 2;', answer: "SELECT name, gpa\nFROM students\nORDER BY gpa ASC\nLIMIT 2;" },
-    { name: 'Busy cities', task: 'Show city and count n for cities with at least 2 students.', hint: 'GROUP BY city, then HAVING COUNT(*) >= 2 keeps big groups.', check: 'SELECT city, COUNT(*) AS n FROM students GROUP BY city HAVING COUNT(*) >= 2;', answer: "SELECT city, COUNT(*) AS n\nFROM students\nGROUP BY city\nHAVING COUNT(*) >= 2;" },
-    { name: 'Safe GPA', task: 'Show name and gpa as shown_gpa. Use 0 when gpa is NULL.', hint: 'COALESCE(gpa, 0) returns the first value that is not NULL.', check: 'SELECT name, COALESCE(gpa, 0) AS shown_gpa FROM students;', answer: 'SELECT name, COALESCE(gpa, 0) AS shown_gpa\nFROM students;' },
-    { name: 'Names from A', task: "Show the name of each student whose name starts with A.", hint: "LIKE 'A%' matches text that starts with A.", check: "SELECT name FROM students WHERE name LIKE 'A%';", answer: "SELECT name\nFROM students\nWHERE name LIKE 'A%';" },
-    { name: 'Students per course', task: 'Show each course title with the number of enrollments as n.', hint: 'JOIN courses on course_id = id, then GROUP BY c.title and COUNT(*).', check: 'SELECT c.title, COUNT(*) AS n FROM enrollments e JOIN courses c ON e.course_id = c.id GROUP BY c.title;', answer: "SELECT c.title, COUNT(*) AS n\nFROM enrollments e\nJOIN courses c ON e.course_id = c.id\nGROUP BY c.title;" },
-    { name: 'Two best', task: 'Show name and gpa for the top 2 students by gpa.', hint: 'Sort by gpa DESC (largest first), then LIMIT 2.', check: 'SELECT name, gpa FROM students WHERE gpa >= 3.5 ORDER BY gpa DESC LIMIT 2;', answer: "SELECT name, gpa\nFROM students\nWHERE gpa >= 3.5\nORDER BY gpa DESC\nLIMIT 2;" },
-    { name: 'Databases students', task: "Show student name and course title for the Databases course.", hint: 'Join enrollments to students and courses, then WHERE c.title = \'Databases\'.', check: "SELECT s.name, c.title FROM enrollments e JOIN students s ON e.student_id = s.id JOIN courses c ON e.course_id = c.id WHERE c.title = 'Databases';", answer: "SELECT s.name, c.title\nFROM enrollments e\nJOIN students s ON e.student_id = s.id\nJOIN courses c ON e.course_id = c.id\nWHERE c.title = 'Databases';" }
+    { source: 'LeetCode 1757 · Recyclable and Low Fat Products (Easy)', tables: ['products'], name: 'Recyclable and Low Fat Products', task: 'Write a query to find the product_id of products that are both low fat and recyclable.', hint: "Both tests must pass: low_fats = 'Y' AND recyclable = 'Y'. Return only product_id.", check: "SELECT product_id FROM products WHERE low_fats = 'Y' AND recyclable = 'Y';", answer: "SELECT product_id\nFROM products\nWHERE low_fats = 'Y' AND recyclable = 'Y';" },
+    { source: 'LeetCode 595 · Big Countries (Easy)', tables: ['world'], name: 'Big Countries', task: 'A country is big if its area is at least 3,000,000 km² or its population is more than 25,000,000. Show the name, population and area of all big countries.', hint: 'Use OR: area >= 3000000 OR population > 25000000.', check: 'SELECT name, population, area FROM world WHERE area >= 3000000 OR population > 25000000;', answer: "SELECT name, population, area\nFROM world\nWHERE area >= 3000000 OR population > 25000000;" },
+    { source: 'LeetCode 584 · Find Customer Referee (Easy)', tables: ['customer'], name: 'Find Customer Referee', task: 'Find the names of customers who are referred by id 2, or who are not referred by anyone (referee_id is NULL).', hint: 'referee_id IS NULL OR referee_id != 2, and != must keep the NULL rows.', check: 'SELECT name FROM customer WHERE referee_id IS NULL OR referee_id != 2;', answer: "SELECT name\nFROM customer\nWHERE referee_id IS NULL OR referee_id != 2;" },
+    { source: 'LeetCode 1667 · Fix Names in a Table (Easy)', tables: ['users'], name: 'Fix Names in a Table', task: 'Fix the names in the users table: show each name with the first letter upper case and the rest lower case, and show users sorted by user_id. Use UPPER and LOWER.', hint: "Combine UPPER(LEFT(name, 1)) with LOWER(SUBSTRING(name, 2)). This engine starts SUBSTRING at 2 for the rest of the name.", check: 'SELECT user_id, CONCAT(UPPER(LEFT(name, 1)), LOWER(SUBSTRING(name, 2))) AS name FROM users ORDER BY user_id;', answer: "SELECT user_id, CONCAT(UPPER(LEFT(name, 1)), LOWER(SUBSTRING(name, 2))) AS name\nFROM users\nORDER BY user_id;" },
+    { source: 'LeetCode 1757 · Recyclable and Low Fat Products (Easy)', tables: ['products'], name: 'Recyclable and Low Fat Products', task: 'Write a query to find the product_id of products that are low fat OR recyclable. A product qualifies if at least one test passes.', hint: "Use OR: low_fats = 'Y' OR recyclable = 'Y'.", check: "SELECT product_id FROM products WHERE low_fats = 'Y' OR recyclable = 'Y';", answer: "SELECT product_id\nFROM products\nWHERE low_fats = 'Y' OR recyclable = 'Y';" },
+    { source: 'LeetCode 196 · Delete Duplicate Emails (Easy)', tables: ['person'], name: 'Delete Duplicate Emails', task: 'Remove every duplicate email, keeping only the smallest id for each email. Show the person table after the delete. In this app, write the SELECT that shows the final table.', hint: "LeetCode answer is DELETE FROM person WHERE id NOT IN (SELECT MIN(id) FROM person GROUP BY email). In this app, return the rows that stay after that delete.", check: "SELECT id, email FROM person WHERE id IN (SELECT MIN(id) FROM person GROUP BY email) ORDER BY id;", answer: "SELECT * FROM person WHERE id IN (SELECT MIN(id) FROM person GROUP BY email) ORDER BY id;" },
+    { source: 'LeetCode 197 · Rising Temperature (Easy)', tables: ['weather'], name: 'Rising Temperature', task: 'Find ids of rows where the temperature is higher than the previous day. The weather table has id, recordDate and temperature.', hint: 'This is the LeetCode self-join pattern: join each row to the previous day row and test temperature > yesterday temperature. In this app, compare each row with the row whose date is one day earlier.', check: "SELECT w1.id FROM weather w1 JOIN weather w2 ON w2.id = w1.id - 1 WHERE w1.temperature > w2.temperature;", answer: "SELECT w1.id\nFROM weather w1\nJOIN weather w2 ON w2.id = w1.id - 1\nWHERE w1.temperature > w2.temperature;" },
+    { source: 'LeetCode 620 · Not Boring Movies (Easy)', tables: ['cinema'], name: 'Not Boring Movies', task: 'Write a query to report movies with an odd-numbered id and a description that is not boring. Order the result by rating in descending order.', hint: "description != 'boring' and id % 2 = 1. Use id % 2 = 1 in this app if % is not available, then ORDER BY rating DESC.", check: "SELECT id, movie, description, rating FROM cinema WHERE description != 'boring' AND id % 2 = 1 ORDER BY rating DESC;", answer: "SELECT id, movie, description, rating\nFROM cinema\nWHERE description != 'boring' AND id % 2 = 1\nORDER BY rating DESC;" },
+    { source: 'LeetCode 1148 · Article Views I (Easy)', tables: ['views'], name: 'Article Views I', task: 'Find all authors who viewed at least one of their own articles. Return the result table sorted by id.', hint: 'author_id = viewer_id keeps self views. Use SELECT DISTINCT then ORDER BY id.', check: 'SELECT DISTINCT author_id AS id FROM views WHERE author_id = viewer_id ORDER BY id;', answer: "SELECT DISTINCT author_id AS id\nFROM views\nWHERE author_id = viewer_id\nORDER BY id;" },
+    { source: 'LeetCode 1683 · Invalid Tweets (Easy)', tables: ['tweets'], name: 'Invalid Tweets', task: 'Find the IDs of tweets that are invalid. A tweet is invalid if it has more than 15 characters.', hint: 'Compare LENGTH(content) > 15. Return tweet_id.', check: 'SELECT tweet_id FROM tweets WHERE LENGTH(content) > 15;', answer: "SELECT tweet_id\nFROM tweets\nWHERE LENGTH(content) > 15;" },
+    { source: 'LeetCode 1068 · Product Sales Analysis I (Easy)', tables: ['sales', 'product'], name: 'Product Sales Analysis I', task: 'Write a query that reports the product_name, year and price for each sale_id in the sales table.', hint: 'JOIN sales to product with product_id, then show p.product_name, s.year and s.price.', check: 'SELECT p.product_name, s.year, s.price FROM sales s JOIN product p ON s.product_id = p.product_id;', answer: "SELECT p.product_name, s.year, s.price\nFROM sales s\nJOIN product p ON s.product_id = p.product_id;" },
+    { source: 'LeetCode 1378 · Replace Employee ID with the Unique Identifier (Easy)', tables: ['employees', 'employeeuni'], name: 'Replace Employee ID', task: 'Write a query to show the unique_id and name of each employee. If an employee has no unique_id, show null.', hint: 'LEFT JOIN is the key: employees LEFT JOIN employeeuni ON employees.id = employeeuni.id.', check: 'SELECT eu.unique_id, e.name FROM employees e LEFT JOIN employeeuni eu ON e.id = eu.id;', answer: "SELECT eu.unique_id, e.name\nFROM employees e\nLEFT JOIN employeeuni eu ON e.id = eu.id;" },
+    { source: 'LeetCode 1581 · Customer Who Visited but Did Not Make Any Transactions (Easy)', tables: ['visits', 'transactions'], name: 'Customers Who Did Not Buy', task: 'Find the IDs of customers who visited the store but did not make any transactions. Show visit_id and customer_id.', hint: 'LEFT JOIN transactions on visit_id, then keep rows where the transaction id IS NULL.', check: 'SELECT v.visit_id, v.customer_id FROM visits v LEFT JOIN transactions t ON v.visit_id = t.visit_id WHERE t.transaction_id IS NULL;', answer: "SELECT v.visit_id, v.customer_id\nFROM visits v\nLEFT JOIN transactions t ON v.visit_id = t.visit_id\nWHERE t.transaction_id IS NULL;" },
+    { source: 'LeetCode 182 · Duplicate Emails (Easy)', tables: ['person_dup'], name: 'Duplicate Emails', task: 'Write a query to show all duplicate emails in the person_dup table.', hint: 'GROUP BY email, then HAVING COUNT(*) > 1 keeps only the repeated emails.', check: 'SELECT email FROM person_dup GROUP BY email HAVING COUNT(*) > 1;', answer: "SELECT email\nFROM person_dup\nGROUP BY email\nHAVING COUNT(*) > 1;" }
   ];
 
   var QUOTES = [
@@ -1518,6 +1520,19 @@
     }
     if (els.dailyCompareDiff) { els.dailyCompareDiff.textContent = diff; els.dailyCompareDiff.className = 'daily-compare-diff show ' + kind; }
   }
+  function renderDailyTables(item) {
+    if (!els.dailyTables || !item) { return; }
+    var names = item.tables && item.tables.length ? item.tables : [];
+    if (!names.length) { els.dailyTables.innerHTML = '<p class="empty-note">No table data for this question.</p>'; return; }
+    els.dailyTables.innerHTML = names.map(function (tableName) {
+      var table = SQL && SQL.tables ? SQL.tables[tableName] : null;
+      if (!table) { return '<p class="empty-note">Table ' + escapeHTML(tableName) + ' is not available.</p>'; }
+      var cols = table.columns.map(function (col) { return col.name; });
+      var rows = table.rows || [];
+      return '<div class="daily-input-table"><p class="panel-label">' + escapeHTML(tableName) + ' &middot; ' + rows.length + ' row' + plural(rows.length) + '</p>' +
+        (rows.length ? tableHTML(cols, rows, 'small') : '<p class="empty-note">This table has no rows.</p>') + '</div>';
+    }).join('');
+  }
   function renderDailyExpected(item) {
     if (!els.dailyExpected || !item) { return; }
     try {
@@ -1567,6 +1582,7 @@
     if (!item) { return; }
     var doneToday = dailyState.date === cur.key && dailyState.done;
     if (els.dailyTitle) { els.dailyTitle.textContent = item.name; }
+    if (els.dailySource) { els.dailySource.textContent = item.source || ''; }
     if (els.dailyDate) { els.dailyDate.textContent = dailyDateLabel(cur.key); }
     if (els.dailyTeaserDate) { els.dailyTeaserDate.textContent = dailyDateLabel(cur.key); }
     if (els.dailyTeaserState) {
@@ -1588,6 +1604,7 @@
     renderDailyQuote();
     renderDailyStreak();
     hideDailyOutput();
+    renderDailyTables(item);
     renderDailyExpected(item);
   }
   function saveDailyAnswer() {

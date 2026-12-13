@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SQL Visualizer — run a query in your browser</title>
   <meta name="description" content="Write a SQL query and see the rows. Use the ready tables, create your own table, or change data with INSERT and UPDATE.">
-  <link rel="stylesheet" href="styles.css?v=49">
+  <link rel="stylesheet" href="styles.css?v=50">
 </head>
 <body>
   <header class="site-header">
@@ -93,8 +93,9 @@
       <section class="panel subpage daily-page" id="daily-panel" aria-labelledby="daily-title" hidden>
         <div class="daily-hero">
           <div class="daily-hero-main">
-            <p class="daily-eyebrow">Daily question</p>
+            <p class="daily-eyebrow">Daily question &middot; LeetCode Easy SQL</p>
             <h2 id="daily-title"></h2>
+            <p class="daily-source-line" id="daily-source"></p>
             <p class="daily-date-line"><span id="daily-date"></span></p>
             <div class="daily-hero-meta">
               <span class="daily-countdown-pill" id="daily-countdown" aria-live="polite">New question at 12:00 am</span>
@@ -114,6 +115,14 @@
                 <button type="button" class="btn small ghost learn-hint-toggle" id="btn-daily-hint" aria-expanded="false" aria-controls="daily-hint">Show hint</button>
                 <p class="learn-hint" id="daily-hint" hidden></p>
               </div>
+            </div>
+
+            <div class="daily-tables-card">
+              <div class="daily-compare-head">
+                <h3>Table data for this question</h3>
+                <span class="muted">Look at the data first. Then write your query.</span>
+              </div>
+              <div id="daily-tables"></div>
             </div>
 
             <div class="daily-editor">
@@ -143,15 +152,15 @@
           <aside class="daily-side">
             <div class="daily-side-card">
               <div class="learn-example-head">
-                <span class="panel-label">Expected result</span>
+                <span class="panel-label">Expected output</span>
                 <span class="muted">Same columns and rows.</span>
               </div>
               <div id="daily-expected"></div>
             </div>
             <div class="daily-side-card daily-side-note">
               <p class="panel-label">Good to know</p>
-              <p class="hint" id="daily-note">New question at 12:00 am.</p>
-              <p class="hint">Use the ready tables: students, courses and enrollments. Press Tables in the header to see the data.</p>
+              <p class="hint">New LeetCode Easy SQL question at 12:00 am.</p>
+              <p class="hint">The table data for today is shown above your answer box. Read it first, then write the query.</p>
             </div>
           </aside>
         </div>
@@ -159,7 +168,7 @@
 
       <section class="panel daily-teaser" id="daily-teaser" aria-labelledby="daily-teaser-title">
         <div class="daily-teaser-main">
-          <p class="daily-eyebrow">Daily question</p>
+          <p class="daily-eyebrow">Daily question &middot; LeetCode Easy SQL</p>
           <h2 id="daily-teaser-title">Today's question</h2>
           <p class="muted" id="daily-teaser-date"></p>
           <p class="daily-teaser-state" id="daily-teaser-state"></p>
@@ -372,6 +381,6 @@
 
   <script src="engine.js"></script>
   <script src="sql-advanced.js?v=4"></script>
-  <script src="app.js?v=49"></script>
+  <script src="app.js?v=50"></script>
 </body>
 </html>
