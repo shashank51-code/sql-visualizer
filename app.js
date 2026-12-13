@@ -46,6 +46,20 @@
     els.vizPlay = document.getElementById('btn-viz-play');
     els.vizSpeeds = document.getElementById('viz-speeds');
     els.vizSub = document.getElementById('viz-sub');
+    els.vizScrub = document.getElementById('viz-scrub');
+    els.formatBtn = document.getElementById('btn-format');
+    els.copyQueryBtn = document.getElementById('btn-copy-query');
+    els.shareBtn = document.getElementById('btn-share');
+    els.exportBtn = document.getElementById('btn-export-csv');
+    els.csvInput = document.getElementById('csv-input');
+    els.sampleSelect = document.getElementById('sample-select');
+    els.historySelect = document.getElementById('history-select');
+    els.copyResultBtn = document.getElementById('btn-copy-result');
+    els.lessonSelect = document.getElementById('lesson-select');
+    els.lessonText = document.getElementById('lesson-text');
+    els.practiceSelect = document.getElementById('practice-select');
+    els.practiceTask = document.getElementById('practice-task');
+    els.practiceMsg = document.getElementById('practice-message');
 
     els.tablesPanel = document.getElementById('tables-panel');
     els.tablesList = document.getElementById('tables-list');
@@ -61,6 +75,27 @@
 
     els.run.addEventListener('click', runQuery);
     els.clear.addEventListener('click', clearAll);
+    if (els.formatBtn) { els.formatBtn.addEventListener('click', formatSQL); }
+    if (els.copyQueryBtn) { els.copyQueryBtn.addEventListener('click', copyQuery); }
+    if (els.shareBtn) { els.shareBtn.addEventListener('click', shareLink); }
+    if (els.copyResultBtn) { els.copyResultBtn.addEventListener('click', copyResult); }
+    if (els.exportBtn) { els.exportBtn.addEventListener('click', exportCSV); }
+    if (els.csvInput) { els.csvInput.addEventListener('change', importCSV); }
+    if (els.sampleSelect) { els.sampleSelect.addEventListener('change', loadSample); }
+    if (els.historySelect) { els.historySelect.addEventListener('change', loadHistory); }
+    if (els.vizScrub) {
+      els.vizScrub.addEventListener('input', function () { vizStop(); vizShow(Number(els.vizScrub.value) - 1); });
+    }
+    if (els.lessonSelect) {
+      els.lessonSelect.addEventListener('change', showLesson);
+      els.practiceSelect.addEventListener('change', showTask);
+      document.getElementById('btn-load-task').addEventListener('click', loadTask);
+      document.getElementById('btn-check-task').addEventListener('click', checkTask);
+      document.getElementById('btn-show-solution').addEventListener('click', showSolution);
+    }
+    document.addEventListener('keydown', vizKeyboard);
+    loadFromHash();
+    initLearn();
     els.sql.addEventListener('keydown', function (event) {
       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
         event.preventDefault();
@@ -367,11 +402,38 @@
       (ICONS[name] || ICONS.scan) + '</svg>';
   }
 
-  /* Show the whole table at a step, so the user sees rows and columns change. */
-  function exampleTable(columns, rows) {
+  function exampleTable(columns, rows, other) {
     if (!rows || !rows.length) { return '<p class="viz-none">No rows here.</p>'; }
     var shown = rows.slice(0, 8);
-    var html = miniTable(columns, shown);
+    var html = miniTable(columns, shown, other);
+    if (rows.length > 8) {
+      html += '<p class="viz-none">... and ' + (rows.length - 8) + ' more row' + plural(rows.length - 8) + '</p>';
+    }
+    return html;
+  }
+
+  function rowKeyOf(row) {
+    return JSON.stringify(row.map(function (v) { return v === undefined ? null : v; }));
+  }
+
+  function miniTableDiff(columns, rows, other, isAfter) {
+    if (!rows || !rows.length) { return '<p class="viz-none">No rows here.</p>'; }
+    var otherKeys = {};
+    if (other && other.rows) {
+      other.rows.forEach(function (r) { otherKeys[rowKeyOf(r)] = true; });
+    }
+    var hasOther = other && other.rows;
+    var head = '<tr>' + columns.map(function (name) { return '<th>' + escapeHTML(name) + '</th>'; }).join('') + '</tr>';
+    var body = rows.slice(0, 8).map(function (row) {
+      var k = rowKeyOf(row);
+      var cls = '';
+      if (hasOther) {
+        if (isAfter && !otherKeys[k]) { cls = ' class="row-added"'; }
+        if (!isAfter && !otherKeys[k]) { cls = ' class="row-removed"'; }
+      }
+      return '<tr' + cls + '>' + row.map(function (value) { return '<td>' + cellHTML(value) + '</td>'; }).join('') + '</tr>';
+    }).join('');
+    var html = '<div class="table-wrap xsmall"><table class="rows-table mini-table"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
     if (rows.length > 8) {
       html += '<p class="viz-none">... and ' + (rows.length - 8) + ' more row' + plural(rows.length - 8) + '</p>';
     }
@@ -414,12 +476,12 @@
           '<div class="viz-example-row">' +
             '<span class="viz-mini-label">Table before: ' + prev.rows.length + ' row' + plural(prev.rows.length) +
             ', ' + prev.columns.length + ' column' + plural(prev.columns.length) + '</span>' +
-            exampleTable(prev.columns, prev.rows) +
+            miniTableDiff(prev.columns, prev.rows, step, false) +
           '</div>' : '') +
         '<div class="viz-example-row">' +
           '<span class="viz-mini-label">' + (prev ? 'Table after' : 'Table') + ': ' + step.rows.length + ' row' + plural(step.rows.length) +
           ', ' + step.columns.length + ' column' + plural(step.columns.length) + '</span>' +
-          exampleTable(step.columns, step.rows) +
+          miniTableDiff(step.columns, step.rows, prev, true) +
         '</div>' +
       '</div>' +
       '</article>';
@@ -526,6 +588,10 @@
     var percent = Math.round(((index + 1) / total) * 100);
     els.vizFill.style.width = percent + '%';
     els.vizBar.setAttribute('aria-valuenow', String(percent));
+    if (els.vizScrub) {
+      els.vizScrub.max = String(total);
+      els.vizScrub.value = String(index + 1);
+    }
 
     var card = viz.cards[index];
     if (!card) { return; }
@@ -573,6 +639,330 @@
     vizStop();
     vizShow(0);
   }
+
+  function vizKeyboard(event) {
+    if (!els.vizPanel || els.vizPanel.hidden) { return; }
+    var tag = (event.target && event.target.tagName) || '';
+    if (tag === 'TEXTAREA' || tag === 'INPUT' && event.target !== els.vizScrub || tag === 'SELECT') { return; }
+    if (event.key === 'ArrowRight') { event.preventDefault(); vizStop(); vizShow(viz.index + 1); }
+    else if (event.key === 'ArrowLeft') { event.preventDefault(); vizStop(); vizShow(viz.index - 1); }
+    else if (event.key === ' ') { event.preventDefault(); toggleVizPlay(); }
+  }
+
+  /* ---------------- editor tools, CSV, samples, history ---------------- */
+
+  var SAMPLES = [
+    { name: 'Top students by GPA', sql: "SELECT name, gpa FROM students WHERE gpa >= 3.5 ORDER BY gpa DESC LIMIT 3;" },
+    { name: 'Average grade by course', sql: "SELECT c.title, AVG(e.grade) AS avg_grade FROM enrollments e JOIN courses c ON e.course_id = c.id GROUP BY c.title ORDER BY avg_grade DESC;" },
+    { name: 'Students from Bristol', sql: "SELECT * FROM students WHERE city = 'Bristol';" },
+    { name: 'Count by city', sql: "SELECT city, COUNT(*) AS n FROM students GROUP BY city ORDER BY n DESC;" },
+    { name: 'Subquery in FROM', sql: "SELECT city, n FROM (SELECT city, COUNT(*) AS n FROM students GROUP BY city) GROUP BY city;" },
+    { name: 'EXISTS example', sql: "SELECT name FROM students s WHERE EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = s.id);" },
+    { name: 'CASE example', sql: "SELECT name, CASE WHEN gpa >= 3.5 THEN 'Excellent' ELSE 'Okay' END AS band FROM students;" },
+    { name: 'ROLLUP example', sql: "SELECT city, COUNT(*) AS n FROM students GROUP BY ROLLUP (city);" }
+  ];
+
+  var LESSONS = [
+    { name: 'SELECT basics', text: 'SELECT picks columns. FROM picks the table. WHERE keeps rows that pass a test. ORDER BY sorts. LIMIT cuts the list.', sql: "SELECT name, gpa FROM students WHERE gpa >= 3.5 ORDER BY gpa DESC LIMIT 3;" },
+    { name: 'JOIN', text: 'JOIN links two tables by a shared id. ON says how rows match. LEFT JOIN keeps all left rows.', sql: "SELECT s.name, c.title FROM enrollments e JOIN students s ON e.student_id = s.id JOIN courses c ON e.course_id = c.id LIMIT 5;" },
+    { name: 'GROUP BY and HAVING', text: 'GROUP BY makes groups. COUNT, SUM and AVG work on a group. HAVING filters groups after they are made.', sql: "SELECT city, COUNT(*) AS n FROM students GROUP BY city HAVING COUNT(*) > 1;" },
+    { name: 'CTEs with WITH', text: 'WITH names a result so you can reuse it. The main SELECT reads from that named result.', sql: "WITH good AS (SELECT * FROM students WHERE gpa >= 3.5) SELECT name FROM good;" },
+    { name: 'Window functions', text: 'Window functions rank or carry a value inside a group, without collapsing rows.', sql: "SELECT name, gpa, ROW_NUMBER() OVER (ORDER BY gpa DESC) AS r FROM students;" }
+  ];
+
+  var TASKS = [
+    { name: 'Task 1 - Top 3 students', task: 'Show name and gpa for the top 3 students by gpa.', check: "SELECT name, gpa FROM students ORDER BY gpa DESC LIMIT 3;", answer: "SELECT name, gpa FROM students ORDER BY gpa DESC LIMIT 3;" },
+    { name: 'Task 2 - Bristol only', task: 'Show all students from Bristol.', check: "SELECT * FROM students WHERE city = 'Bristol';", answer: "SELECT * FROM students WHERE city = 'Bristol';" },
+    { name: 'Task 3 - Count per city', task: 'Count students per city.', check: "SELECT city, COUNT(*) FROM students GROUP BY city;", answer: "SELECT city, COUNT(*) AS n FROM students GROUP BY city;" }
+  ];
+
+  function formatSQL() {
+    var value = els.sql.value.trim();
+    if (!value) { return; }
+    var parts = value.split(/\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|HAVING|LIMIT|JOIN|LEFT JOIN|RIGHT JOIN|FULL OUTER JOIN|INNER JOIN|CROSS JOIN|ON|AND|OR|UNION|UNION ALL|INTERSECT|EXCEPT|WITH)\b/gi);
+    var out = '';
+    parts.forEach(function (part, i) {
+      if (i % 2 === 1) {
+        var kw = part.toUpperCase();
+        if (out && !/\n\s*$/.test(out)) { out += '\n'; }
+        if (kw === 'ON' || kw === 'AND' || kw === 'OR') { out += '  ' + kw + ' '; }
+        else if (kw.indexOf('JOIN') !== -1) { out += '\n' + kw + ' '; }
+        else { out += kw + ' '; }
+      } else {
+        out += part;
+      }
+    });
+    out = out.replace(/, /g, ',\n  ').replace(/\n{3,}/g, '\n\n').trim();
+    // collapse extra newlines inside simple select lists is fine for readability
+    els.sql.value = out;
+    syncKind();
+    els.sql.focus();
+  }
+
+  function copyText(text, okMsg) {
+    function done() { setMessage(els.message, okMsg, 'ok'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+    document.body.removeChild(ta);
+  }
+  function copyQuery() { copyText(els.sql.value, 'Query copied.'); }
+  function copyResult() {
+    if (!viz.output || !viz.output.result) { setMessage(els.message, 'Run a query first.', 'bad'); return; }
+    var cols = viz.output.result.columns;
+    var lines = [cols.join(',')];
+    viz.output.result.rows.forEach(function (r) { lines.push(r.map(function (v) { return v === null ? '' : String(v); }).join(',')); });
+    copyText(lines.join('\n'), 'Result copied.');
+  }
+  function shareLink() {
+    var q = els.sql.value.trim();
+    if (!q) { setMessage(els.message, 'Write a query first.', 'bad'); return; }
+    var url = window.location.origin + window.location.pathname + '#q=' + encodeURIComponent(q);
+    if (window.history && window.history.replaceState) { window.history.replaceState(null, '', '#q=' + encodeURIComponent(q)); }
+    copyText(url, 'Link copied. Share it to open this query.');
+  }
+  function loadFromHash() {
+    try {
+      var m = /#q=([^&]*)/.exec(window.location.hash || '');
+      if (m) {
+        var q = decodeURIComponent(m[1]);
+        if (q) { els.sql.value = q; syncKind(); }
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  function exportCSV() {
+    var data = null;
+    if (viz.output && viz.output.result) { data = viz.output.result; }
+    else {
+      var box = els.resultBox;
+      if (!box || !box.querySelector('table')) { setMessage(els.message, 'Run a query first.', 'bad'); return; }
+      data = null;
+    }
+    if (!data) { setMessage(els.message, 'Run a query first.', 'bad'); return; }
+    var csv = toCSV(data.columns, data.rows);
+    download('result.csv', csv, 'text/csv');
+  }
+  function toCSV(cols, rows) {
+    function esc(v) {
+      if (v === null || v === undefined) { return ''; }
+      var s = String(v);
+      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+    var lines = [cols.map(esc).join(',')];
+    rows.forEach(function (r) { lines.push(r.map(esc).join(',')); });
+    return lines.join('\n');
+  }
+  function download(name, text, type) {
+    var blob = new Blob([text], { type: type });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 500);
+  }
+
+  function parseCSV(text) {
+    var rows = [];
+    var row = [];
+    var cell = '';
+    var inQ = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (inQ) {
+        if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (ch === '"') { inQ = false; }
+        else { cell += ch; }
+      } else if (ch === '"') { inQ = true; }
+      else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && text[i + 1] === '\n') { i++; }
+        row.push(cell); cell = '';
+        if (row.length > 1 || row[0] !== '') { rows.push(row); }
+        row = [];
+      } else { cell += ch; }
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) { return r.length && !(r.length === 1 && r[0] === ''); });
+  }
+
+  function importCSV() {
+    var file = els.csvInput && els.csvInput.files && els.csvInput.files[0];
+    if (!file) { return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var text = String(reader.result || '');
+        var rows = parseCSV(text);
+        if (rows.length < 1) { setMessage(els.message, 'The CSV file looks empty.', 'bad'); return; }
+        var headers = rows[0].map(function (h, i) {
+          var clean = String(h).trim().replace(/[^A-Za-z0-9_]/g, '_');
+          if (!clean || /^0-9/.test(clean)) { clean = 'col' + (i + 1); }
+          return clean;
+        });
+        var dataRows = rows.slice(1).map(function (r) {
+          var out = [];
+          for (var c = 0; c < headers.length; c++) {
+            var v = r[c] === undefined ? '' : String(r[c]).trim();
+            if (v === '') { out.push(null); }
+            else if (/^-?\d+(\.\d+)?$/.test(v)) { out.push(Number(v)); }
+            else { out.push(v); }
+          }
+          return out;
+        });
+        var base = file.name.replace(/\.csv$/i, '').replace(/[^A-Za-z0-9_]/g, '_') || 'imported';
+        var name = base;
+        var k = 2;
+        while (SQL.tables[name.toLowerCase()]) { name = base + '_' + k; k++; }
+        var table = { name: name, columns: headers.map(function (h) { return { name: h, type: 'TEXT' }; }), rows: dataRows };
+        SQL.tables[name] = table;
+        if (!isMine(name)) { myTables.push(table); saveUserTables(); }
+        setMessage(els.message, 'Imported as table ' + name + ' with ' + dataRows.length + ' rows.', 'ok');
+        renderTables();
+      } catch (e) {
+        setMessage(els.message, 'Could not read that CSV file.', 'bad');
+      }
+    };
+    reader.readAsText(file);
+    els.csvInput.value = '';
+  }
+
+  function fillSelect(sel, items) {
+    if (!sel) { return; }
+    sel.innerHTML = '';
+    items.forEach(function (item, i) {
+      var opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = item.name || item;
+      sel.appendChild(opt);
+    });
+  }
+
+  function loadSample() {
+    if (!els.sampleSelect || els.sampleSelect.value === '') { return; }
+    var i = Number(els.sampleSelect.value);
+    var s = SAMPLES[i];
+    if (s) { els.sql.value = s.sql; syncKind(); els.sql.focus(); }
+    els.sampleSelect.value = '';
+  }
+
+  var HISTORY_KEY = 'sqlvis.history.v1';
+  function getHistory() {
+    try { var h = JSON.parse(window.localStorage.getItem(HISTORY_KEY) || '[]'); return Array.isArray(h) ? h : []; } catch (e) { return []; }
+  }
+  function pushHistory(sql) {
+    if (!sql || !String(sql).trim()) { return; }
+    var h = getHistory().filter(function (q) { return q !== sql; });
+    h.unshift(sql);
+    h = h.slice(0, 20);
+    try { window.localStorage.setItem(HISTORY_KEY, JSON.stringify(h)); } catch (e) { /* ignore */ }
+    refreshHistory();
+  }
+  function refreshHistory() {
+    if (!els.historySelect) { return; }
+    var h = getHistory();
+    els.historySelect.innerHTML = '<option value="">History...</option>';
+    h.forEach(function (q, i) {
+      var opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = q.length > 60 ? q.slice(0, 60) + '...' : q;
+      els.historySelect.appendChild(opt);
+    });
+  }
+  function loadHistory() {
+    if (!els.historySelect || els.historySelect.value === '') { return; }
+    var h = getHistory();
+    var q = h[Number(els.historySelect.value)];
+    if (q) { els.sql.value = q; syncKind(); els.sql.focus(); }
+    els.historySelect.value = '';
+  }
+
+  function initLearn() {
+    if (els.lessonSelect) {
+      fillSelect(els.lessonSelect, LESSONS);
+      showLesson();
+    }
+    if (els.practiceSelect) {
+      fillSelect(els.practiceSelect, TASKS);
+      showTask();
+    }
+    if (els.sampleSelect) {
+      els.sampleSelect.innerHTML = '<option value="">Sample queries...</option>';
+      SAMPLES.forEach(function (s, i) {
+        var opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = s.name;
+        els.sampleSelect.appendChild(opt);
+      });
+    }
+    refreshHistory();
+  }
+  function showLesson() {
+    if (!els.lessonSelect) { return; }
+    var i = Number(els.lessonSelect.value || 0);
+    var les = LESSONS[i];
+    if (les && els.lessonText) { els.lessonText.textContent = les.text; }
+  }
+  function showTask() {
+    if (!els.practiceSelect) { return; }
+    var i = Number(els.practiceSelect.value || 0);
+    var t = TASKS[i];
+    if (t && els.practiceTask) { els.practiceTask.textContent = t.task; }
+    if (els.practiceMsg) { setMessage(els.practiceMsg, '', 'info'); }
+  }
+  function loadTask() {
+    var t = TASKS[Number(els.practiceSelect.value || 0)];
+    if (!t) { return; }
+    els.sql.value = '';
+    syncKind();
+    els.sql.focus();
+    setMessage(els.practiceMsg, 'Now write your answer in the query box, then press Check answer.', 'info');
+  }
+  function showSolution() {
+    var t = TASKS[Number(els.practiceSelect.value || 0)];
+    if (!t) { return; }
+    els.sql.value = t.answer;
+    syncKind();
+    setMessage(els.practiceMsg, 'Solution loaded. Press Run query to see it.', 'info');
+  }
+  function normalizeRows(rows) {
+    return (rows || []).map(function (r) { return r.map(function (v) { return v === undefined ? null : v; }); });
+  }
+  function checkTask() {
+    var t = TASKS[Number(els.practiceSelect.value || 0)];
+    if (!t) { return; }
+    var userSql = els.sql.value.trim();
+    if (!userSql) { setMessage(els.practiceMsg, 'Write a query first.', 'bad'); return; }
+    try {
+      var expected = (ADV ? ADV.run(t.check, SQL) : SQL.run(t.check));
+      var got = (ADV ? ADV.run(userSql, SQL) : SQL.run(userSql));
+      var a = JSON.stringify(normalizeRows(expected.result.rows));
+      var b = JSON.stringify(normalizeRows(got.result.rows));
+      var sameCols = JSON.stringify(expected.result.columns) === JSON.stringify(got.result.columns);
+      if (a === b) {
+        setMessage(els.practiceMsg, 'Correct! Your result matches the task.', 'ok');
+      } else if (!sameCols) {
+        setMessage(els.practiceMsg, 'Close. The columns do not match yet. Check the column names in your SELECT.', 'bad');
+      } else {
+        setMessage(els.practiceMsg, 'Not quite. Expected ' + expected.result.rows.length + ' rows, you got ' + got.result.rows.length + '. Check your WHERE or ORDER BY.', 'bad');
+      }
+    } catch (e) {
+      setMessage(els.practiceMsg, 'That query has an error: ' + (e.message || String(e)), 'bad');
+    }
+  }
+
 
   /* ---------------- run a query ---------------- */
 
@@ -622,6 +1012,8 @@
       void els.resultBox.offsetWidth;
       els.resultBox.classList.add('fresh');
       setMessage(els.message, '', 'info');
+
+      pushHistory(sql);
 
       hideViz();
       if (output.steps.length) {

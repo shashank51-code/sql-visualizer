@@ -8,20 +8,21 @@ A single-page SQL playground in the browser. Write a query, run it, and watch ho
 ## Features
 
 - Run `SELECT` queries with `WHERE`, `JOIN`, `GROUP BY`, `HAVING`, `ORDER BY`, and `LIMIT`.
-- Set operations: `UNION`, `UNION ALL`, `INTERSECT`, and `EXCEPT`.
-- Subqueries: scalar subqueries, `IN (SELECT ...)`, and `EXISTS` / `NOT EXISTS`.
-- Common table expressions (CTEs) with `WITH`, including chained CTEs.
-- Window functions: `ROW_NUMBER`, `RANK`, `DENSE_RANK`, `SUM`, `COUNT`, `AVG`, `MIN`, `MAX`, `LAG`, `LEAD`, and `NTILE`.
-- `DATE_TRUNC` for grouping dates by year, month, day, or hour.
-- Helpers: `CAST`, `SUBSTR` / `SUBSTRING`, `LEFT`, and `RIGHT`.
 - Joins: `INNER`, `LEFT`, `RIGHT`, `FULL OUTER`, and `CROSS JOIN`.
-- `GROUP BY ROLLUP` for subtotals.
-- Insert, update, delete, and a new-table form in the UI.
-- Step visualizer: each step shows the full table before and after the change. One step shows at a time. Press **Play** to move through the steps at `0.5x`, `1x`, `2x`, or `4x` speed.
+- Set operations: `UNION`, `UNION ALL`, `INTERSECT`, and `EXCEPT`.
+- Subqueries: scalar subqueries, `IN (SELECT ...)`, `EXISTS` / `NOT EXISTS`, and subqueries in `FROM`.
+- CTEs with `WITH`, including chained CTEs.
+- Window functions: `ROW_NUMBER`, `RANK`, `DENSE_RANK`, `SUM`, `COUNT`, `AVG`, `MIN`, `MAX`, `LAG`, `LEAD`, and `NTILE`.
+- `DATE_TRUNC`, `CASE`, `CAST`, `COALESCE`, `NULLIF`, `REPLACE`, `INSTR`, `ABS`, `TRIM`, `CONCAT`, and more.
+- `GROUP BY ROLLUP`, plus `CUBE` and `GROUPING SETS` syntax.
+- `EXPLAIN` to show the query plan.
+- Step visualizer: one step at a time, before/after table, row highlights, timeline slider, keyboard controls, and play speed (`0.5x` to `4x`).
+- Editor tools: `Ctrl+Enter` to run, Format, copy query, copy result, share link, sample queries, and query history.
+- Data tools: import CSV as a table, export result as CSV.
+- Learn panel: short lessons and practice tasks with answer check.
+- Insert, update, delete, and create-table form in the UI.
 
 ## Run locally
-
-Open `index.html` in a browser, or serve the folder:
 
 ```bash
 python -m http.server 8000
@@ -29,13 +30,13 @@ python -m http.server 8000
 
 Then open `http://127.0.0.1:8000`.
 
-## Example query
+## Example
 
 ```sql
-SELECT name, gpa
+SELECT city, COUNT(*) AS n
 FROM students
-WHERE gpa >= 3.5
-ORDER BY gpa DESC;
+GROUP BY city
+ORDER BY n DESC;
 ```
 
 ## Project files

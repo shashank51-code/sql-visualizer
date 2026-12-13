@@ -73,7 +73,7 @@
   };
 
   var AGGREGATES = ['COUNT', 'SUM', 'AVG', 'MIN', 'MAX'];
-  var FUNCTIONS = ['COUNT', 'SUM', 'AVG', 'MIN', 'MAX', 'ROUND', 'UPPER', 'LOWER', 'LENGTH', 'SUBSTR', 'SUBSTRING', 'LEFT', 'RIGHT'];
+  var FUNCTIONS = ['COUNT', 'SUM', 'AVG', 'MIN', 'MAX', 'ROUND', 'UPPER', 'LOWER', 'LENGTH', 'SUBSTR', 'SUBSTRING', 'LEFT', 'RIGHT', 'COALESCE', 'NULLIF', 'IFNULL', 'REPLACE', 'INSTR', 'ABS', 'TRIM', 'CONCAT', 'TYPEOF'];
   var RESERVED = ['SELECT', 'DISTINCT', 'FROM', 'WHERE', 'GROUP', 'BY', 'HAVING', 'ORDER',
     'LIMIT', 'OFFSET', 'JOIN', 'INNER', 'LEFT', 'RIGHT', 'FULL', 'OUTER', 'CROSS', 'ON',
     'USING', 'AND', 'OR', 'NOT', 'AS', 'ASC', 'DESC', 'IN', 'IS', 'NULL', 'LIKE', 'BETWEEN',
@@ -275,7 +275,9 @@
       having: null,
       orderBy: [],
       limit: null,
-      rollup: false
+      rollup: false,
+      cube: false,
+      groupingSets: null
     };
 
     query.distinct = this.matchKeyword('DISTINCT');
@@ -335,6 +337,42 @@
         query.groupBy = this.parseExprList();
         this.expectPunct(')');
         query.rollup = true;
+      } else if (this.isKeyword('CUBE')) {
+        this.next();
+        this.expectPunct('(');
+        query.groupBy = this.parseExprList();
+        this.expectPunct(')');
+        query.cube = true;
+      } else if (this.peek().type === 'ident' && String(this.peek().value).toUpperCase() === 'GROUPING') {
+        // GROUP BY GROUPING SETS (...)
+        this.next();
+        var setsTok = this.next();
+        if (!(setsTok.type === 'ident' && String(setsTok.value).toUpperCase() === 'SETS')) {
+          throw new SQLError('After GROUPING, write SETS, like GROUP BY GROUPING SETS ((city), ()).');
+        }
+        this.expectPunct('(');
+        query.groupingSets = [];
+        query.groupBy = [];
+        var seen = {};
+        var parseOneSet = function () {
+          if (this.isPunct('(')) {
+            this.next();
+            if (this.isPunct(')')) { this.next(); return []; }
+            var list = this.parseExprList();
+            this.expectPunct(')');
+            return list;
+          }
+          return [this.parseExpr()];
+        }.bind(this);
+        do {
+          var set = parseOneSet();
+          query.groupingSets.push(set);
+          set.forEach(function (expr) {
+            var k = exprText(expr).toLowerCase();
+            if (!seen[k]) { seen[k] = true; query.groupBy.push(expr); }
+          });
+        } while (this.matchPunct(','));
+        this.expectPunct(')');
       } else {
         query.groupBy = this.parseExprList();
       }
@@ -384,15 +422,44 @@
   };
 
   Parser.prototype.parseTableRef = function () {
-    if (this.isPunct('(')) { throw subqueryError(); }
+    var ref = { table: null, alias: null, joins: [], subquery: null };
 
-    var tok = this.peek();
-    if (tok.type !== 'ident' || isReserved(tok.value)) {
+    if (this.isPunct('(')) {
+      this.next();
+      if (!this.isKeyword('SELECT') && !this.isKeyword('WITH')) {
+        throw new SQLError('A bracket in FROM must start with SELECT or WITH.');
+      }
+      var depth = 1;
+      var parts = [];
+      while (!this.atEnd() && depth > 0) {
+        var tok = this.peek();
+        if (tok.type === 'punct' && tok.value === '(') { depth++; }
+        if (tok.type === 'punct' && tok.value === ')') {
+          if (depth === 1) { this.next(); break; }
+          depth--;
+        }
+        parts.push(this.tokenText(tok));
+        this.next();
+      }
+      ref.subquery = parts.join(' ').trim();
+      if (!ref.subquery) { throw new SQLError('The subquery in FROM is empty.'); }
+      if (this.matchKeyword('AS')) {
+        ref.alias = this.expectIdent('After AS, write a short name for the subquery result.');
+      } else if (this.peek().type === 'ident' && !isReserved(this.peek().value)) {
+        ref.alias = this.next().value;
+      } else {
+        ref.alias = 'subquery';
+      }
+      return ref;
+    }
+
+    var nameTok = this.peek();
+    if (nameTok.type !== 'ident' || isReserved(nameTok.value)) {
       throw new SQLError('After FROM, write a table name, such as students. Open the Tables panel to see the names.');
     }
     this.pos++;
 
-    var ref = { table: tok.value, alias: null, joins: [] };
+    ref.table = nameTok.value;
     if (this.matchKeyword('AS')) {
       ref.alias = this.expectIdent('After AS, write a short name for the table.');
     } else if (this.peek().type === 'ident' && !isReserved(this.peek().value)) {
@@ -1091,6 +1158,49 @@
         var from = start < 1 ? 0 : start - 1;
         return text.substr(from, len);
       }
+      case 'COALESCE':
+      case 'IFNULL': {
+        for (var ci = 0; ci < node.args.length; ci++) {
+          var cv = evalExpr(node.args[ci], ctx);
+          if (cv !== null && cv !== undefined) { return cv; }
+        }
+        return null;
+      }
+      case 'NULLIF': {
+        var n1 = evalExpr(node.args[0], ctx);
+        var n2 = evalExpr(node.args[1], ctx);
+        return looseEqual(n1, n2) ? null : n1;
+      }
+      case 'REPLACE': {
+        if (args[0] === null || args[0] === undefined) { return null; }
+        return String(args[0]).split(String(args[1] == null ? '' : args[1])).join(String(args[2] == null ? '' : args[2]));
+      }
+      case 'INSTR': {
+        if (args[0] === null || args[0] === undefined || args[1] === null || args[1] === undefined) { return null; }
+        return String(args[0]).indexOf(String(args[1])) + 1;
+      }
+      case 'ABS': {
+        if (args[0] === null || args[0] === undefined) { return null; }
+        return Math.abs(Number(args[0]));
+      }
+      case 'TRIM': {
+        if (args[0] === null || args[0] === undefined) { return null; }
+        return String(args[0]).trim();
+      }
+      case 'CONCAT': {
+        var out = '';
+        for (var k = 0; k < args.length; k++) {
+          if (args[k] === null || args[k] === undefined) { return null; }
+          out += String(args[k]);
+        }
+        return out;
+      }
+      case 'TYPEOF': {
+        var tv = args[0];
+        if (tv === null || tv === undefined) { return 'null'; }
+        if (typeof tv === 'number') { return Number.isInteger(tv) ? 'integer' : 'real'; }
+        return 'text';
+      }
       case 'LEFT': {
         if (args[0] === null || args[0] === undefined) { return null; }
         var t = String(args[0]);
@@ -1154,8 +1264,19 @@
     };
   }
 
+  function resolveRef(ref) {
+    if (ref.subquery) {
+      var out = run(ref.subquery);
+      var qName = ref.alias || 'subquery';
+      var cols = ((out.result && out.result.columns) || []).map(function (c) { return { name: c, type: 'TEXT' }; });
+      var srcRows = ((out.result && out.result.rows) || []).map(function (r) { return r.slice(); });
+      return { name: qName, columns: cols, rows: srcRows };
+    }
+    return getTable(ref.table);
+  }
+
   function buildSource(query) {
-    var base = getTable(query.from.table);
+    var base = resolveRef(query.from);
     var qualifier = query.from.alias || base.name;
     var schema = base.columns.map(function (col, index) {
       return { qualifier: qualifier, table: base.name, name: col.name, type: col.type, index: index };
@@ -1164,7 +1285,7 @@
     var tables = [base.name];
 
     query.from.joins.forEach(function (join) {
-      var table = getTable(join.ref.table);
+      var table = resolveRef(join.ref);
       var rightQualifier = join.ref.alias || table.name;
 
       schema.forEach(function (col) {
@@ -1382,6 +1503,24 @@
   function run(sql) {
     if (!String(sql || '').trim()) {
       throw new SQLError('Write a query first. For example: SELECT * FROM students;');
+    }
+
+    var raw = String(sql || '').trim().replace(/;+\s*$/, '');
+    var explainMatch = raw.match(/^\s*EXPLAIN(?:\s+QUERY\s+PLAN)?\s+([\s\S]+)$/i);
+    if (explainMatch) {
+      var inner = explainMatch[1];
+      var planOut = run(inner);
+      var planRows = [];
+      planRows.push(['scan', 'Read rows from the source table or subquery.']);
+      (planOut.steps || []).forEach(function (step, i) {
+        planRows.push([String(i + 1) + '. ' + step.key, step.explain || step.title || '']);
+      });
+      planRows.push(['result', (planOut.result && planOut.result.rows ? planOut.result.rows.length : 0) + ' row(s) in the final result.']);
+      return {
+        steps: [{ key: 'EXPLAIN', title: 'EXPLAIN: query plan', explain: 'This shows the steps the engine will take.', columns: ['step', 'detail'], rows: planRows, count: planRows.length, countLabel: planRows.length + ' plan lines' }],
+        used: ['EXPLAIN'],
+        result: { columns: ['step', 'detail'], rows: planRows }
+      };
     }
 
     var setOp = findTopSetOp(sql);

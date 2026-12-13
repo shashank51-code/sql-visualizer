@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SQL Visualizer — run a query in your browser</title>
   <meta name="description" content="Write a SQL query and see the rows. Use the ready tables, create your own table, or change data with INSERT and UPDATE.">
-  <link rel="stylesheet" href="styles.css?v=28">
+  <link rel="stylesheet" href="styles.css?v=40">
 </head>
 <body>
   <header class="site-header">
@@ -96,6 +96,20 @@
         <div class="button-row">
           <button type="button" class="btn primary" id="btn-run">Run query</button>
           <button type="button" class="btn" id="btn-clear">Clear</button>
+          <button type="button" class="btn" id="btn-format">Format</button>
+          <button type="button" class="btn" id="btn-copy-query">Copy query</button>
+          <button type="button" class="btn" id="btn-share">Share link</button>
+        </div>
+        <div class="button-row secondary-row">
+          <label class="btn file-btn" for="csv-input">Import CSV</label>
+          <input type="file" id="csv-input" accept=".csv,text/csv" hidden>
+          <button type="button" class="btn" id="btn-export-csv">Export result CSV</button>
+          <select class="text-input select-input" id="sample-select" aria-label="Sample queries">
+            <option value="">Sample queries...</option>
+          </select>
+          <select class="text-input select-input" id="history-select" aria-label="Query history">
+            <option value="">History...</option>
+          </select>
         </div>
         <div class="message" id="message" role="status" aria-live="polite"></div>
       </section>
@@ -103,7 +117,10 @@
       <section class="panel" id="result-panel">
         <div class="panel-head">
           <h2>Result</h2>
-          <span class="muted" id="result-count"></span>
+          <div class="result-head-actions">
+            <button type="button" class="btn small" id="btn-copy-result">Copy result</button>
+            <span class="muted" id="result-count"></span>
+          </div>
         </div>
         <div id="result-box"></div>
         <p class="empty-note" id="result-empty">Write a query and press Run query.</p>
@@ -148,6 +165,10 @@
           </div>
           <span class="viz-step-text" id="viz-step-text">Step 0 of 0</span>
         </div>
+        <div class="viz-scrub-row">
+          <label class="viz-speeds-label" for="viz-scrub">Step</label>
+          <input type="range" id="viz-scrub" class="viz-scrub" min="1" max="1" value="1">
+        </div>
 
         <div class="viz-progress" id="viz-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <span class="viz-progress-fill" id="viz-progress-fill"></span>
@@ -157,13 +178,38 @@
         <div class="viz-map" id="viz-map"></div>
 
         <div class="viz-track" id="viz-track"></div>
-        <p class="viz-tip">One step shows at a time in the middle. Press Play to move through the steps. The table is read first, so FROM runs before SELECT.</p>
+        <p class="viz-tip">One step shows at a time in the middle. Press Play to move through the steps. Use Left/Right keys, Space to play or pause. The table is read first, so FROM runs before SELECT.</p>
+      </section>
+
+      <section class="panel" id="learn-panel">
+        <div class="panel-head">
+          <h2>Learn and practice</h2>
+          <span class="muted">Pick a lesson, then try the task.</span>
+        </div>
+        <div class="learn-grid">
+          <div>
+            <label class="panel-label" for="lesson-select">Lesson</label>
+            <select class="text-input select-input" id="lesson-select"></select>
+            <p class="hint" id="lesson-text"></p>
+          </div>
+          <div>
+            <label class="panel-label" for="practice-select">Practice task</label>
+            <select class="text-input select-input" id="practice-select"></select>
+            <p class="hint" id="practice-task"></p>
+            <div class="button-row">
+              <button type="button" class="btn small" id="btn-load-task">Load task</button>
+              <button type="button" class="btn small primary" id="btn-check-task">Check answer</button>
+              <button type="button" class="btn small" id="btn-show-solution">Show solution</button>
+            </div>
+            <div class="message" id="practice-message" role="status" aria-live="polite"></div>
+          </div>
+        </div>
       </section>
     </div>
   </main>
 
   <script src="engine.js"></script>
-  <script src="sql-advanced.js?v=3"></script>
-  <script src="app.js?v=32"></script>
+  <script src="sql-advanced.js?v=4"></script>
+  <script src="app.js?v=40"></script>
 </body>
 </html>

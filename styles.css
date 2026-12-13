@@ -1082,3 +1082,19 @@ body.in-subpage #viz-panel { display: none !important; }
 
   .viz-flow.on span { animation-name: dotDown; }
 }
+
+/* ---- upgrades ---- */
+.secondary-row { margin-top: 8px; flex-wrap: wrap; }
+.select-input { max-width: 220px; padding: 8px 10px; font-size: 13px; }
+.file-btn { cursor: pointer; }
+.result-head-actions { display: flex; align-items: center; gap: 10px; }
+.viz-scrub-row { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; }
+.viz-scrub { width: 100%; accent-color: #6ea8ff; }
+.row-added td { background: rgba(46, 160, 67, 0.18) !important; }
+.row-removed td { background: rgba(248, 81, 73, 0.18) !important; }
+.learn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 760px) {
+  .learn-grid { grid-template-columns: 1fr; }
+  .secondary-row .select-input { max-width: 100%; width: 100%; }
+  .button-row { flex-wrap: wrap; }
+}
