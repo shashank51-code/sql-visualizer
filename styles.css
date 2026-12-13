@@ -451,9 +451,12 @@ select:focus-visible {
 .daily-compare-diff.show.is-ok { display: block; background: #eaf6ee; color: #1e5c34; border: 1px solid #bfe3cd; }
 .daily-compare-diff.show.is-bad { display: block; background: var(--bad-soft); color: var(--bad); border: 1px solid #f0c9c3; }
 .daily-compare .table-wrap.small { margin-top: 8px; }
+.daily-compare .diff-cell { background: #fde8e4; color: #8a1f12; font-weight: 700; box-shadow: inset 0 0 0 1px #f3b8ae; }
+.daily-compare .diff-head { background: #fde8e4; color: #8a1f12; box-shadow: inset 0 0 0 1px #f3b8ae; }
 @media (prefers-color-scheme: dark) {
   .daily-compare-diff.show.is-ok { background: #1b3524; border-color: #2c5240; color: #8fd6a6; }
   .daily-compare-diff.show.is-bad { background: #33201d; border-color: #5a3530; color: #f0a79c; }
+  .daily-compare .diff-cell, .daily-compare .diff-head { background: #4a2b24; color: #ffb4a2; box-shadow: inset 0 0 0 1px #7a453a; }
 }
 .daily-side-card .table-wrap.small { margin-top: 8px; }
 .daily-side-note .hint { margin-top: 4px; }

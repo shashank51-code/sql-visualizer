@@ -1466,6 +1466,28 @@
     if (!rows.length) { return tableHTML(cols, rows, 'small') + '<p class="muted">0 rows</p>'; }
     return tableHTML(cols, rows, 'small') + '<p class="muted">' + rows.length + ' row' + plural(rows.length) + '</p>';
   }
+  function dailyDiffTableHTML(got, expected) {
+    var gCols = got.columns || [];
+    var gRows = normalizeRows(got.rows || []);
+    var eCols = expected.result.columns || [];
+    var eRows = normalizeRows(expected.result.rows || []);
+    var sameCols = JSON.stringify(gCols) === JSON.stringify(eCols);
+    var head = '<tr>' + gCols.map(function (name, ci) {
+      var badHead = !sameCols || !(ci < eCols.length && name === eCols[ci]);
+      return '<th' + (badHead ? ' class="diff-head"' : '') + '>' + escapeHTML(name) + '</th>';
+    }).join('') + '</tr>';
+    var body = gRows.map(function (row, ri) {
+      return '<tr>' + row.map(function (value, ci) {
+        var expRow = ri < eRows.length ? eRows[ri] : null;
+        var expVal = expRow && ci < expRow.length ? expRow[ci] : undefined;
+        var isDiff = !expRow || ci >= expRow.length || JSON.stringify(value) !== JSON.stringify(expVal);
+        var cls = isDiff ? ' class="diff-cell" title="Expected: ' + escapeHTML(expVal === undefined || expVal === null ? 'NULL' : String(expVal)) + '"' : '';
+        return '<td' + cls + '>' + cellHTML(value) + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+    return '<div class="table-wrap small"><table class="rows-table"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
+      '<p class="muted">' + gRows.length + ' row' + plural(gRows.length) + '</p>';
+  }
   function hideDailyOutput() {
     if (els.dailyCompare) { els.dailyCompare.hidden = true; }
     if (els.dailyOutput) { els.dailyOutput.innerHTML = ''; }
@@ -1474,7 +1496,9 @@
   function showDailyOutput(got, expected, isCorrect) {
     if (!els.dailyOutput || !els.dailyCompare) { return; }
     els.dailyCompare.hidden = false;
-    els.dailyOutput.innerHTML = got ? dailyResultHTML(got) : '<p class="empty-note">Your query did not run. Fix the error above, then check again.</p>';
+    if (!got) { els.dailyOutput.innerHTML = '<p class="empty-note">Your query did not run. Fix the error above, then check again.</p>'; }
+    else if (isCorrect || !expected) { els.dailyOutput.innerHTML = dailyResultHTML(got); }
+    else { els.dailyOutput.innerHTML = dailyDiffTableHTML(got, expected); }
     var diff = '';
     var kind = 'is-ok';
     if (!got) { diff = 'Your query has an error. See the message above.'; kind = 'is-bad'; }
