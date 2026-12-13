@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SQL Visualizer — run a query in your browser</title>
+  <meta name="description" content="Write a SQL query and see the rows. Use the ready tables, create your own table, or change data with INSERT and UPDATE.">
+  <link rel="stylesheet" href="styles.css?v=28">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <span class="brand">
+        <span class="brand-mark" aria-hidden="true">SQL</span>
+        <span>Visualizer</span>
+      </span>
+      <div class="header-actions">
+        <button type="button" class="btn small" id="btn-tables" aria-expanded="false" aria-controls="tables-panel">Tables</button>
+        <button type="button" class="btn small primary" id="btn-new-table" aria-expanded="false" aria-controls="new-table-panel">New table</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="view-head">
+      <h1>SQL Playground</h1>
+      <p>Write any query, then press Run query. Press Ctrl+Enter to run it from the keyboard.</p>
+      <p class="view-note">You can read data with SELECT, and change data with CREATE TABLE, INSERT, UPDATE and DELETE.</p>
+    </div>
+
+    <div class="page">
+      <!-- Tables: the ready tables and the user tables, with their data. -->
+      <section class="panel subpage" id="tables-panel" aria-labelledby="tables-title" hidden>
+        <div class="subpage-head">
+          <h2 id="tables-title">Tables</h2>
+          <div class="subpage-actions">
+            <button type="button" class="btn small ghost" id="btn-tables-back">Back to dashboard</button>
+            <button type="button" class="btn small primary" id="btn-tables-new">New table</button>
+          </div>
+        </div>
+        <div id="tables-list"></div>
+      </section>
+
+      <!-- New table: name, columns and rows, made by the user. -->
+      <section class="panel subpage" id="new-table-panel" aria-labelledby="new-table-title" hidden>
+        <form id="new-table-form" novalidate>
+          <div class="subpage-head">
+            <h2 id="new-table-title">New table</h2>
+            <div class="subpage-actions">
+              <button type="button" class="btn small ghost" id="btn-new-back">Back to dashboard</button>
+              <button type="submit" class="btn small primary" id="btn-create-table">Create table</button>
+            </div>
+          </div>
+
+          <label class="panel-label" for="new-table-name">Table name</label>
+          <input type="text" class="text-input" id="new-table-name" autocomplete="off" spellcheck="false" placeholder="my_table">
+
+          <p class="hint">The query box below is empty for this new table. Use it to make the table with SQL, like CREATE TABLE notes (id INTEGER, body TEXT);</p>
+
+          <div class="section-head">
+            <h3>Columns</h3>
+            <button type="button" class="btn small" id="btn-add-column">Add column</button>
+          </div>
+          <div class="table-wrap small">
+            <table class="rows-table form-table">
+              <thead>
+                <tr><th>Column name</th><th>Type</th><th></th></tr>
+              </thead>
+              <tbody id="column-rows"></tbody>
+            </table>
+          </div>
+
+          <div class="section-head">
+            <h3>Rows</h3>
+            <button type="button" class="btn small" id="btn-add-row">Add row</button>
+          </div>
+          <p class="hint">Leave a cell empty to store NULL.</p>
+          <div class="table-wrap small">
+            <table class="rows-table form-table">
+              <thead><tr id="row-head"></tr></thead>
+              <tbody id="data-rows"></tbody>
+            </table>
+          </div>
+
+          <div class="message" id="new-table-message" role="status" aria-live="polite"></div>
+        </form>
+      </section>
+
+      <section class="panel" id="query-panel">
+        <div class="panel-head">
+          <label class="panel-label" for="sql-input">Your query</label>
+          <span class="query-kind" id="query-kind">SELECT</span>
+        </div>
+        <textarea id="sql-input" class="sql-input" rows="6" spellcheck="false"
+          placeholder="SELECT * FROM students;"></textarea>
+        <div class="button-row">
+          <button type="button" class="btn primary" id="btn-run">Run query</button>
+          <button type="button" class="btn" id="btn-clear">Clear</button>
+        </div>
+        <div class="message" id="message" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" id="result-panel">
+        <div class="panel-head">
+          <h2>Result</h2>
+          <span class="muted" id="result-count"></span>
+        </div>
+        <div id="result-box"></div>
+        <p class="empty-note" id="result-empty">Write a query and press Run query.</p>
+        <div class="result-foot" id="result-foot" hidden>
+          <button type="button" class="btn primary" id="btn-visualize">Visualize</button>
+          <span class="hint">See the whole query as a flow of steps.</span>
+        </div>
+      </section>
+
+      <!-- Query visualizer: the whole query as a flow of steps, in real order. -->
+      <section class="panel viz-panel" id="viz-panel" aria-labelledby="viz-title" hidden>
+        <div class="viz-head">
+          <div class="viz-title-wrap">
+            <span class="viz-head-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 5h18M3 12h12M3 19h7"/><path d="M17 15l3 3 3-3"/><path d="M20 18V9"/>
+              </svg>
+            </span>
+            <div>
+              <h2 id="viz-title">Query execution flow</h2>
+              <p class="viz-sub" id="viz-sub">The steps the database does, in real order.</p>
+              <p class="viz-query" id="viz-query"></p>
+            </div>
+          </div>
+          <button type="button" class="btn small ghost" id="btn-viz-back">Back to dashboard</button>
+        </div>
+
+        <div class="viz-toolbar">
+          <div class="viz-buttons">
+            <button type="button" class="btn small" id="btn-viz-replay">Reset</button>
+            <button type="button" class="btn small" id="btn-viz-prev">Previous</button>
+            <button type="button" class="btn small primary" id="btn-viz-play">Play</button>
+            <button type="button" class="btn small" id="btn-viz-next">Next</button>
+          </div>
+          <div class="viz-speeds" id="viz-speeds" role="group" aria-label="Play speed">
+            <span class="viz-speeds-label">Speed</span>
+            <button type="button" class="viz-speed-btn" data-speed="0.5">0.5x</button>
+            <button type="button" class="viz-speed-btn is-on" data-speed="1">1x</button>
+            <button type="button" class="viz-speed-btn" data-speed="2">2x</button>
+            <button type="button" class="viz-speed-btn" data-speed="4">4x</button>
+          </div>
+          <span class="viz-step-text" id="viz-step-text">Step 0 of 0</span>
+        </div>
+
+        <div class="viz-progress" id="viz-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span class="viz-progress-fill" id="viz-progress-fill"></span>
+        </div>
+
+        <p class="viz-map-label">The whole query, step by step. Press a step to look at it.</p>
+        <div class="viz-map" id="viz-map"></div>
+
+        <div class="viz-track" id="viz-track"></div>
+        <p class="viz-tip">One step shows at a time in the middle. Press Play to move through the steps. The table is read first, so FROM runs before SELECT.</p>
+      </section>
+    </div>
+  </main>
+
+  <script src="engine.js"></script>
+  <script src="sql-advanced.js?v=3"></script>
+  <script src="app.js?v=32"></script>
+</body>
+</html>
