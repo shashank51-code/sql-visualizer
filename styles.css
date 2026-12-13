@@ -1601,3 +1601,43 @@ body.in-subpage #daily-panel:not([hidden]) { display: block !important; }
 @media (max-width: 480px) {
   .op-cards { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Animated subcard UI */
+.learn-items { animation: learnFadeUp 0.45s ease both; }
+.op-detail { animation: learnFadeUp 0.45s ease both; }
+.op-card { animation: opCardIn 0.4s ease both; }
+.op-cards .op-card:nth-child(1){ animation-delay: 0.00s; }
+.op-cards .op-card:nth-child(2){ animation-delay: 0.03s; }
+.op-cards .op-card:nth-child(3){ animation-delay: 0.06s; }
+.op-cards .op-card:nth-child(4){ animation-delay: 0.09s; }
+.op-cards .op-card:nth-child(5){ animation-delay: 0.12s; }
+.op-cards .op-card:nth-child(6){ animation-delay: 0.15s; }
+.op-cards .op-card:nth-child(7){ animation-delay: 0.18s; }
+.op-cards .op-card:nth-child(8){ animation-delay: 0.21s; }
+.op-cards .op-card:nth-child(9){ animation-delay: 0.24s; }
+.op-card.is-on { animation: opGlow 1.8s ease-in-out infinite; }
+.learn-detail, .learn-code { animation: learnFadeUp 0.35s ease both; }
+@keyframes learnFadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes opCardIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes opGlow {
+  0% { box-shadow: 0 0 0 3px rgba(47,111,143,0.22), 0 2px 10px rgba(47,111,143,0.16); }
+  50% { box-shadow: 0 0 0 5px rgba(47,111,143,0.12), 0 4px 16px rgba(47,111,143,0.22); }
+  100% { box-shadow: 0 0 0 3px rgba(47,111,143,0.22), 0 2px 10px rgba(47,111,143,0.16); }
+}
+@media (prefers-color-scheme: dark) {
+  .op-card.is-on { animation: opGlowDark 1.8s ease-in-out infinite; }
+}
+@keyframes opGlowDark {
+  0% { box-shadow: 0 0 0 3px rgba(120,190,220,0.28), 0 2px 10px rgba(0,0,0,0.35); }
+  50% { box-shadow: 0 0 0 5px rgba(120,190,220,0.14), 0 4px 16px rgba(0,0,0,0.45); }
+  100% { box-shadow: 0 0 0 3px rgba(120,190,220,0.28), 0 2px 10px rgba(0,0,0,0.35); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .learn-items, .op-detail, .op-card, .op-card.is-on, .learn-detail, .learn-code { animation: none; }
+}
