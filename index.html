@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SQL Visualizer — run a query in your browser</title>
   <meta name="description" content="Write a SQL query and see the rows. Use the ready tables, create your own table, or change data with INSERT and UPDATE.">
-  <link rel="stylesheet" href="styles.css?v=56">
+  <link rel="stylesheet" href="styles.css?v=57">
 </head>
 <body>
   <header class="site-header">
@@ -348,9 +348,60 @@
               <p class="panel-label">Topics</p>
               <div class="learn-card-list learn-card-list--topics" id="practice-list"></div>
             </div>
-            <article class="learn-detail learn-coming-soon" aria-live="polite">
-              <h3 class="learn-detail-title">Questions coming soon</h3>
-              <p class="learn-detail-text">Practice questions are not ready yet. Finish the lessons first. Questions will come here soon.</p>
+            <article class="learn-detail practice-detail" id="practice-detail" aria-live="polite">
+              <div class="learn-detail-top">
+                <span class="learn-kicker" id="practice-kicker">Question 1</span>
+                <span class="learn-done-badge" id="practice-done-badge" hidden>Solved</span>
+              </div>
+              <div class="practice-title-row">
+                <h3 class="learn-detail-title" id="practice-title"></h3>
+                <span class="learn-diff" id="practice-diff">Easy</span>
+              </div>
+              <p class="learn-detail-text practice-task" id="practice-task"></p>
+              <div class="practice-meta-row">
+                <span class="practice-pill" id="practice-source"></span>
+                <span class="practice-pill practice-pill--tests" id="practice-tests-meta"></span>
+              </div>
+              <div class="practice-section">
+                <p class="panel-label">Tables for this question</p>
+                <div id="practice-tables"></div>
+              </div>
+              <div class="practice-section">
+                <label class="panel-label" for="practice-answer">Your query</label>
+                <textarea id="practice-answer" class="sql-input practice-answer" rows="5" spellcheck="false" placeholder="SELECT ..."></textarea>
+                <div class="learn-hint-box">
+                  <button type="button" class="btn small ghost learn-hint-toggle" id="btn-practice-hint" aria-expanded="false" aria-controls="practice-hint">Show hint</button>
+                  <p class="learn-hint" id="practice-hint" hidden></p>
+                </div>
+              </div>
+              <div class="learn-detail-actions practice-actions">
+                <button type="button" class="btn small primary" id="btn-check-task">Check answer</button>
+                <button type="button" class="btn small" id="btn-practice-run">Run query</button>
+                <button type="button" class="btn small" id="btn-show-solution">Show solution</button>
+                <button type="button" class="btn small" id="btn-practice-reset">Clear</button>
+                <button type="button" class="btn small" id="btn-practice-load">Try in playground</button>
+              </div>
+              <div class="practice-nav">
+                <button type="button" class="btn small ghost" id="btn-practice-prev">Previous question</button>
+                <button type="button" class="btn small ghost" id="btn-practice-next">Next question</button>
+              </div>
+              <div class="message" id="practice-message" role="status" aria-live="polite"></div>
+              <div class="practice-results" id="practice-results" hidden>
+                <div class="practice-result-card">
+                  <p class="panel-label">Your output</p>
+                  <div id="practice-output"></div>
+                </div>
+                <div class="practice-result-grid">
+                  <div class="practice-result-card">
+                    <p class="panel-label">Expected output</p>
+                    <div id="practice-expected"></div>
+                  </div>
+                  <div class="practice-result-card practice-tests-card">
+                    <p class="panel-label">Hidden tests</p>
+                    <div id="practice-tests"></div>
+                  </div>
+                </div>
+              </div>
               <div class="learn-detail-actions">
                 <button type="button" class="btn small primary" id="btn-practice-to-lessons">Go to lessons</button>
               </div>
@@ -363,7 +414,7 @@
 
   <script src="engine.js"></script>
   <script src="sql-advanced.js?v=4"></script>
-  <script src="topics.js?v=56"></script>
-  <script src="app.js?v=56"></script>
+  <script src="topics.js?v=57"></script>
+  <script src="app.js?v=57"></script>
 </body>
 </html>

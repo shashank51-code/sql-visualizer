@@ -104,7 +104,447 @@
           exampleNote: 'This query looks for students with no GPA value. If no row comes, it means every student has a GPA.'
         }
       ],
-      practiceQuestions: []
+      practiceQuestions: [
+        {
+          "title": "584. Find Customer Referee",
+          "lc": "LeetCode 584",
+          "difficulty": "Easy",
+          "task": "Find the names of customers whose referee_id is not 2, plus customers whose referee_id is NULL. Show only name.",
+          "hint": "id = 2 does not cover NULL. Use referee_id IS NULL OR referee_id != 2, or referee_id <> 2 OR referee_id IS NULL.",
+          "check": "SELECT name FROM customer WHERE referee_id IS NULL OR referee_id != 2;",
+          "tables": [
+            "customer"
+          ],
+          "visible": {
+            "customer": {
+              "cols": [
+                "id",
+                "name",
+                "referee_id"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Will",
+                  null
+                ],
+                [
+                  2,
+                  "Jane",
+                  null
+                ],
+                [
+                  3,
+                  "Alex",
+                  2
+                ],
+                [
+                  4,
+                  "Bill",
+                  null
+                ],
+                [
+                  5,
+                  "Zack",
+                  1
+                ],
+                [
+                  6,
+                  "Mark",
+                  2
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · other referees",
+              "tables": {
+                "customer": {
+                  "cols": [
+                    "id",
+                    "name",
+                    "referee_id"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "Ana",
+                      null
+                    ],
+                    [
+                      2,
+                      "Ben",
+                      3
+                    ],
+                    [
+                      3,
+                      "Cy",
+                      2
+                    ],
+                    [
+                      4,
+                      "Dee",
+                      1
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · all point to 2",
+              "tables": {
+                "customer": {
+                  "cols": [
+                    "id",
+                    "name",
+                    "referee_id"
+                  ],
+                  "rows": [
+                    [
+                      10,
+                      "Eve",
+                      2
+                    ],
+                    [
+                      11,
+                      "Fay",
+                      2
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "title": "1527. Patients With a Condition",
+          "lc": "LeetCode 1527",
+          "difficulty": "Easy",
+          "task": "Find patient_id, patient_name and conditions for patients whose conditions start with DIAB1. Show all three columns.",
+          "hint": "LIKE 'DIAB1%'. The % means any text after DIAB1.",
+          "check": "SELECT patient_id, patient_name, conditions FROM patients WHERE conditions LIKE 'DIAB1%';",
+          "tables": [
+            "patients"
+          ],
+          "visible": {
+            "patients": {
+              "cols": [
+                "patient_id",
+                "patient_name",
+                "conditions"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Daniel",
+                  "YFEVCOUGH"
+                ],
+                [
+                  2,
+                  "Alice",
+                  "SUPTYPE"
+                ],
+                [
+                  3,
+                  "Bob",
+                  "DIAB100"
+                ],
+                [
+                  4,
+                  "George",
+                  "ACNE"
+                ],
+                [
+                  5,
+                  "Alain",
+                  "DIAB1001"
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · no match",
+              "tables": {
+                "patients": {
+                  "cols": [
+                    "patient_id",
+                    "patient_name",
+                    "conditions"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "Kim",
+                      "FLU"
+                    ],
+                    [
+                      2,
+                      "Lee",
+                      "COLD"
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · starts with DIAB1",
+              "tables": {
+                "patients": {
+                  "cols": [
+                    "patient_id",
+                    "patient_name",
+                    "conditions"
+                  ],
+                  "rows": [
+                    [
+                      7,
+                      "Mia",
+                      "DIAB1X"
+                    ],
+                    [
+                      8,
+                      "Noa",
+                      "XDIAB1"
+                    ],
+                    [
+                      9,
+                      "Ola",
+                      "DIAB100"
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "title": "627. Swap Salary",
+          "lc": "LeetCode 627",
+          "difficulty": "Easy",
+          "task": "All salaries are in the salary table. Swap every 'f' to 'm' and every 'm' to 'f'. Show id, name, sex and salary.",
+          "hint": "Use CASE WHEN sex = 'f' THEN 'm' ELSE 'f' END. One CASE does the swap for both values.",
+          "check": "SELECT id, name, CASE WHEN sex = 'f' THEN 'm' ELSE 'f' END AS sex, salary FROM salary;",
+          "tables": [
+            "salary"
+          ],
+          "visible": {
+            "salary": {
+              "cols": [
+                "id",
+                "name",
+                "sex",
+                "salary"
+              ],
+              "rows": [
+                [
+                  1,
+                  "A",
+                  "m",
+                  2500
+                ],
+                [
+                  2,
+                  "B",
+                  "f",
+                  1500
+                ],
+                [
+                  3,
+                  "C",
+                  "m",
+                  5500
+                ],
+                [
+                  4,
+                  "D",
+                  "f",
+                  500
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · one row",
+              "tables": {
+                "salary": {
+                  "cols": [
+                    "id",
+                    "name",
+                    "sex",
+                    "salary"
+                  ],
+                  "rows": [
+                    [
+                      9,
+                      "Zed",
+                      "f",
+                      900
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · all f",
+              "tables": {
+                "salary": {
+                  "cols": [
+                    "id",
+                    "name",
+                    "sex",
+                    "salary"
+                  ],
+                  "rows": [
+                    [
+                      5,
+                      "E",
+                      "f",
+                      100
+                    ],
+                    [
+                      6,
+                      "F",
+                      "f",
+                      200
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "title": "595. Big Countries",
+          "lc": "LeetCode 595",
+          "difficulty": "Easy",
+          "task": "A country is big if its area is at least 3,000,000 km2, or population is at least 25,000,000. Show name, population and area for big countries.",
+          "hint": "Use OR: area >= 3000000 OR population >= 25000000.",
+          "check": "SELECT name, population, area FROM world WHERE area >= 3000000 OR population >= 25000000;",
+          "tables": [
+            "world"
+          ],
+          "visible": {
+            "world": {
+              "cols": [
+                "name",
+                "continent",
+                "area",
+                "population",
+                "gdp"
+              ],
+              "rows": [
+                [
+                  "Afghanistan",
+                  "Asia",
+                  652230,
+                  25500100,
+                  203430000000
+                ],
+                [
+                  "Albania",
+                  "Europe",
+                  28748,
+                  2837743,
+                  12960000000
+                ],
+                [
+                  "Algeria",
+                  "Africa",
+                  2381741,
+                  37100000,
+                  188681000000
+                ],
+                [
+                  "Andorra",
+                  "Europe",
+                  468,
+                  77265,
+                  32141200000
+                ],
+                [
+                  "Angola",
+                  "Africa",
+                  1246700,
+                  20609294,
+                  124523000000
+                ],
+                [
+                  "Argentina",
+                  "South America",
+                  2780400,
+                  43131987,
+                  459200000000
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · boundary area",
+              "tables": {
+                "world": {
+                  "cols": [
+                    "name",
+                    "continent",
+                    "area",
+                    "population",
+                    "gdp"
+                  ],
+                  "rows": [
+                    [
+                      "Tiny",
+                      "Asia",
+                      100,
+                      1000,
+                      1
+                    ],
+                    [
+                      "Wide",
+                      "Asia",
+                      3000000,
+                      10,
+                      1
+                    ],
+                    [
+                      "Pop",
+                      "Asia",
+                      10,
+                      25000000,
+                      1
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · none big",
+              "tables": {
+                "world": {
+                  "cols": [
+                    "name",
+                    "continent",
+                    "area",
+                    "population",
+                    "gdp"
+                  ],
+                  "rows": [
+                    [
+                      "Small",
+                      "Asia",
+                      10,
+                      10,
+                      1
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       id: 'aggregate',
@@ -177,7 +617,371 @@
           exampleNote: "highest_gpa is the biggest GPA value."
         },
       ],
-      practiceQuestions: []
+      practiceQuestions: [
+        {
+          "title": "511. Game Play Analysis I",
+          "lc": "LeetCode 511",
+          "difficulty": "Easy",
+          "task": "Find the first login date for each player. Show player_id and event_date (the earliest date).",
+          "hint": "GROUP BY player_id and take MIN(event_date).",
+          "check": "SELECT player_id, MIN(event_date) AS event_date FROM activity GROUP BY player_id;",
+          "tables": [
+            "activity"
+          ],
+          "visible": {
+            "activity": {
+              "cols": [
+                "player_id",
+                "device_id",
+                "event_date",
+                "games_played"
+              ],
+              "rows": [
+                [
+                  1,
+                  2,
+                  "2016-03-01",
+                  5
+                ],
+                [
+                  1,
+                  2,
+                  "2016-05-02",
+                  6
+                ],
+                [
+                  2,
+                  3,
+                  "2017-06-25",
+                  1
+                ],
+                [
+                  3,
+                  1,
+                  "2016-03-02",
+                  0
+                ],
+                [
+                  3,
+                  4,
+                  "2018-07-03",
+                  5
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · one player",
+              "tables": {
+                "activity": {
+                  "cols": [
+                    "player_id",
+                    "device_id",
+                    "event_date",
+                    "games_played"
+                  ],
+                  "rows": [
+                    [
+                      7,
+                      1,
+                      "2020-01-02",
+                      3
+                    ],
+                    [
+                      7,
+                      1,
+                      "2020-01-01",
+                      2
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · same date",
+              "tables": {
+                "activity": {
+                  "cols": [
+                    "player_id",
+                    "device_id",
+                    "event_date",
+                    "games_played"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      1,
+                      "2019-05-05",
+                      1
+                    ],
+                    [
+                      1,
+                      2,
+                      "2019-05-05",
+                      2
+                    ],
+                    [
+                      2,
+                      1,
+                      "2019-01-01",
+                      1
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "title": "620. Not Boring Movies",
+          "lc": "LeetCode 620",
+          "difficulty": "Easy",
+          "task": "Find movies with odd id and description not 'boring'. Show id, movie, description, rating. Sort by rating descending.",
+          "hint": "id % 2 = 1 AND description != 'boring'. Modulo % checks odd/even. Then ORDER BY rating DESC.",
+          "check": "SELECT id, movie, description, rating FROM cinema WHERE id % 2 = 1 AND description != 'boring' ORDER BY rating DESC;",
+          "tables": [
+            "cinema"
+          ],
+          "visible": {
+            "cinema": {
+              "cols": [
+                "id",
+                "movie",
+                "description",
+                "rating"
+              ],
+              "rows": [
+                [
+                  1,
+                  "War",
+                  "great 3D",
+                  8.9
+                ],
+                [
+                  2,
+                  "Science",
+                  "fiction",
+                  8.5
+                ],
+                [
+                  3,
+                  "Ice song",
+                  "Fantacy",
+                  8.6
+                ],
+                [
+                  4,
+                  "House card",
+                  "Interesting",
+                  9.1
+                ],
+                [
+                  5,
+                  "gold desert",
+                  "boring",
+                  9.9
+                ],
+                [
+                  6,
+                  "Lost world again",
+                  "boring",
+                  7.3
+                ],
+                [
+                  7,
+                  "Inception again",
+                  "amazing",
+                  9.0
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · even boring",
+              "tables": {
+                "cinema": {
+                  "cols": [
+                    "id",
+                    "movie",
+                    "description",
+                    "rating"
+                  ],
+                  "rows": [
+                    [
+                      2,
+                      "Even",
+                      "boring",
+                      9.0
+                    ],
+                    [
+                      4,
+                      "Even2",
+                      "nice",
+                      1.0
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · order matters",
+              "tables": {
+                "cinema": {
+                  "cols": [
+                    "id",
+                    "movie",
+                    "description",
+                    "rating"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "Low",
+                      "ok",
+                      1.0
+                    ],
+                    [
+                      3,
+                      "High",
+                      "ok",
+                      9.9
+                    ],
+                    [
+                      5,
+                      "Mid",
+                      "ok",
+                      5.0
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "title": "1082. Sales Analysis I",
+          "lc": "LeetCode 1082",
+          "difficulty": "Easy",
+          "task": "Find the seller(s) with the highest total sales. Show seller_id only.",
+          "hint": "GROUP BY seller_id, SUM(price) AS s, then keep rows where s equals MAX. Many solvers use a subquery: seller_id IN (SELECT ... ORDER BY SUM DESC LIMIT 1) is wrong for ties.",
+          "check": "SELECT seller_id FROM salesan GROUP BY seller_id HAVING SUM(price) = (SELECT MAX(total) FROM (SELECT SUM(price) AS total FROM salesan GROUP BY seller_id));",
+          "tables": [
+            "sales2"
+          ],
+          "visible": {
+            "salesan": {
+              "cols": [
+                "sale_id",
+                "seller_id",
+                "buyer_id",
+                "sale_date",
+                "price"
+              ],
+              "rows": [
+                [
+                  1,
+                  1,
+                  1,
+                  "2019-01-01",
+                  10
+                ],
+                [
+                  2,
+                  1,
+                  2,
+                  "2019-01-01",
+                  10
+                ],
+                [
+                  3,
+                  2,
+                  3,
+                  "2019-01-01",
+                  15
+                ],
+                [
+                  4,
+                  3,
+                  4,
+                  "2019-01-01",
+                  20
+                ],
+                [
+                  5,
+                  3,
+                  5,
+                  "2019-01-01",
+                  5
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · clear winner",
+              "tables": {
+                "salesan": {
+                  "cols": [
+                    "sale_id",
+                    "seller_id",
+                    "buyer_id",
+                    "sale_date",
+                    "price"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      9,
+                      1,
+                      "2019-01-01",
+                      100
+                    ],
+                    [
+                      2,
+                      8,
+                      1,
+                      "2019-01-01",
+                      1
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · tie",
+              "tables": {
+                "salesan": {
+                  "cols": [
+                    "sale_id",
+                    "seller_id",
+                    "buyer_id",
+                    "sale_date",
+                    "price"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      1,
+                      1,
+                      "2019-01-01",
+                      10
+                    ],
+                    [
+                      2,
+                      2,
+                      1,
+                      "2019-01-01",
+                      10
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       id: 'order-by',
@@ -232,7 +1036,232 @@
           exampleNote: "Only the first 3 rows after sorting are returned."
         },
       ],
-      practiceQuestions: []
+      practiceQuestions: [
+        {
+          "title": "1757. Recyclable and Low Fat Products",
+          "lc": "LeetCode 1757",
+          "difficulty": "Easy",
+          "task": "Find product_id for products that are both low_fats = 'Y' and recyclable = 'Y'.",
+          "hint": "Use AND: low_fats = 'Y' AND recyclable = 'Y'.",
+          "check": "SELECT product_id FROM products WHERE low_fats = 'Y' AND recyclable = 'Y';",
+          "tables": [
+            "products"
+          ],
+          "visible": {
+            "products": {
+              "cols": [
+                "product_id",
+                "low_fats",
+                "recyclable"
+              ],
+              "rows": [
+                [
+                  0,
+                  "Y",
+                  "Y"
+                ],
+                [
+                  1,
+                  "Y",
+                  "N"
+                ],
+                [
+                  2,
+                  "N",
+                  "Y"
+                ],
+                [
+                  3,
+                  "Y",
+                  "Y"
+                ],
+                [
+                  4,
+                  "N",
+                  "N"
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · none",
+              "tables": {
+                "products": {
+                  "cols": [
+                    "product_id",
+                    "low_fats",
+                    "recyclable"
+                  ],
+                  "rows": [
+                    [
+                      7,
+                      "Y",
+                      "N"
+                    ],
+                    [
+                      8,
+                      "N",
+                      "Y"
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · all",
+              "tables": {
+                "products": {
+                  "cols": [
+                    "product_id",
+                    "low_fats",
+                    "recyclable"
+                  ],
+                  "rows": [
+                    [
+                      9,
+                      "Y",
+                      "Y"
+                    ],
+                    [
+                      10,
+                      "Y",
+                      "Y"
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "title": "1148. Article Views I",
+          "lc": "LeetCode 1148",
+          "difficulty": "Easy",
+          "task": "Find all authors who viewed at least one of their own articles. Show distinct author_id, sorted ascending.",
+          "hint": "author_id = viewer_id. DISTINCT removes repeat authors. ORDER BY author_id ASC.",
+          "check": "SELECT DISTINCT author_id FROM views WHERE author_id = viewer_id ORDER BY author_id ASC;",
+          "tables": [
+            "views"
+          ],
+          "visible": {
+            "views": {
+              "cols": [
+                "article_id",
+                "author_id",
+                "viewer_id",
+                "view_date"
+              ],
+              "rows": [
+                [
+                  1,
+                  3,
+                  5,
+                  "2019-08-01"
+                ],
+                [
+                  1,
+                  3,
+                  6,
+                  "2019-08-02"
+                ],
+                [
+                  2,
+                  7,
+                  7,
+                  "2019-08-01"
+                ],
+                [
+                  2,
+                  7,
+                  6,
+                  "2019-08-02"
+                ],
+                [
+                  4,
+                  7,
+                  1,
+                  "2019-07-22"
+                ],
+                [
+                  3,
+                  4,
+                  4,
+                  "2019-07-21"
+                ],
+                [
+                  3,
+                  4,
+                  4,
+                  "2019-07-21"
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · no self view",
+              "tables": {
+                "views": {
+                  "cols": [
+                    "article_id",
+                    "author_id",
+                    "viewer_id",
+                    "view_date"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      1,
+                      2,
+                      "2019-01-01"
+                    ],
+                    [
+                      2,
+                      2,
+                      3,
+                      "2019-01-01"
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · duplicates",
+              "tables": {
+                "views": {
+                  "cols": [
+                    "article_id",
+                    "author_id",
+                    "viewer_id",
+                    "view_date"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      5,
+                      5,
+                      "2019-01-01"
+                    ],
+                    [
+                      2,
+                      5,
+                      5,
+                      "2019-01-02"
+                    ],
+                    [
+                      3,
+                      9,
+                      9,
+                      "2019-01-01"
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       id: 'group-by',
@@ -287,7 +1316,367 @@
           exampleNote: "First rows with GPA 3.0 or more stay. Then groups with at least 2 rows stay."
         },
       ],
-      practiceQuestions: []
+      practiceQuestions: [
+        {
+          "title": "182. Duplicate Emails",
+          "lc": "LeetCode 182",
+          "difficulty": "Easy",
+          "task": "Write a query to show all duplicate emails in the person_dup table.",
+          "hint": "GROUP BY email, then HAVING COUNT(*) > 1 keeps only the repeated emails.",
+          "check": "SELECT email FROM person_dup GROUP BY email HAVING COUNT(*) > 1;",
+          "tables": [
+            "person_dup"
+          ],
+          "visible": {
+            "person_dup": {
+              "cols": [
+                "id",
+                "email"
+              ],
+              "rows": [
+                [
+                  1,
+                  "john@example.com"
+                ],
+                [
+                  2,
+                  "bob@example.com"
+                ],
+                [
+                  3,
+                  "john@example.com"
+                ],
+                [
+                  4,
+                  "sam@example.com"
+                ],
+                [
+                  5,
+                  "sam@example.com"
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · one dup",
+              "tables": {
+                "person_dup": {
+                  "cols": [
+                    "id",
+                    "email"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "a@x.com"
+                    ],
+                    [
+                      2,
+                      "a@x.com"
+                    ],
+                    [
+                      3,
+                      "b@x.com"
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · no dup",
+              "tables": {
+                "person_dup": {
+                  "cols": [
+                    "id",
+                    "email"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "a@x.com"
+                    ],
+                    [
+                      2,
+                      "b@x.com"
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "title": "1693. Daily Leads and Partners",
+          "lc": "LeetCode 1693",
+          "difficulty": "Easy",
+          "task": "For each date_id and make_name, find unique_leads (count distinct lead_id) and unique_partners (count distinct partner_id).",
+          "hint": "GROUP BY date_id, make_name. COUNT(DISTINCT lead_id) and COUNT(DISTINCT partner_id).",
+          "check": "SELECT date_id, make_name, COUNT(*) AS leads FROM daily1693 GROUP BY date_id, make_name;",
+          "tables": [
+            "Daily"
+          ],
+          "visible": {
+            "daily1693": {
+              "cols": [
+                "date_id",
+                "make_name",
+                "lead_id",
+                "partner_id"
+              ],
+              "rows": [
+                [
+                  "2020-12-08",
+                  "toyota",
+                  0,
+                  1
+                ],
+                [
+                  "2020-12-08",
+                  "toyota",
+                  1,
+                  1
+                ],
+                [
+                  "2020-12-08",
+                  "toyota",
+                  1,
+                  2
+                ],
+                [
+                  "2020-12-07",
+                  "toyota",
+                  0,
+                  2
+                ],
+                [
+                  "2020-12-07",
+                  "toyota",
+                  0,
+                  3
+                ],
+                [
+                  "2019-12-19",
+                  "honda",
+                  1,
+                  2
+                ],
+                [
+                  "2019-12-19",
+                  "honda",
+                  2,
+                  2
+                ],
+                [
+                  "2019-12-19",
+                  "honda",
+                  2,
+                  1
+                ],
+                [
+                  "2019-12-19",
+                  "honda",
+                  3,
+                  1
+                ],
+                [
+                  "2019-12-19",
+                  "honda",
+                  3,
+                  2
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · same lead",
+              "tables": {
+                "daily1693": {
+                  "cols": [
+                    "date_id",
+                    "make_name",
+                    "lead_id",
+                    "partner_id"
+                  ],
+                  "rows": [
+                    [
+                      "2021-01-01",
+                      "kia",
+                      1,
+                      1
+                    ],
+                    [
+                      "2021-01-01",
+                      "kia",
+                      1,
+                      1
+                    ],
+                    [
+                      "2021-01-01",
+                      "kia",
+                      2,
+                      1
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · two groups",
+              "tables": {
+                "daily1693": {
+                  "cols": [
+                    "date_id",
+                    "make_name",
+                    "lead_id",
+                    "partner_id"
+                  ],
+                  "rows": [
+                    [
+                      "2021-01-01",
+                      "audi",
+                      1,
+                      9
+                    ],
+                    [
+                      "2021-01-02",
+                      "audi",
+                      5,
+                      9
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "title": "596. Classes More Than 5 Students",
+          "lc": "LeetCode 596",
+          "difficulty": "Easy",
+          "task": "Find all classes with at least 5 students. Show class.",
+          "hint": "GROUP BY class, HAVING COUNT(*) >= 5.",
+          "check": "SELECT class FROM courses5 GROUP BY class HAVING COUNT(*) >= 5;",
+          "tables": [
+            "courses5"
+          ],
+          "visible": {
+            "courses5": {
+              "cols": [
+                "student",
+                "class"
+              ],
+              "rows": [
+                [
+                  "A",
+                  "Math"
+                ],
+                [
+                  "B",
+                  "English"
+                ],
+                [
+                  "C",
+                  "Math"
+                ],
+                [
+                  "D",
+                  "Biology"
+                ],
+                [
+                  "E",
+                  "Math"
+                ],
+                [
+                  "F",
+                  "Computer"
+                ],
+                [
+                  "G",
+                  "Math"
+                ],
+                [
+                  "H",
+                  "Math"
+                ],
+                [
+                  "I",
+                  "Math"
+                ],
+                [
+                  "J",
+                  "English"
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · exactly 5",
+              "tables": {
+                "courses5": {
+                  "cols": [
+                    "student",
+                    "class"
+                  ],
+                  "rows": [
+                    [
+                      "A",
+                      "Art"
+                    ],
+                    [
+                      "B",
+                      "Art"
+                    ],
+                    [
+                      "C",
+                      "Art"
+                    ],
+                    [
+                      "D",
+                      "Art"
+                    ],
+                    [
+                      "E",
+                      "Art"
+                    ],
+                    [
+                      "F",
+                      "Gym"
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · none reach 5",
+              "tables": {
+                "courses5": {
+                  "cols": [
+                    "student",
+                    "class"
+                  ],
+                  "rows": [
+                    [
+                      "A",
+                      "Art"
+                    ],
+                    [
+                      "B",
+                      "Gym"
+                    ],
+                    [
+                      "C",
+                      "Art"
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       id: 'case',
@@ -342,7 +1731,184 @@
           exampleNote: "level shows High, Medium, or Low for each student."
         },
       ],
-      practiceQuestions: []
+      practiceQuestions: [
+        {
+          "title": "627. Swap Salary (CASE)",
+          "lc": "LeetCode 627",
+          "difficulty": "Easy",
+          "task": "Swap 'f' and 'm' in the emp table. Show id, name, sex and salary with sex swapped.",
+          "hint": "CASE WHEN sex = 'f' THEN 'm' ELSE 'f' END.",
+          "check": "SELECT id, name, CASE WHEN sex = 'f' THEN 'm' ELSE 'f' END AS sex, salary FROM emp;",
+          "tables": [
+            "emp"
+          ],
+          "visible": {
+            "emp": {
+              "cols": [
+                "id",
+                "name",
+                "sex",
+                "salary"
+              ],
+              "rows": [
+                [
+                  1,
+                  "A",
+                  "m",
+                  2500
+                ],
+                [
+                  2,
+                  "B",
+                  "f",
+                  1500
+                ],
+                [
+                  3,
+                  "C",
+                  "m",
+                  5500
+                ],
+                [
+                  4,
+                  "D",
+                  "f",
+                  500
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · single",
+              "tables": {
+                "emp": {
+                  "cols": [
+                    "id",
+                    "name",
+                    "sex",
+                    "salary"
+                  ],
+                  "rows": [
+                    [
+                      8,
+                      "H",
+                      "f",
+                      800
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · mixed trio",
+              "tables": {
+                "emp": {
+                  "cols": [
+                    "id",
+                    "name",
+                    "sex",
+                    "salary"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "X",
+                      "f",
+                      1
+                    ],
+                    [
+                      2,
+                      "Y",
+                      "m",
+                      2
+                    ],
+                    [
+                      3,
+                      "Z",
+                      "f",
+                      3
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "title": "1667. Fix Names in a Table (UPPER/LOWER via CASE)",
+          "lc": "LeetCode 1667",
+          "difficulty": "Easy",
+          "task": "Fix names: first letter upper case, rest lower case. Show user_id and name ordered by user_id.",
+          "hint": "UPPER(SUBSTR(name,1,1)) + LOWER(SUBSTR(name,2)). CONCAT joins them.",
+          "check": "SELECT user_id, CONCAT(UPPER(SUBSTR(name, 1, 1)), LOWER(SUBSTR(name, 2))) AS name FROM users_fix ORDER BY user_id ASC;",
+          "tables": [
+            "users_fix"
+          ],
+          "visible": {
+            "users_fix": {
+              "cols": [
+                "user_id",
+                "name"
+              ],
+              "rows": [
+                [
+                  1,
+                  "aLice"
+                ],
+                [
+                  2,
+                  "bOB"
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · already fixed",
+              "tables": {
+                "users_fix": {
+                  "cols": [
+                    "user_id",
+                    "name"
+                  ],
+                  "rows": [
+                    [
+                      3,
+                      "Carol"
+                    ],
+                    [
+                      4,
+                      "dave"
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · one letter",
+              "tables": {
+                "users_fix": {
+                  "cols": [
+                    "user_id",
+                    "name"
+                  ],
+                  "rows": [
+                    [
+                      5,
+                      "e"
+                    ],
+                    [
+                      6,
+                      "FG"
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       id: 'window',
@@ -397,7 +1963,194 @@
           exampleNote: "running_total grows row by row in name order."
         },
       ],
-      practiceQuestions: []
+      practiceQuestions: [
+        {
+          "title": "177. Nth Highest Salary (Window)",
+          "lc": "LeetCode 177",
+          "difficulty": "Medium",
+          "task": "Find the 2nd highest distinct salary in emp2. Show it as SecondHighestSalary. If none, show NULL.",
+          "hint": "DENSE_RANK() OVER (ORDER BY salary DESC). Keep rank 2 with LIMIT 1, or use a subquery OFFSET. DENSE_RANK is safest for duplicates.",
+          "check": "SELECT MAX(salary) AS SecondHighestSalary FROM emp2 WHERE salary < (SELECT MAX(salary) FROM emp2);",
+          "tables": [
+            "emp2"
+          ],
+          "visible": {
+            "emp2": {
+              "cols": [
+                "id",
+                "salary"
+              ],
+              "rows": [
+                [
+                  1,
+                  100
+                ],
+                [
+                  2,
+                  200
+                ],
+                [
+                  3,
+                  300
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · duplicates",
+              "tables": {
+                "emp2": {
+                  "cols": [
+                    "id",
+                    "salary"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      300
+                    ],
+                    [
+                      2,
+                      300
+                    ],
+                    [
+                      3,
+                      200
+                    ],
+                    [
+                      4,
+                      100
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · only one salary",
+              "tables": {
+                "emp2": {
+                  "cols": [
+                    "id",
+                    "salary"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      500
+                    ],
+                    [
+                      2,
+                      500
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "title": "178. Rank Scores",
+          "lc": "LeetCode 178",
+          "difficulty": "Medium",
+          "task": "Rank scores descending. Show score and rank. Same scores get the same rank, with gaps after ties.",
+          "hint": "DENSE_RANK gives no gaps; RANK gives gaps. Use RANK() OVER (ORDER BY score DESC).",
+          "check": "SELECT score, RANK() OVER (ORDER BY score DESC) AS rank FROM scores;",
+          "tables": [
+            "scores"
+          ],
+          "visible": {
+            "scores": {
+              "cols": [
+                "id",
+                "score"
+              ],
+              "rows": [
+                [
+                  1,
+                  3.5
+                ],
+                [
+                  2,
+                  3.65
+                ],
+                [
+                  3,
+                  4.0
+                ],
+                [
+                  4,
+                  85
+                ],
+                [
+                  5,
+                  90
+                ],
+                [
+                  6,
+                  95
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · all tied",
+              "tables": {
+                "scores": {
+                  "cols": [
+                    "id",
+                    "score"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      10
+                    ],
+                    [
+                      2,
+                      10
+                    ],
+                    [
+                      3,
+                      10
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · two tied",
+              "tables": {
+                "scores": {
+                  "cols": [
+                    "id",
+                    "score"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      90
+                    ],
+                    [
+                      2,
+                      90
+                    ],
+                    [
+                      3,
+                      80
+                    ],
+                    [
+                      4,
+                      70
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       id: 'ranking',
@@ -452,7 +2205,239 @@
           exampleNote: "r is the rank inside the student's own city."
         },
       ],
-      practiceQuestions: []
+      practiceQuestions: [
+        {
+          "title": "176. Second Highest Salary",
+          "lc": "LeetCode 176",
+          "difficulty": "Medium",
+          "task": "Find the second highest salary in Employee. Show it as SecondHighestSalary. If none, show NULL.",
+          "hint": "SELECT MAX(salary) ... WHERE salary < (SELECT MAX(salary)) is classic. Or DENSE_RANK = 2 then MAX.",
+          "check": "SELECT MAX(salary) AS SecondHighestSalary FROM Employee WHERE salary < (SELECT MAX(salary) FROM Employee);",
+          "tables": [
+            "Employee"
+          ],
+          "visible": {
+            "Employee": {
+              "cols": [
+                "id",
+                "salary"
+              ],
+              "rows": [
+                [
+                  1,
+                  100
+                ],
+                [
+                  2,
+                  200
+                ],
+                [
+                  3,
+                  300
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · tie at top",
+              "tables": {
+                "Employee": {
+                  "cols": [
+                    "id",
+                    "salary"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      300
+                    ],
+                    [
+                      2,
+                      300
+                    ],
+                    [
+                      3,
+                      200
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · one row",
+              "tables": {
+                "Employee": {
+                  "cols": [
+                    "id",
+                    "salary"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      42
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "title": "184. Department Highest Salary",
+          "lc": "LeetCode 184",
+          "difficulty": "Medium",
+          "task": "Find employees who earn the highest salary overall. Show Department, Employee and Salary.",
+          "hint": "Rank inside each department: RANK() OVER (PARTITION BY department ORDER BY salary DESC), keep rank 1.",
+          "check": "SELECT d.name AS Department, e.name AS Employee, e.salary AS Salary FROM deptemp e JOIN dept184 d ON e.departmentid = d.id WHERE e.salary = (SELECT MAX(salary) FROM deptemp);",
+          "tables": [
+            "deptemp",
+            "Department"
+          ],
+          "visible": {
+            "deptemp": {
+              "cols": [
+                "id",
+                "name",
+                "salary",
+                "departmentid"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Joe",
+                  70000,
+                  1
+                ],
+                [
+                  2,
+                  "Jim",
+                  90000,
+                  1
+                ],
+                [
+                  3,
+                  "Henry",
+                  80000,
+                  2
+                ],
+                [
+                  4,
+                  "Sam",
+                  60000,
+                  2
+                ],
+                [
+                  5,
+                  "Max",
+                  90000,
+                  1
+                ]
+              ]
+            },
+            "dept184": {
+              "cols": [
+                "id",
+                "name"
+              ],
+              "rows": [
+                [
+                  1,
+                  "IT"
+                ],
+                [
+                  2,
+                  "Sales"
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · tie on top",
+              "tables": {
+                "deptemp": {
+                  "cols": [
+                    "id",
+                    "name",
+                    "salary",
+                    "departmentid"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "A",
+                      100,
+                      1
+                    ],
+                    [
+                      2,
+                      "B",
+                      100,
+                      1
+                    ],
+                    [
+                      3,
+                      "C",
+                      50,
+                      1
+                    ]
+                  ]
+                },
+                "dept184": {
+                  "cols": [
+                    "id",
+                    "name"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "IT"
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · one dept",
+              "tables": {
+                "deptemp": {
+                  "cols": [
+                    "id",
+                    "name",
+                    "salary",
+                    "departmentid"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "Solo",
+                      10,
+                      2
+                    ]
+                  ]
+                },
+                "dept184": {
+                  "cols": [
+                    "id",
+                    "name"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "IT"
+                    ],
+                    [
+                      2,
+                      "HR"
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       id: 'joins',
@@ -516,7 +2501,405 @@
           exampleNote: "Only enrollments rows with a matching student id are shown."
         },
       ],
-      practiceQuestions: []
+      practiceQuestions: [
+        {
+          "title": "175. Combine Two Tables",
+          "lc": "LeetCode 175",
+          "difficulty": "Easy",
+          "task": "Write a query to show FirstName, LastName, City and State for each person. Persons may have no address.",
+          "hint": "LEFT JOIN Address on PersonId. FirstName/LastName come from Person.",
+          "check": "SELECT p.FirstName, p.LastName, a.City, a.State FROM Person175 p LEFT JOIN Address a ON p.PersonId = a.PersonId;",
+          "tables": [
+            "Person175",
+            "Address"
+          ],
+          "visible": {
+            "Person175": {
+              "cols": [
+                "PersonId",
+                "FirstName",
+                "LastName"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Wang",
+                  "Allen"
+                ],
+                [
+                  2,
+                  "Alice",
+                  "Bob"
+                ]
+              ]
+            },
+            "Address": {
+              "cols": [
+                "AddressId",
+                "PersonId",
+                "City",
+                "State"
+              ],
+              "rows": [
+                [
+                  1,
+                  2,
+                  "New York City",
+                  "New York"
+                ],
+                [
+                  2,
+                  3,
+                  "Leeds",
+                  "York"
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · no address table rows match",
+              "tables": {
+                "Person175": {
+                  "cols": [
+                    "PersonId",
+                    "FirstName",
+                    "LastName"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "Ana",
+                      "Ray"
+                    ]
+                  ]
+                },
+                "Address": {
+                  "cols": [
+                    "AddressId",
+                    "PersonId",
+                    "City",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      9,
+                      99,
+                      "Xtown",
+                      "Ystate"
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · all have address",
+              "tables": {
+                "Person175": {
+                  "cols": [
+                    "PersonId",
+                    "FirstName",
+                    "LastName"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "A",
+                      "One"
+                    ],
+                    [
+                      2,
+                      "B",
+                      "Two"
+                    ]
+                  ]
+                },
+                "Address": {
+                  "cols": [
+                    "AddressId",
+                    "PersonId",
+                    "City",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      1,
+                      "C1",
+                      "S1"
+                    ],
+                    [
+                      2,
+                      2,
+                      "C2",
+                      "S2"
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "title": "183. Customers Who Never Order",
+          "lc": "LeetCode 183",
+          "difficulty": "Easy",
+          "task": "Find customers who never order. Show their names only.",
+          "hint": "LEFT JOIN Orders, keep customerId IS NULL. Or NOT IN with a subquery (careful with NULLs, LEFT JOIN is safest).",
+          "check": "SELECT c.Name FROM Customers c LEFT JOIN Orders o ON c.Id = o.CustomerId WHERE o.CustomerId IS NULL;",
+          "tables": [
+            "Customers",
+            "Orders"
+          ],
+          "visible": {
+            "Customers": {
+              "cols": [
+                "Id",
+                "Name"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Joe"
+                ],
+                [
+                  2,
+                  "Henry"
+                ],
+                [
+                  3,
+                  "Sam"
+                ],
+                [
+                  4,
+                  "Max"
+                ]
+              ]
+            },
+            "Orders": {
+              "cols": [
+                "Id",
+                "CustomerId"
+              ],
+              "rows": [
+                [
+                  1,
+                  3
+                ],
+                [
+                  2,
+                  1
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · all order",
+              "tables": {
+                "Customers": {
+                  "cols": [
+                    "Id",
+                    "Name"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "A"
+                    ],
+                    [
+                      2,
+                      "B"
+                    ]
+                  ]
+                },
+                "Orders": {
+                  "cols": [
+                    "Id",
+                    "CustomerId"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      1
+                    ],
+                    [
+                      2,
+                      2
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · none order",
+              "tables": {
+                "Customers": {
+                  "cols": [
+                    "Id",
+                    "Name"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "A"
+                    ],
+                    [
+                      2,
+                      "B"
+                    ]
+                  ]
+                },
+                "Orders": {
+                  "cols": [
+                    "Id",
+                    "CustomerId"
+                  ],
+                  "rows": []
+                }
+              }
+            }
+          ]
+        },
+        {
+          "title": "1378. Replace Employee ID With The Unique Identifier",
+          "lc": "LeetCode 1378",
+          "difficulty": "Easy",
+          "task": "Show unique_id and name for each employee. If there is no unique_id, show NULL.",
+          "hint": "LEFT JOIN: employees LEFT JOIN employeeuni ON employees.id = employeeuni.id.",
+          "check": "SELECT eu.unique_id, e.name FROM employees e LEFT JOIN employeeuni eu ON e.id = eu.id;",
+          "tables": [
+            "employees",
+            "employeeuni"
+          ],
+          "visible": {
+            "employees": {
+              "cols": [
+                "id",
+                "name"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Alice"
+                ],
+                [
+                  7,
+                  "Bob"
+                ],
+                [
+                  11,
+                  "Meir"
+                ],
+                [
+                  90,
+                  "Winston"
+                ],
+                [
+                  3,
+                  "Jonathan"
+                ]
+              ]
+            },
+            "employeeuni": {
+              "cols": [
+                "id",
+                "unique_id"
+              ],
+              "rows": [
+                [
+                  3,
+                  1
+                ],
+                [
+                  11,
+                  2
+                ],
+                [
+                  90,
+                  3
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · extra uni rows",
+              "tables": {
+                "employees": {
+                  "cols": [
+                    "id",
+                    "name"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "Ana"
+                    ],
+                    [
+                      2,
+                      "Ben"
+                    ]
+                  ]
+                },
+                "employeeuni": {
+                  "cols": [
+                    "id",
+                    "unique_id"
+                  ],
+                  "rows": [
+                    [
+                      2,
+                      9
+                    ],
+                    [
+                      99,
+                      1
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · all matched",
+              "tables": {
+                "employees": {
+                  "cols": [
+                    "id",
+                    "name"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "Ana"
+                    ],
+                    [
+                      2,
+                      "Ben"
+                    ]
+                  ]
+                },
+                "employeeuni": {
+                  "cols": [
+                    "id",
+                    "unique_id"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      5
+                    ],
+                    [
+                      2,
+                      6
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       id: 'set-operators',
@@ -571,7 +2954,122 @@
           exampleNote: "Names and course titles are combined into one list."
         },
       ],
-      practiceQuestions: []
+      practiceQuestions: [
+        {
+          "title": "1965. Employees With Missing Information",
+          "lc": "LeetCode 1965",
+          "difficulty": "Easy",
+          "task": "Show employee_id of employees missing from Employees or Salaries. Use one UNION-style list, no duplicates.",
+          "hint": "UNION of two anti-join parts, or UNION of... Simplest: SELECT employee_id FROM Employees EXCEPT SELECT employee_id FROM Salaries, UNION the reverse. Or a FULL idea: UNION SELECT ... LEFT JOIN ... IS NULL both ways.",
+          "check": "SELECT employee_id FROM emp1965 WHERE employee_id NOT IN (SELECT employee_id FROM sal1965) UNION SELECT employee_id FROM sal1965 WHERE employee_id NOT IN (SELECT employee_id FROM emp1965);",
+          "tables": [
+            "emp1965",
+            "Salaries"
+          ],
+          "visible": {
+            "emp1965": {
+              "cols": [
+                "employee_id",
+                "name"
+              ],
+              "rows": [
+                [
+                  2,
+                  "Crew"
+                ],
+                [
+                  4,
+                  "Hoffman"
+                ]
+              ]
+            },
+            "sal1965": {
+              "cols": [
+                "employee_id",
+                "salary"
+              ],
+              "rows": [
+                [
+                  2,
+                  10000
+                ],
+                [
+                  1,
+                  50000
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · same ids",
+              "tables": {
+                "emp1965": {
+                  "cols": [
+                    "employee_id",
+                    "name"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "A"
+                    ],
+                    [
+                      2,
+                      "B"
+                    ]
+                  ]
+                },
+                "sal1965": {
+                  "cols": [
+                    "employee_id",
+                    "salary"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      100
+                    ],
+                    [
+                      2,
+                      200
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · disjoint",
+              "tables": {
+                "emp1965": {
+                  "cols": [
+                    "employee_id",
+                    "name"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "A"
+                    ]
+                  ]
+                },
+                "sal1965": {
+                  "cols": [
+                    "employee_id",
+                    "salary"
+                  ],
+                  "rows": [
+                    [
+                      2,
+                      200
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       id: 'subqueries',
@@ -626,7 +3124,198 @@
           exampleNote: "Students at or above the average GPA are returned."
         },
       ],
-      practiceQuestions: []
+      practiceQuestions: [
+        {
+          "title": "511. Game Play Analysis I (Subquery)",
+          "lc": "LeetCode 511",
+          "difficulty": "Easy",
+          "task": "Use a subquery: find first login date for each player. Show player_id and event_date.",
+          "hint": "GROUP BY player_id with MIN(event_date) does it directly. Subquery form works too.",
+          "check": "SELECT player_id, MIN(event_date) AS event_date FROM activity GROUP BY player_id;",
+          "tables": [
+            "activity"
+          ],
+          "visible": {
+            "activity": {
+              "cols": [
+                "player_id",
+                "device_id",
+                "event_date",
+                "games_played"
+              ],
+              "rows": [
+                [
+                  1,
+                  2,
+                  "2016-03-01",
+                  5
+                ],
+                [
+                  1,
+                  2,
+                  "2016-05-02",
+                  6
+                ],
+                [
+                  2,
+                  3,
+                  "2017-06-25",
+                  1
+                ],
+                [
+                  3,
+                  1,
+                  "2016-03-02",
+                  0
+                ],
+                [
+                  3,
+                  4,
+                  "2018-07-03",
+                  5
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · unsorted dates",
+              "tables": {
+                "activity": {
+                  "cols": [
+                    "player_id",
+                    "device_id",
+                    "event_date",
+                    "games_played"
+                  ],
+                  "rows": [
+                    [
+                      2,
+                      1,
+                      "2022-02-02",
+                      1
+                    ],
+                    [
+                      2,
+                      1,
+                      "2022-01-01",
+                      9
+                    ],
+                    [
+                      3,
+                      1,
+                      "2022-03-03",
+                      1
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · single row",
+              "tables": {
+                "activity": {
+                  "cols": [
+                    "player_id",
+                    "device_id",
+                    "event_date",
+                    "games_played"
+                  ],
+                  "rows": [
+                    [
+                      9,
+                      1,
+                      "2020-09-09",
+                      1
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "title": "176. Second Highest Salary (Subquery)",
+          "lc": "LeetCode 176",
+          "difficulty": "Medium",
+          "task": "Find second highest salary using a subquery. Show SecondHighestSalary, NULL if none.",
+          "hint": "Inner: (SELECT MAX(salary) FROM Employee). Outer: MAX(salary) WHERE salary < inner.",
+          "check": "SELECT MAX(salary) AS SecondHighestSalary FROM Employee WHERE salary < (SELECT MAX(salary) FROM Employee);",
+          "tables": [
+            "Employee"
+          ],
+          "visible": {
+            "Employee": {
+              "cols": [
+                "id",
+                "salary"
+              ],
+              "rows": [
+                [
+                  1,
+                  100
+                ],
+                [
+                  2,
+                  200
+                ],
+                [
+                  3,
+                  300
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · negative salaries",
+              "tables": {
+                "Employee": {
+                  "cols": [
+                    "id",
+                    "salary"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      -5
+                    ],
+                    [
+                      2,
+                      -9
+                    ],
+                    [
+                      3,
+                      -1
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · all same",
+              "tables": {
+                "Employee": {
+                  "cols": [
+                    "id",
+                    "salary"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      7
+                    ],
+                    [
+                      2,
+                      7
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       id: 'single-row-functions',
@@ -690,7 +3379,178 @@
           exampleNote: "label shows name and city in one text column."
         },
       ],
-      practiceQuestions: []
+      practiceQuestions: [
+        {
+          "title": "1667. Fix Names in a Table",
+          "lc": "LeetCode 1667",
+          "difficulty": "Easy",
+          "task": "Fix each name: first letter upper case, rest lower case. Show user_id and name ordered by user_id ascending.",
+          "hint": "CONCAT(UPPER(SUBSTR(name,1,1)), LOWER(SUBSTR(name,2))) fixes one name. ORDER BY user_id ASC.",
+          "check": "SELECT user_id, CONCAT(UPPER(SUBSTR(name, 1, 1)), LOWER(SUBSTR(name, 2))) AS name FROM users_fix ORDER BY user_id ASC;",
+          "tables": [
+            "users_fix"
+          ],
+          "visible": {
+            "users_fix": {
+              "cols": [
+                "user_id",
+                "name"
+              ],
+              "rows": [
+                [
+                  1,
+                  "aLice"
+                ],
+                [
+                  2,
+                  "bOB"
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · already correct",
+              "tables": {
+                "users_fix": {
+                  "cols": [
+                    "user_id",
+                    "name"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "Alice"
+                    ],
+                    [
+                      2,
+                      "Bob"
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · short names",
+              "tables": {
+                "users_fix": {
+                  "cols": [
+                    "user_id",
+                    "name"
+                  ],
+                  "rows": [
+                    [
+                      10,
+                      "zz"
+                    ],
+                    [
+                      11,
+                      "Q"
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "title": "1527. Patients With a Condition (Function)",
+          "lc": "LeetCode 1527",
+          "difficulty": "Easy",
+          "task": "Patients with conditions starting with DIAB1. Show patient_id, patient_name, conditions.",
+          "hint": "conditions LIKE 'DIAB1%' is the pattern. Strings: use single quotes.",
+          "check": "SELECT patient_id, patient_name, conditions FROM patients WHERE conditions LIKE 'DIAB1%';",
+          "tables": [
+            "patients"
+          ],
+          "visible": {
+            "patients": {
+              "cols": [
+                "patient_id",
+                "patient_name",
+                "conditions"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Daniel",
+                  "YFEVCOUGH"
+                ],
+                [
+                  2,
+                  "Alice",
+                  "SUPTYPE"
+                ],
+                [
+                  3,
+                  "Bob",
+                  "DIAB100"
+                ],
+                [
+                  4,
+                  "George",
+                  "ACNE"
+                ],
+                [
+                  5,
+                  "Alain",
+                  "DIAB1001"
+                ]
+              ]
+            }
+          },
+          "hidden": [
+            {
+              "label": "Hidden · contains not starts",
+              "tables": {
+                "patients": {
+                  "cols": [
+                    "patient_id",
+                    "patient_name",
+                    "conditions"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "A",
+                      "XDIAB1"
+                    ],
+                    [
+                      2,
+                      "B",
+                      "DIAB1ZZ"
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Hidden · case",
+              "tables": {
+                "patients": {
+                  "cols": [
+                    "patient_id",
+                    "patient_name",
+                    "conditions"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "A",
+                      "diab100"
+                    ],
+                    [
+                      2,
+                      "B",
+                      "DIAB100"
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
     }
   ];
   global.SQLTopics = { topics: topics };

@@ -1641,3 +1641,58 @@ body.in-subpage #daily-panel:not([hidden]) { display: block !important; }
 @media (prefers-reduced-motion: reduce) {
   .learn-items, .op-detail, .op-card, .op-card.is-on, .learn-detail, .learn-code { animation: none; }
 }
+
+/* Practice (LeetCode-style, hidden tests) */
+.practice-detail { animation: learnFadeUp 0.35s ease both; }
+.practice-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.practice-title-row .learn-detail-title { margin: 2px 0 0; }
+.practice-task { font-size: 14px; line-height: 1.55; }
+.practice-meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+.practice-pill {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.02em;
+  padding: 3px 9px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--accent-soft); color: var(--accent);
+}
+.practice-pill--tests { background: transparent; color: var(--muted); }
+.practice-section { margin-top: 14px; }
+.practice-input-table { margin-bottom: 10px; }
+.practice-answer {
+  width: 100%; min-height: 110px; resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px; line-height: 1.5;
+}
+.practice-actions { flex-wrap: wrap; }
+.practice-nav { display: flex; justify-content: space-between; gap: 8px; margin: 10px 0 4px; }
+.practice-results { margin-top: 14px; animation: learnFadeUp 0.3s ease both; }
+.practice-result-card {
+  border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; margin-bottom: 10px; background: var(--panel);
+}
+.practice-result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.practice-result-grid .practice-result-card { margin-bottom: 0; }
+.practice-test-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 8px; margin-bottom: 8px;
+  border: 1px solid var(--line); background: var(--bg);
+}
+.practice-test-row.is-pass { border-color: #bfe3cc; background: #eef8f1; }
+.practice-test-row.is-fail { border-color: #f3c2c2; background: #fdf0f0; }
+.practice-test-icon { font-size: 15px; font-weight: 800; width: 22px; text-align: center; }
+.practice-test-row.is-pass .practice-test-icon { color: #2c6b40; }
+.practice-test-row.is-fail .practice-test-icon { color: #b42318; }
+.practice-test-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.practice-test-name { font-size: 13px; font-weight: 700; }
+.practice-test-note { font-size: 11px; color: var(--muted); }
+.learn-topic-card--practice.is-on { animation: opGlow 1.8s ease-in-out infinite; }
+@media (max-width: 760px) {
+  .practice-result-grid { grid-template-columns: 1fr; }
+  .practice-result-grid .practice-result-card { margin-bottom: 10px; }
+}
+@media (prefers-color-scheme: dark) {
+  .practice-test-row.is-pass { background: rgba(46, 125, 50, 0.16); border-color: rgba(120, 220, 160, 0.35); }
+  .practice-test-row.is-fail { background: rgba(180, 35, 24, 0.16); border-color: rgba(255, 140, 140, 0.35); }
+  .learn-topic-card--practice.is-on { animation: opGlowDark 1.8s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .practice-detail, .practice-results, .learn-topic-card--practice.is-on { animation: none; }
+}
