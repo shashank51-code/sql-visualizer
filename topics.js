@@ -691,61 +691,6 @@
         },
       ],
       practiceQuestions: []
-    },
-    {
-      id: 'grand-test',
-      title: 'SQL Grand Test',
-      description: 'Final test - all topics mixed',
-      totalCoding: 40,
-      lessons: [{
-        title: 'SQL Grand Test',
-        description: 'The grand test mixes all topics. Read the task slowly. Pick the tables, join them if needed, filter rows, group them, then sort the result.',
-        explanationPoints: [
-          'First find the tables and columns the task needs.',
-          'Then filter with WHERE, group with GROUP BY, and sort with ORDER BY.',
-          'Check column names with AS before you run the query.'
-        ],
-        exampleQuery: "SELECT c.title, COUNT(*) AS n\nFROM enrollments e\nJOIN courses c ON e.course_id = c.id\nGROUP BY c.title\nORDER BY n DESC;"
-      }],
-      items: [
-        {
-          id: "gt-step1",
-          title: "Step 1: Find Tables",
-          short: "Pick tables and columns first.",
-          explanation: "Start by reading the task and listing needed columns. Then choose the tables that hold those columns. Do this before you write SQL.",
-          whereToUse: "Use this step for every mixed question. Wrong tables cause wrong joins later.",
-          exampleQuery: "SELECT s.name, c.title\nFROM enrollments e\nJOIN students s ON e.student_id = s.id\nJOIN courses c ON e.course_id = c.id\nLIMIT 5;",
-          exampleNote: "This mixed query needs students, courses, and enrollments."
-        },
-        {
-          id: "gt-step2",
-          title: "Step 2: Join and Filter",
-          short: "Link tables, then filter rows.",
-          explanation: "After tables, write JOINs with ON id matches. Then add WHERE tests for row filters. Row filters come before grouping.",
-          whereToUse: "Use JOIN plus WHERE when the task has a condition on row values.",
-          exampleQuery: "SELECT s.name, c.title\nFROM enrollments e\nJOIN students s ON e.student_id = s.id\nJOIN courses c ON e.course_id = c.id\nWHERE s.gpa >= 3.5\nLIMIT 5;",
-          exampleNote: "Only high-GPA student enrollments are returned."
-        },
-        {
-          id: "gt-step3",
-          title: "Step 3: Group and Summarize",
-          short: "Count or average per group.",
-          explanation: "GROUP BY makes groups after joins and filters. COUNT, SUM, or AVG then summarize each group. HAVING can filter group totals.",
-          whereToUse: "Use this step for per-city, per-course, or per-department total questions.",
-          exampleQuery: "SELECT c.title, COUNT(*) AS n\nFROM enrollments e\nJOIN courses c ON e.course_id = c.id\nGROUP BY c.title;",
-          exampleNote: "Each course title row shows its enrollment count."
-        },
-        {
-          id: "gt-step4",
-          title: "Step 4: Sort and Limit",
-          short: "Final order and top rows.",
-          explanation: "ORDER BY gives the final row order. LIMIT keeps only the first rows. Always check column names with AS in the final SELECT.",
-          whereToUse: "Use this last step for top, latest, or ranked answer formats.",
-          exampleQuery: "SELECT c.title, COUNT(*) AS n\nFROM enrollments e\nJOIN courses c ON e.course_id = c.id\nGROUP BY c.title\nORDER BY n DESC;",
-          exampleNote: "Courses are sorted by enrollment count, high to low."
-        },
-      ],
-      practiceQuestions: []
     }
   ];
   global.SQLTopics = { topics: topics };
