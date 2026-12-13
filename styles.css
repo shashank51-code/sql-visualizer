@@ -1540,3 +1540,64 @@ body.in-subpage #daily-panel:not([hidden]) { display: block !important; }
 @media (prefers-color-scheme: dark) {
   .learn-topic-card.is-on { box-shadow: 0 0 0 3px rgba(120, 190, 220, 0.30), 0 2px 10px rgba(0, 0, 0, 0.35); }
 }
+
+/* Lesson detail extra blocks */
+.learn-block { margin-top: 14px; }
+.learn-block-text { margin-top: 6px; }
+.learn-example-note {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #d8e8f2;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+@media (prefers-color-scheme: dark) {
+  .learn-example-note { border-color: #2a4252; background: #162733; }
+}
+
+/* Operator subcards */
+.learn-items { margin-top: 14px; }
+.op-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.op-card {
+  display: grid;
+  gap: 4px;
+  font: inherit;
+  text-align: left;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+.op-card:hover { border-color: #8fc3dd; background: var(--accent-soft); }
+.op-card:active { transform: scale(0.99); }
+.op-card.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px rgba(47, 111, 143, 0.22), 0 2px 10px rgba(47, 111, 143, 0.18);
+}
+.op-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.op-card-title { font-size: 13px; font-weight: 700; line-height: 1.25; }
+.op-card-state {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap;
+}
+.op-card-state.is-done { border-color: #cfe6d5; background: #eaf6ee; color: #2c6b40; }
+.op-card.is-done { border-color: #cfe6d5; }
+.op-card-short { font-size: 12px; line-height: 1.4; color: var(--muted); }
+.op-detail { margin-top: 14px; }
+@media (max-width: 760px) {
+  .op-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .op-cards { grid-template-columns: minmax(0, 1fr); }
+}

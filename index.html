@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SQL Visualizer — run a query in your browser</title>
   <meta name="description" content="Write a SQL query and see the rows. Use the ready tables, create your own table, or change data with INSERT and UPDATE.">
-  <link rel="stylesheet" href="styles.css?v=51">
+  <link rel="stylesheet" href="styles.css?v=54">
 </head>
 <body>
   <header class="site-header">
@@ -318,12 +318,20 @@
               <h3 class="learn-detail-title" id="lesson-title"></h3>
               <p class="learn-detail-text" id="lesson-text"></p>
               <div class="learn-points" id="lesson-points"></div>
+              <div class="learn-items" id="lesson-items" hidden></div>
+              <div id="lesson-main-example">
+              <div class="learn-block" id="lesson-where-wrap" hidden>
+                <p class="panel-label">Where to use</p>
+                <p class="learn-detail-text learn-block-text" id="lesson-where"></p>
+              </div>
               <div class="learn-example">
                 <div class="learn-example-head">
                   <span class="panel-label">Example query</span>
                   <button type="button" class="btn small" id="btn-lesson-load">Try in playground</button>
                 </div>
                 <pre class="learn-code"><code id="lesson-code"></code></pre>
+                <p class="learn-example-note" id="lesson-example-note" hidden></p>
+              </div>
               </div>
               <div class="learn-detail-actions">
                 <button type="button" class="btn small" id="btn-lesson-prev">Previous topic</button>
@@ -355,7 +363,7 @@
 
   <script src="engine.js"></script>
   <script src="sql-advanced.js?v=4"></script>
-  <script src="topics.js?v=51"></script>
-  <script src="app.js?v=51"></script>
+  <script src="topics.js?v=54"></script>
+  <script src="app.js?v=54"></script>
 </body>
 </html>

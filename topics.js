@@ -11,14 +11,99 @@
       totalCoding: 9,
       lessons: [{
         title: 'Operators',
-        description: 'Operators test values. = checks equal. > and < check more or less. AND needs all tests true. OR needs one test true.',
+        description: 'Operators test values. SQL keeps a row only when the test is true. Pick one operator card below to learn it.',
         explanationPoints: [
-          'Use = , > , < , >= and <= to compare values.',
-          'AND keeps a row only if all tests pass. OR keeps a row if one test passes.',
-          'Text values use single quotes, like city = \'Bristol\'.'
+          'Each card shows one operator.',
+          'Each card has one SQL example.',
+          'Open a card, read it, then try the query in playground.'
         ],
-        exampleQuery: "SELECT name, gpa\nFROM students\nWHERE gpa >= 3.5 AND city != 'Leeds'\nORDER BY gpa DESC;"
+        whereToUse: 'Use operators in WHERE, HAVING, CASE WHEN and JOIN ON.',
+        exampleQuery: "SELECT name, gpa\nFROM students\nWHERE gpa >= 3.5 AND city != 'Leeds'\nORDER BY gpa DESC;",
+        exampleNote: 'This example uses two operators together: >= and != with AND.'
       }],
+      items: [
+        {
+          id: 'eq',
+          title: '= (Equal)',
+          short: 'Check if two values are the same.',
+          explanation: '= checks if a value is equal to another value. If they are the same, SQL keeps the row.',
+          whereToUse: "Use = when you want one exact value. Example: one city, one id, one name.",
+          exampleQuery: "SELECT name, city\nFROM students\nWHERE city = 'Bristol';",
+          exampleNote: "This query keeps only students from Bristol."
+        },
+        {
+          id: 'gte',
+          title: '>= (Greater than or equal)',
+          short: 'Check if a number is the same or bigger.',
+          explanation: '>= keeps rows where the value is greater than or equal to the number you give.',
+          whereToUse: 'Use >= for marks, age, price, GPA, or any minimum value.',
+          exampleQuery: "SELECT name, gpa\nFROM students\nWHERE gpa >= 3.5;",
+          exampleNote: 'This query keeps students with GPA 3.5 or more.'
+        },
+        {
+          id: 'neq',
+          title: '!= (Not equal)',
+          short: 'Check if two values are different.',
+          explanation: '!= keeps rows when the value is not the same as the value you give.',
+          whereToUse: 'Use != when you want to remove one value from the result.',
+          exampleQuery: "SELECT name, city\nFROM students\nWHERE city != 'Leeds';",
+          exampleNote: 'This query keeps students who are not from Leeds.'
+        },
+        {
+          id: 'and',
+          title: 'AND',
+          short: 'All conditions must be true.',
+          explanation: 'AND joins two tests. SQL keeps the row only when both tests are true.',
+          whereToUse: 'Use AND when you need more than one filter at the same time.',
+          exampleQuery: "SELECT name, city, gpa\nFROM students\nWHERE city = 'Bristol' AND gpa >= 3.5;",
+          exampleNote: 'This query keeps students who are from Bristol and also have GPA 3.5 or more.'
+        },
+        {
+          id: 'or',
+          title: 'OR',
+          short: 'At least one condition must be true.',
+          explanation: 'OR joins two tests. SQL keeps the row when any one test is true.',
+          whereToUse: 'Use OR when more than one value is acceptable.',
+          exampleQuery: "SELECT name, city\nFROM students\nWHERE city = 'Bristol' OR city = 'York';",
+          exampleNote: 'This query keeps students from Bristol or York.'
+        },
+        {
+          id: 'between',
+          title: 'BETWEEN',
+          short: 'Check a value inside a range.',
+          explanation: 'BETWEEN checks if a value is inside a range. It includes the start and end values.',
+          whereToUse: 'Use BETWEEN for ranges like GPA 3.0 to 3.8, age 18 to 25, or dates.',
+          exampleQuery: "SELECT name, gpa\nFROM students\nWHERE gpa BETWEEN 3.0 AND 3.8;",
+          exampleNote: 'This query keeps students whose GPA is from 3.0 to 3.8, including both.'
+        },
+        {
+          id: 'in',
+          title: 'IN',
+          short: 'Check if a value is in a list.',
+          explanation: 'IN checks a value against a list. SQL keeps the row when the value matches any item in the list.',
+          whereToUse: 'Use IN when you have many exact values. It is cleaner than many OR conditions.',
+          exampleQuery: "SELECT name, city\nFROM students\nWHERE city IN ('Bristol', 'York');",
+          exampleNote: 'This query keeps students from Bristol or York.'
+        },
+        {
+          id: 'like',
+          title: 'LIKE',
+          short: 'Check a text pattern.',
+          explanation: "LIKE checks text pattern. % means any number of characters. 'A%' means text that starts with A.",
+          whereToUse: 'Use LIKE when you do not know the full text. Example: names starting with A, emails ending with gmail.com.',
+          exampleQuery: "SELECT name\nFROM students\nWHERE name LIKE 'A%';",
+          exampleNote: "This query keeps names that start with A."
+        },
+        {
+          id: 'is-null',
+          title: 'IS NULL',
+          short: 'Check missing value.',
+          explanation: 'NULL means no value. SQL cannot compare NULL with =. Use IS NULL to find missing values.',
+          whereToUse: 'Use IS NULL when a column can be empty, like phone number, grade, or email.',
+          exampleQuery: "SELECT name, gpa\nFROM students\nWHERE gpa IS NULL;",
+          exampleNote: 'This query looks for students with no GPA value. If no row comes, it means every student has a GPA.'
+        }
+      ],
       practiceQuestions: []
     },
     {

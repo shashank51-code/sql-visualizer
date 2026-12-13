@@ -63,6 +63,11 @@
     els.lessonPoints = document.getElementById('lesson-points');
     els.lessonCode = document.getElementById('lesson-code');
     els.lessonDoneBadge = document.getElementById('lesson-done-badge');
+    els.lessonWhereWrap = document.getElementById('lesson-where-wrap');
+    els.lessonWhere = document.getElementById('lesson-where');
+    els.lessonExampleNote = document.getElementById('lesson-example-note');
+    els.lessonItems = document.getElementById('lesson-items');
+    els.lessonMainExample = document.getElementById('lesson-main-example');
     els.practiceList = document.getElementById('practice-list');
     els.practiceKicker = document.getElementById('practice-kicker');
     els.practiceTitle = document.getElementById('practice-title');
@@ -724,7 +729,10 @@
       sub: t.description || '',
       text: l.description || t.description || '',
       points: l.explanationPoints || [],
-      sql: l.exampleQuery || ''
+      sql: l.exampleQuery || '',
+      whereToUse: l.whereToUse || '',
+      exampleNote: l.exampleNote || '',
+      items: t.items || []
     };
   });
   var TASKS = [];
@@ -961,6 +969,7 @@
   var lessonIndex = 0;
   var taskIndex = 0;
   var learnTab = 'lessons';
+  var lessonItemIndex = 0;
   var learnState = { lessonsDone: {}, tasksDone: {}, answers: {} };
 
   function loadLearnState() {
@@ -970,6 +979,7 @@
         learnState.lessonsDone = saved.lessonsDone && typeof saved.lessonsDone === 'object' ? saved.lessonsDone : {};
         learnState.tasksDone = saved.tasksDone && typeof saved.tasksDone === 'object' ? saved.tasksDone : {};
         learnState.answers = saved.answers && typeof saved.answers === 'object' ? saved.answers : {};
+        learnState.itemsDone = saved.itemsDone && typeof saved.itemsDone === 'object' ? saved.itemsDone : {};
       }
     } catch (e) { /* ignore */ }
   }
@@ -983,6 +993,11 @@
   }
   function isLessonDone(i) { return !!learnState.lessonsDone[String(i)]; }
   function isTaskDone(i) { return !!learnState.tasksDone[String(i)]; }
+  function itemDoneKey(topicIdx, itemIdx){ return topicIdx + ':' + itemIdx; }
+  function isItemDone(topicIdx, itemIdx){ return !!(learnState.itemsDone && learnState.itemsDone[itemDoneKey(topicIdx,itemIdx)]); }
+  function setItemDone(topicIdx, itemIdx, val){ if(!learnState.itemsDone) learnState.itemsDone = {}; var k=itemDoneKey(topicIdx,itemIdx); if(val) learnState.itemsDone[k]=true; else delete learnState.itemsDone[k]; saveLearnState(); }
+  function topicDoneFor(t, topicIdx){ if(t.items && t.items.length){ var n=0; t.items.forEach(function(_,i){ if(isItemDone(topicIdx,i)) n++; }); return n; } return isLessonDone(topicIdx)?1:0; }
+  function topicTotalFor(t){ return (t.items && t.items.length) ? t.items.length : 1; }
   function learnDoneCount() {
     var n = 0;
     LESSONS.forEach(function (_, i) { if (isLessonDone(i)) { n++; } });
@@ -1024,17 +1039,17 @@
   function renderLessonList() {
     if (!els.lessonList) { return; }
     els.lessonList.innerHTML = TOPICS.map(function (t, i) {
-      var done = isLessonDone(i);
-      var state = topicStateText(t, i);
-      var coding = t.totalCoding || 0;
-      var prog = topicDoneCount(t, i) + ' / ' + coding;
+      var total = topicTotalFor(t);
+      var doneN = topicDoneFor(t, i);
+      var done = doneN >= total && total > 0;
+      var state = done ? 'Done' : (i === lessonIndex ? 'In Progress' : (doneN > 0 ? 'In Progress' : 'Start'));
+      var meta = (t.items && t.items.length) ? (doneN + ' / ' + total + ' done') : (isLessonDone(i) ? '1 / 1 done' : '0 / 1 done');
       return '<button type="button" class="learn-topic-card' + (done ? ' is-done' : '') + '" data-learn-kind="lesson" data-learn-index="' + i + '">' +
         '<span class="learn-card-num">' + (done ? '&#10003;' : (i + 1)) + '</span>' +
         '<span class="learn-card-main"><span class="learn-card-name">' + escapeHTML(t.title) + '</span>' +
-        '<span class="learn-card-sub">' + escapeHTML(t.description || '') + '</span>' +
-        '<span class="learn-card-progress">' + prog + ' done</span></span>' +
+        '<span class="learn-card-sub">' + escapeHTML(t.description || '') + '</span></span>' +
         '<span class="learn-topic-side"><span class="learn-card-state' + (done ? ' is-done' : (state === 'In Progress' ? ' is-progress' : '')) + '">' + escapeHTML(state) + '</span>' +
-        '<span class="learn-card-coding">' + coding + ' Coding</span></span></button>';
+        '<span class="learn-card-coding">' + escapeHTML(meta) + '</span></span></button>';
     }).join('');
     Array.prototype.forEach.call(els.lessonList.querySelectorAll('.learn-topic-card'), function (btn) {
       btn.classList.toggle('is-on', Number(btn.getAttribute('data-learn-index')) === lessonIndex);
@@ -1103,18 +1118,28 @@
   function onLearnClick(event) {
     var tab = event.target.closest('[data-learn-tab]');
     if (tab) { setLearnTab(tab.getAttribute('data-learn-tab')); return; }
+    var itemCard = event.target.closest('[data-item-index]');
+    if (itemCard && els.lessonItems && els.lessonItems.contains(itemCard)) {
+      lessonItemIndex = Number(itemCard.getAttribute('data-item-index')) || 0;
+      showLesson();
+      return;
+    }
     var card = event.target.closest('.learn-card, .learn-topic-card');
     if (card) {
       var idx = Number(card.getAttribute('data-learn-index'));
-      if (card.getAttribute('data-learn-kind') === 'lesson') { lessonIndex = clampLearnIndex(idx, LESSONS.length); showLesson(); }
+      if (card.getAttribute('data-learn-kind') === 'lesson') { lessonIndex = clampLearnIndex(idx, LESSONS.length); lessonItemIndex = 0; showLesson(); }
       else { taskIndex = clampLearnIndex(idx, TASKS.length); showTask(); }
       return;
     }
     var id = event.target.id;
-    if (id === 'btn-lesson-prev') { lessonIndex = clampLearnIndex(lessonIndex - 1, LESSONS.length); showLesson(); }
-    else if (id === 'btn-lesson-next') { lessonIndex = clampLearnIndex(lessonIndex + 1, LESSONS.length); showLesson(); }
+    if (id === 'btn-lesson-prev') { lessonIndex = clampLearnIndex(lessonIndex - 1, LESSONS.length); lessonItemIndex = 0; showLesson(); }
+    else if (id === 'btn-lesson-next') { lessonIndex = clampLearnIndex(lessonIndex + 1, LESSONS.length); lessonItemIndex = 0; showLesson(); }
     else if (id === 'btn-lesson-done') { toggleLessonDone(); }
     else if (id === 'btn-lesson-load') { loadLessonToPlayground(); }
+    else if (id === 'btn-item-load') { loadLessonItemToPlayground(); }
+    else if (id === 'btn-item-done') { toggleLessonItemDone(); }
+    else if (id === 'btn-item-load') { loadLessonItemToPlayground(); }
+    else if (id === 'btn-item-done') { toggleLessonItemDone(); }
     else if (id === 'btn-practice-hint') { togglePracticeHint(); }
     else if (id === 'btn-check-task') { checkTask(); }
     else if (id === 'btn-practice-reset') { resetTaskAnswer(); }
@@ -1146,6 +1171,22 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
     els.sql.focus();
     setMessage(els.message, 'Loaded from Learn & practice. Press Run query to see the result.', 'info');
+  }
+  function loadLessonItemToPlayground() {
+    var les = LESSONS[lessonIndex];
+    if (!les || !les.items || !les.items.length) { loadLessonToPlayground(); return; }
+    var it = les.items[lessonItemIndex] || les.items[0];
+    setItemDone(lessonIndex, lessonItemIndex, true);
+    renderLearnLists();
+    showLesson();
+    goToPlayground(it.exampleQuery || '');
+  }
+  function toggleLessonItemDone() {
+    var les = LESSONS[lessonIndex];
+    if (!les || !les.items || !les.items.length) { toggleLessonDone(); return; }
+    setItemDone(lessonIndex, lessonItemIndex, !isItemDone(lessonIndex, lessonItemIndex));
+    renderLearnLists();
+    showLesson();
   }
   function loadLessonToPlayground() {
     var les = LESSONS[lessonIndex];
@@ -1181,6 +1222,76 @@
     }
     refreshHistory();
   }
+  function renderLessonItems(les) {
+    if (!els.lessonItems) return;
+    var items = les.items || [];
+    if (!items.length) { els.lessonItems.hidden = true; els.lessonItems.innerHTML = ''; if (els.lessonMainExample) els.lessonMainExample.hidden = false; return; }
+    els.lessonItems.hidden = false;
+    if (els.lessonMainExample) els.lessonMainExample.hidden = true;
+    if (lessonItemIndex >= items.length) lessonItemIndex = 0;
+    var active = items[lessonItemIndex] || items[0];
+    var cards = items.map(function(it, i){
+      var done = isItemDone(lessonIndex, i);
+      return '<button type="button" class="op-card' + (i===lessonItemIndex?' is-on':'') + (done?' is-done':'') + '" data-item-index="'+i+'">' +
+        '<span class="op-card-top"><span class="op-card-title">'+escapeHTML(it.title)+'</span>' +
+        '<span class="op-card-state'+(done?' is-done':'')+'">'+(done?'Done':'Learn')+'</span></span>' +
+        '<span class="op-card-short">'+escapeHTML(it.short||'')+'</span></button>';
+    }).join('');
+    var done = isItemDone(lessonIndex, lessonItemIndex);
+    els.lessonItems.innerHTML =
+      '<div class="op-cards">'+cards+'</div>' +
+      '<div class="op-detail">' +
+        '<div class="learn-detail-top"><span class="learn-kicker">'+escapeHTML(active.title)+'</span>' +
+        '<span class="learn-done-badge"'+(done?'':' hidden')+'>Done</span></div>' +
+        '<p class="learn-detail-text">'+escapeHTML(active.explanation||'')+'</p>' +
+        '<div class="learn-block"><p class="panel-label">Where to use</p><p class="learn-detail-text learn-block-text">'+escapeHTML(active.whereToUse||'')+'</p></div>' +
+        '<div class="learn-example"><div class="learn-example-head"><span class="panel-label">Example query</span>' +
+        '<button type="button" class="btn small" id="btn-item-load">Try in playground</button></div>' +
+        '<pre class="learn-code"><code id="lesson-code">'+escapeHTML(active.exampleQuery||'')+'</code></pre>' +
+        (active.exampleNote?'<p class="learn-example-note">'+escapeHTML(active.exampleNote)+'</p>':'') +
+        '</div>' +
+        '<div class="learn-detail-actions">' +
+          '<button type="button" class="btn small primary" id="btn-item-done">'+(done?'Done - tap to undo':'Mark as done')+'</button>' +
+        '</div>' +
+      '</div>';
+    els.lessonCode = document.getElementById('lesson-code');
+  }
+
+  function renderLessonItems(les) {
+    if (!els.lessonItems) return;
+    var items = les.items || [];
+    if (!items.length) { els.lessonItems.hidden = true; els.lessonItems.innerHTML = ''; if (els.lessonMainExample) els.lessonMainExample.hidden = false; return; }
+    els.lessonItems.hidden = false;
+    if (els.lessonMainExample) els.lessonMainExample.hidden = true;
+    if (lessonItemIndex >= items.length) lessonItemIndex = 0;
+    var active = items[lessonItemIndex] || items[0];
+    var cards = items.map(function(it, i){
+      var done = isItemDone(lessonIndex, i);
+      return '<button type="button" class="op-card' + (i===lessonItemIndex?' is-on':'') + (done?' is-done':'') + '" data-item-index="'+i+'">' +
+        '<span class="op-card-top"><span class="op-card-title">'+escapeHTML(it.title)+'</span>' +
+        '<span class="op-card-state'+(done?' is-done':'')+'">'+(done?'Done':'Learn')+'</span></span>' +
+        '<span class="op-card-short">'+escapeHTML(it.short||'')+'</span></button>';
+    }).join('');
+    var done = isItemDone(lessonIndex, lessonItemIndex);
+    els.lessonItems.innerHTML =
+      '<div class="op-cards">'+cards+'</div>' +
+      '<div class="op-detail">' +
+        '<div class="learn-detail-top"><span class="learn-kicker">'+escapeHTML(active.title)+'</span>' +
+        '<span class="learn-done-badge"'+(done?'':' hidden')+'>Done</span></div>' +
+        '<p class="learn-detail-text">'+escapeHTML(active.explanation||'')+'</p>' +
+        '<div class="learn-block"><p class="panel-label">Where to use</p><p class="learn-detail-text learn-block-text">'+escapeHTML(active.whereToUse||'')+'</p></div>' +
+        '<div class="learn-example"><div class="learn-example-head"><span class="panel-label">Example query</span>' +
+        '<button type="button" class="btn small" id="btn-item-load">Try in playground</button></div>' +
+        '<pre class="learn-code"><code id="lesson-code">'+escapeHTML(active.exampleQuery||'')+'</code></pre>' +
+        (active.exampleNote?'<p class="learn-example-note">'+escapeHTML(active.exampleNote)+'</p>':'') +
+        '</div>' +
+        '<div class="learn-detail-actions">' +
+          '<button type="button" class="btn small primary" id="btn-item-done">'+(done?'Done - tap to undo':'Mark as done')+'</button>' +
+        '</div>' +
+      '</div>';
+    els.lessonCode = document.getElementById('lesson-code');
+  }
+
   function showLesson() {
     lessonIndex = clampLearnIndex(lessonIndex, LESSONS.length);
     var les = LESSONS[lessonIndex];
@@ -1193,10 +1304,16 @@
         return '<p class="learn-point"><span class="learn-point-dot" aria-hidden="true"></span><span>' + escapeHTML(p) + '</span></p>';
       }).join('');
     }
+    var hasItems = les.items && les.items.length;
+    if (els.lessonWhereWrap) { els.lessonWhereWrap.hidden = !!hasItems || !les.whereToUse; }
+    if (els.lessonWhere) { els.lessonWhere.textContent = les.whereToUse || ''; }
+    if (els.lessonExampleNote) { els.lessonExampleNote.hidden = !!hasItems || !les.exampleNote; els.lessonExampleNote.textContent = les.exampleNote || ''; }
     if (els.lessonCode) { els.lessonCode.textContent = les.sql; }
-    if (els.lessonDoneBadge) { els.lessonDoneBadge.hidden = !isLessonDone(lessonIndex); }
+    if (els.lessonMainExample) { els.lessonMainExample.hidden = !!hasItems; }
+    renderLessonItems(les);
+    if (els.lessonDoneBadge) { els.lessonDoneBadge.hidden = hasItems ? !(topicDoneFor(les, lessonIndex) >= topicTotalFor(les)) : !isLessonDone(lessonIndex); }
     var doneBtn = document.getElementById('btn-lesson-done');
-    if (doneBtn) { doneBtn.textContent = isLessonDone(lessonIndex) ? 'Done — tap to undo' : 'Mark as done'; }
+    if (doneBtn) { doneBtn.style.display = hasItems ? 'none' : ''; doneBtn.textContent = isLessonDone(lessonIndex) ? 'Done - tap to undo' : 'Mark as done'; }
     var prevBtn = document.getElementById('btn-lesson-prev');
     var nextBtn = document.getElementById('btn-lesson-next');
     if (prevBtn) { prevBtn.disabled = lessonIndex <= 0; }
@@ -1204,6 +1321,7 @@
     renderLessonList();
     renderLearnProgress();
   }
+
   function showTask() {
     taskIndex = clampLearnIndex(taskIndex, TASKS.length);
     var t = TASKS[taskIndex];
