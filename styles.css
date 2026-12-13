@@ -1886,3 +1886,33 @@ body.in-subpage #learn-panel .learn-layout{ flex:1 1 auto; min-height:0; height:
   body.in-subpage #learn-panel:not([hidden]){ height:auto; min-height:calc(100dvh - var(--header-h)); display:block !important; overflow:visible; }
   body.in-subpage{ overflow-y:auto; }
 }
+
+/* ===== Simple English layers v62 (no gap/animation change) ===== */
+.simple-layers{ display:grid; gap:16px; margin:16px 0 0; }
+.simple-layer{ background:var(--card); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:12px; padding:12px 16px; }
+.simple-layer .panel-label{ margin:0 0 6px; }
+.simple-layer p{ margin:0 0 6px; font-size:14px; line-height:1.55; }
+.simple-layer p:last-child{ margin-bottom:0; }
+.simple-layer--happens{ border-left-color:#2c6b40; background:#eef7f1; }
+.simple-confused-btn{ justify-self:start; }
+.simple-confused-box{ background:#f7f9fc; border:1px solid var(--line); border-radius:12px; padding:12px 16px; display:grid; gap:12px; overflow:hidden; }
+.simple-confused-box[hidden]{ display:none; }
+.simple-before-after{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.simple-before-after .panel-label{ margin:0 0 6px; }
+.simple-mini-table{ width:100%; }
+.simple-quiz{ background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; }
+.simple-quiz .panel-label{ margin:0 0 6px; }
+.simple-quiz-q{ margin:0 0 10px; font-weight:700; font-size:14px; line-height:1.5; }
+.simple-quiz-opts{ display:flex; flex-wrap:wrap; gap:10px; }
+.simple-quiz-why{ margin:10px 0 0; font-size:14px; line-height:1.5; font-weight:700; }
+.simple-quiz.is-right{ border-color:#2c6b40; background:#eaf6ee; }
+.simple-quiz.is-right .simple-quiz-why{ color:#1e5c34; }
+.simple-quiz.is-wrong{ border-color:#b42318; background:#fdf0ef; }
+.simple-quiz.is-wrong .simple-quiz-why{ color:#8f1d14; }
+@media (prefers-color-scheme:dark){
+  .simple-layer--happens{ background:#12241a; }
+  .simple-confused-box{ background:#121c26; }
+  .simple-quiz.is-right{ background:#12241a; }
+  .simple-quiz.is-wrong{ background:#2a1210; }
+}
+@media (max-width:860px){ .simple-before-after{ grid-template-columns:1fr; gap:10px; } }

@@ -1078,6 +1078,2037 @@
     }
     window.requestAnimationFrame(step);
   }
+  /* Simple English layers (v62). Keys: topicId:itemId, topicId:_lesson. No Telugu. Max 10 words per sentence. */
+  var SIMPLE_EN = {
+   "operators:eq": {
+    "simple": "= means exactly same.",
+    "real": "Think of a shop. You say 'Give me red shirt'. Shopkeeper only gives red shirt. He does not give blue shirt. = works the same way.",
+    "happens": "This query shows only students who live in Bristol. Others are hidden.",
+    "story": "Ravi has 5 mangoes. Rani has 5 mangoes. Ravi = Rani. Both have same count 5.",
+    "line": "So, = is like a matching game. Same = Keep. Not same = Remove.",
+    "before": [
+     [
+      "Ravi",
+      "Bristol"
+     ],
+     [
+      "Priya",
+      "Chennai"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "Bristol"
+     ]
+    ],
+    "q": "If city = 'Hyderabad', which student will be shown?",
+    "a": "A) Ravi from Hyderabad",
+    "b": "B) Priya from Chennai",
+    "ans": "a",
+    "why": "Ravi city is same. Priya city is not same."
+   },
+   "operators:gte": {
+    "simple": ">= means same or bigger.",
+    "real": "Think of a film show. You must be 12 or more years old. Age 12 gets in. Age 11 goes home. >= works the same way.",
+    "happens": "This query shows students with GPA 3.5 or more. Others are hidden.",
+    "story": "Ravi got 8 marks. Rani got 6 marks. Pass mark is 8. Ravi passes. Rani fails.",
+    "line": "So, >= keeps same or big. Small values go away.",
+    "before": [
+     [
+      "Ravi",
+      "8"
+     ],
+     [
+      "Rani",
+      "6"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "8"
+     ]
+    ],
+    "q": "If marks >= 8, who passes?",
+    "a": "A) Ravi with 8 marks",
+    "b": "B) Rani with 6 marks",
+    "ans": "a",
+    "why": "8 is same as pass mark. 6 is small."
+   },
+   "operators:neq": {
+    "simple": "!= means not same.",
+    "real": "Think of a class photo. Teacher says 'Not Ravi'. Ravi goes out. All other students stay. != works the same way.",
+    "happens": "This query hides Leeds students. All other students are shown.",
+    "story": "Ravi is in Leeds. Rani is in York. We need not Leeds. Ravi goes. Rani stays.",
+    "line": "So, != removes one value. All others stay.",
+    "before": [
+     [
+      "Ravi",
+      "Leeds"
+     ],
+     [
+      "Rani",
+      "York"
+     ]
+    ],
+    "after": [
+     [
+      "Rani",
+      "York"
+     ]
+    ],
+    "q": "If city != 'Leeds', who is shown?",
+    "a": "A) Ravi from Leeds",
+    "b": "B) Rani from York",
+    "ans": "b",
+    "why": "Ravi city is Leeds. So Ravi is removed."
+   },
+   "operators:and": {
+    "simple": "AND means both must be true.",
+    "real": "Think of two locks on one door. You need two keys. One key alone will not open it. AND works the same way.",
+    "happens": "This query shows Bristol students with high marks. All others are hidden.",
+    "story": "Ravi is from Bristol. He has high marks. Rani is from Bristol. She has low marks. Only Ravi stays.",
+    "line": "So, AND needs both. One true is not enough.",
+    "before": [
+     [
+      "Ravi",
+      "Bristol, high"
+     ],
+     [
+      "Rani",
+      "Bristol, low"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "Bristol, high"
+     ]
+    ],
+    "q": "If city is Bristol AND marks are high, who stays?",
+    "a": "A) Ravi from Bristol with high marks",
+    "b": "B) Rani from Bristol with low marks",
+    "ans": "a",
+    "why": "Ravi has both. Rani has only one."
+   },
+   "operators:or": {
+    "simple": "OR means at least one is true.",
+    "real": "Think of two bus passes. You need pass A or pass B. Any one pass is enough. OR works the same way.",
+    "happens": "This query shows students from Bristol or York. Other students are hidden.",
+    "story": "Ravi is from Bristol. Rani is from York. Sita is from Leeds. Ravi and Rani stay. Sita goes.",
+    "line": "So, OR needs one. One true is enough.",
+    "before": [
+     [
+      "Ravi",
+      "Bristol"
+     ],
+     [
+      "Sita",
+      "Leeds"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "Bristol"
+     ]
+    ],
+    "q": "If city is Bristol OR York, who stays?",
+    "a": "A) Ravi from Bristol",
+    "b": "B) Sita from Leeds",
+    "ans": "a",
+    "why": "Bristol is in list. Leeds is not in list."
+   },
+   "operators:between": {
+    "simple": "BETWEEN means inside a range.",
+    "real": "Think of a height ride rule. You must be between 100 cm and 150 cm. Both ends are okay. BETWEEN works the same way.",
+    "happens": "This query shows students with GPA 3.0 to 3.8. Others are hidden.",
+    "story": "Ravi GPA is 3.5. Rani GPA is 2.5. Ravi is inside. Rani is outside.",
+    "line": "So, BETWEEN keeps inside values. Outside values go away.",
+    "before": [
+     [
+      "Ravi",
+      "3.5"
+     ],
+     [
+      "Rani",
+      "2.5"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "3.5"
+     ]
+    ],
+    "q": "If GPA is BETWEEN 3.0 AND 3.8, who stays?",
+    "a": "A) Ravi with 3.5",
+    "b": "B) Rani with 2.5",
+    "ans": "a",
+    "why": "3.5 is inside. 2.5 is below."
+   },
+   "operators:in": {
+    "simple": "IN means value is in a list.",
+    "real": "Think of a guest list at a door. Your name is in list. Guard lets you in. IN works the same way.",
+    "happens": "This query shows students from Bristol or York. Others are hidden.",
+    "story": "Ravi city is Bristol. Rani city is Leeds. List has Bristol. Only Ravi stays.",
+    "line": "So, IN checks the list. In list = Keep. Not in list = Remove.",
+    "before": [
+     [
+      "Ravi",
+      "Bristol"
+     ],
+     [
+      "Rani",
+      "Leeds"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "Bristol"
+     ]
+    ],
+    "q": "If city IN ('Bristol','York'), who stays?",
+    "a": "A) Ravi from Bristol",
+    "b": "B) Rani from Leeds",
+    "ans": "a",
+    "why": "Bristol is in list. Leeds is not."
+   },
+   "operators:like": {
+    "simple": "LIKE checks text start or pattern.",
+    "real": "Think of finding books. You know book starts with A. You pick all A books. LIKE works the same way.",
+    "happens": "This query shows names that start with A. Others are hidden.",
+    "story": "Ana name starts with A. Ben name starts with B. Only Ana stays.",
+    "line": "So, LIKE checks pattern. A% means starts with A.",
+    "before": [
+     [
+      "Ana",
+      "starts A"
+     ],
+     [
+      "Ben",
+      "starts B"
+     ]
+    ],
+    "after": [
+     [
+      "Ana",
+      "starts A"
+     ]
+    ],
+    "q": "If name LIKE 'A%', whose name stays?",
+    "a": "A) Ana",
+    "b": "B) Ben",
+    "ans": "a",
+    "why": "Ana starts with A. Ben does not."
+   },
+   "operators:is-null": {
+    "simple": "IS NULL finds empty value.",
+    "real": "Think of a box with no toy inside. Box is empty. You check which boxes are empty. IS NULL works the same way.",
+    "happens": "This query shows students with no GPA value. Others are hidden.",
+    "story": "Ravi GPA box is empty. Rani GPA box has 3.5. Only Ravi stays.",
+    "line": "So, IS NULL finds empty values. Empty = Keep.",
+    "before": [
+     [
+      "Ravi",
+      "empty"
+     ],
+     [
+      "Rani",
+      "3.5"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "empty"
+     ]
+    ],
+    "q": "If gpa IS NULL, who is shown?",
+    "a": "A) Ravi with empty GPA",
+    "b": "B) Rani with 3.5",
+    "ans": "a",
+    "why": "Ravi GPA is empty. Rani GPA is not empty."
+   },
+   "aggregate:count-star": {
+    "simple": "COUNT(*) counts all rows.",
+    "real": "Think of counting pens in a box. You count each pen. Colour does not matter. COUNT(*) works the same way.",
+    "happens": "This query counts students in each city. It shows one count per city.",
+    "story": "Ravi class has 3 boys. Rani class has 2 boys. Count shows 3 and 2.",
+    "line": "So, COUNT(*) counts all rows. Empty values still count.",
+    "before": [
+     [
+      "Bristol",
+      "3 boys"
+     ],
+     [
+      "York",
+      "2 boys"
+     ]
+    ],
+    "after": [
+     [
+      "Bristol",
+      "3 boys"
+     ],
+     [
+      "York",
+      "2 boys"
+     ]
+    ],
+    "q": "If COUNT(*) per city, what will you see?",
+    "a": "A) One count for each city",
+    "b": "B) Student names only",
+    "ans": "a",
+    "why": "COUNT(*) gives one number per city."
+   },
+   "aggregate:count-col": {
+    "simple": "COUNT(gpa) counts non-empty values.",
+    "real": "Think of counting filled forms. Blank forms do not count. COUNT(gpa) works the same way.",
+    "happens": "This query counts students who have a GPA value. Empty rows are not counted.",
+    "story": "Ravi gave GPA. Rani left GPA blank. Count picks Ravi only.",
+    "line": "So, COUNT(gpa) skips empty values. COUNT(*) counts all.",
+    "before": [
+     [
+      "Ravi",
+      "GPA yes"
+     ],
+     [
+      "Rani",
+      "GPA blank"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "GPA yes"
+     ]
+    ],
+    "q": "If COUNT(gpa), which row counts?",
+    "a": "A) Ravi with GPA",
+    "b": "B) Rani with blank GPA",
+    "ans": "a",
+    "why": "Rani GPA is blank. So Rani is skipped."
+   },
+   "aggregate:sum": {
+    "simple": "SUM adds numbers and gives total.",
+    "real": "Think of adding money in a piggy bank. You add coin after coin. SUM works the same way.",
+    "happens": "This query adds all GPA values. It shows one total number.",
+    "story": "Ravi has 5 rupees. Rani has 3 rupees. Total is 8 rupees.",
+    "line": "So, SUM adds numbers. It gives one total.",
+    "before": [
+     [
+      "Ravi",
+      "5"
+     ],
+     [
+      "Rani",
+      "3"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "5"
+     ],
+     [
+      "Rani",
+      "3"
+     ],
+     [
+      "Total",
+      "8"
+     ]
+    ],
+    "q": "If SUM of 5 and 3, what comes?",
+    "a": "A) 8",
+    "b": "B) 2",
+    "ans": "a",
+    "why": "5 plus 3 is 8."
+   },
+   "aggregate:avg": {
+    "simple": "AVG gives the middle value.",
+    "real": "Think of marks of 3 friends. You add all marks. Then you divide by 3. AVG works the same way.",
+    "happens": "This query shows average GPA for each city. It shows one average per city.",
+    "story": "Ravi has 8 marks. Rani has 6 marks. Average is 7 marks.",
+    "line": "So, AVG adds all. Then it divides by count.",
+    "before": [
+     [
+      "Ravi",
+      "8"
+     ],
+     [
+      "Rani",
+      "6"
+     ],
+     [
+      "Average",
+      "7"
+     ]
+    ],
+    "after": [
+     [
+      "Average",
+      "7"
+     ]
+    ],
+    "q": "If marks are 8 and 6, AVG is?",
+    "a": "A) 7",
+    "b": "B) 14",
+    "ans": "a",
+    "why": "(8 + 6) divide by 2 is 7."
+   },
+   "aggregate:min": {
+    "simple": "MIN finds the smallest value.",
+    "real": "Think of heights of 3 friends. You find the shortest friend. MIN works the same way.",
+    "happens": "This query shows the smallest GPA value. It shows one number only.",
+    "story": "Ravi GPA is 3.0. Rani GPA is 3.8. Smallest is 3.0.",
+    "line": "So, MIN picks smallest. It gives one value.",
+    "before": [
+     [
+      "Ravi",
+      "3.0"
+     ],
+     [
+      "Rani",
+      "3.8"
+     ]
+    ],
+    "after": [
+     [
+      "Smallest",
+      "3.0"
+     ]
+    ],
+    "q": "If GPA values are 3.0 and 3.8, MIN is?",
+    "a": "A) 3.0",
+    "b": "B) 3.8",
+    "ans": "a",
+    "why": "3.0 is smaller than 3.8."
+   },
+   "aggregate:max": {
+    "simple": "MAX finds the biggest value.",
+    "real": "Think of heights of 3 friends. You find the tallest friend. MAX works the same way.",
+    "happens": "This query shows the biggest GPA value. It shows one number only.",
+    "story": "Ravi GPA is 3.0. Rani GPA is 3.8. Biggest is 3.8.",
+    "line": "So, MAX picks biggest. It gives one value.",
+    "before": [
+     [
+      "Ravi",
+      "3.0"
+     ],
+     [
+      "Rani",
+      "3.8"
+     ]
+    ],
+    "after": [
+     [
+      "Biggest",
+      "3.8"
+     ]
+    ],
+    "q": "If GPA values are 3.0 and 3.8, MAX is?",
+    "a": "A) 3.0",
+    "b": "B) 3.8",
+    "ans": "b",
+    "why": "3.8 is bigger than 3.0."
+   },
+   "order-by:asc": {
+    "simple": "ASC means small to big order.",
+    "real": "Think of kids standing by height. Shortest kid stands first. ASC works the same way.",
+    "happens": "This query puts the lowest GPA student first. Others come after.",
+    "story": "Ravi GPA is 2.5. Rani GPA is 3.5. Ravi comes first.",
+    "line": "So, ASC is small to big. First row is smallest.",
+    "before": [
+     [
+      "Rani",
+      "3.5"
+     ],
+     [
+      "Ravi",
+      "2.5"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "2.5"
+     ],
+     [
+      "Rani",
+      "3.5"
+     ]
+    ],
+    "q": "If ORDER BY gpa ASC, who is first?",
+    "a": "A) Ravi with 2.5",
+    "b": "B) Rani with 3.5",
+    "ans": "a",
+    "why": "2.5 is small. ASC puts small first."
+   },
+   "order-by:desc": {
+    "simple": "DESC means big to small order.",
+    "real": "Think of exam toppers list. Highest marks student name comes first. DESC works the same way.",
+    "happens": "This query puts the highest GPA student first. Others come after.",
+    "story": "Ravi GPA is 2.5. Rani GPA is 3.5. Rani comes first.",
+    "line": "So, DESC is big to small. First row is biggest.",
+    "before": [
+     [
+      "Ravi",
+      "2.5"
+     ],
+     [
+      "Rani",
+      "3.5"
+     ]
+    ],
+    "after": [
+     [
+      "Rani",
+      "3.5"
+     ],
+     [
+      "Ravi",
+      "2.5"
+     ]
+    ],
+    "q": "If ORDER BY gpa DESC, who is first?",
+    "a": "A) Ravi with 2.5",
+    "b": "B) Rani with 3.5",
+    "ans": "b",
+    "why": "3.5 is big. DESC puts big first."
+   },
+   "order-by:multi": {
+    "simple": "Sort by first, then by second.",
+    "real": "Think of sorting exam papers. First sort by class. Then sort by marks. It works the same way.",
+    "happens": "This query sorts by GPA first. Then it sorts by name.",
+    "story": "Ravi and Rani both have 3.5 GPA. Ana comes before Ben by name.",
+    "line": "So, first column decides order. Second column breaks tie.",
+    "before": [
+     [
+      "Ben",
+      "3.5"
+     ],
+     [
+      "Ana",
+      "3.5"
+     ]
+    ],
+    "after": [
+     [
+      "Ana",
+      "3.5"
+     ],
+     [
+      "Ben",
+      "3.5"
+     ]
+    ],
+    "q": "If GPA ties, name ASC decides. Who is first?",
+    "a": "A) Ana",
+    "b": "B) Ben",
+    "ans": "a",
+    "why": "Ana name comes before Ben."
+   },
+   "order-by:topn": {
+    "simple": "LIMIT keeps only first rows.",
+    "real": "Think of first 3 kids in a queue. Others go home. LIMIT works the same way.",
+    "happens": "This query shows only top 3 rows. Other rows are hidden.",
+    "story": "Five kids stand in line. Teacher calls first 3 only.",
+    "line": "So, LIMIT cuts the list. Only top rows stay.",
+    "before": [
+     [
+      "1st",
+      "Rani"
+     ],
+     [
+      "4th",
+      "Sita"
+     ]
+    ],
+    "after": [
+     [
+      "1st",
+      "Rani"
+     ],
+     [
+      "2nd",
+      "Ravi"
+     ],
+     [
+      "3rd",
+      "Ana"
+     ]
+    ],
+    "q": "If LIMIT 3, how many rows stay?",
+    "a": "A) 3 rows",
+    "b": "B) 5 rows",
+    "ans": "a",
+    "why": "LIMIT 3 keeps only 3 rows."
+   },
+   "group-by:group-basics": {
+    "simple": "GROUP BY makes groups of same value.",
+    "real": "Think of fruits in baskets. All apples go in one basket. GROUP BY works the same way.",
+    "happens": "This query makes one group per city. It shows one row per city.",
+    "story": "Ravi and Rani are in Bristol. Sita is in York. Two groups are made.",
+    "line": "So, GROUP BY collects same values. Each group is one set.",
+    "before": [
+     [
+      "Ravi",
+      "Bristol"
+     ],
+     [
+      "Sita",
+      "York"
+     ]
+    ],
+    "after": [
+     [
+      "Bristol",
+      "group"
+     ],
+     [
+      "York",
+      "group"
+     ]
+    ],
+    "q": "If GROUP BY city, what is made?",
+    "a": "A) One group per city",
+    "b": "B) One group for all",
+    "ans": "a",
+    "why": "Same city rows go in one group."
+   },
+   "group-by:group-count": {
+    "simple": "GROUP BY + COUNT counts per group.",
+    "real": "Think of counting students class by class. Each class count is separate. It works the same way.",
+    "happens": "This query counts courses in each department. It shows count per department.",
+    "story": "Science has 3 courses. Maths has 2 courses. Counts are 3 and 2.",
+    "line": "So, first make groups. Then count inside each group.",
+    "before": [
+     [
+      "Science",
+      "3 courses"
+     ],
+     [
+      "Maths",
+      "2 courses"
+     ]
+    ],
+    "after": [
+     [
+      "Science",
+      "3"
+     ],
+     [
+      "Maths",
+      "2"
+     ]
+    ],
+    "q": "If GROUP BY dept + COUNT, what comes?",
+    "a": "A) Count per department",
+    "b": "B) All course names",
+    "ans": "a",
+    "why": "COUNT gives number per group."
+   },
+   "group-by:having": {
+    "simple": "HAVING filters groups after grouping.",
+    "real": "Think of team scores. First make teams. Then keep teams with 10+ points. HAVING works the same way.",
+    "happens": "This query shows only cities with 2 or more students. Small cities are hidden.",
+    "story": "Bristol has 3 students. York has 1 student. Only Bristol stays.",
+    "line": "So, HAVING checks group totals. WHERE checks single rows.",
+    "before": [
+     [
+      "Bristol",
+      "3 students"
+     ],
+     [
+      "York",
+      "1 student"
+     ]
+    ],
+    "after": [
+     [
+      "Bristol",
+      "3 students"
+     ]
+    ],
+    "q": "If HAVING COUNT(*) >= 2, who stays?",
+    "a": "A) Bristol with 3",
+    "b": "B) York with 1",
+    "ans": "a",
+    "why": "3 is 2 or more. 1 is less than 2."
+   },
+   "group-by:where-vs-having": {
+    "simple": "WHERE checks rows. HAVING checks groups.",
+    "real": "Think of picking players first. Then you check team scores. WHERE and HAVING work the same way.",
+    "happens": "This query first keeps GPA 3.0+ rows. Then it keeps groups with 2+ rows.",
+    "story": "Ravi GPA is 3.5. Rani GPA is 2.0. Ravi row stays first.",
+    "line": "So, WHERE runs before groups. HAVING runs after groups.",
+    "before": [
+     [
+      "Ravi",
+      "GPA 3.5"
+     ],
+     [
+      "Rani",
+      "GPA 2.0"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "GPA 3.5"
+     ]
+    ],
+    "q": "WHERE checks GPA. HAVING checks what?",
+    "a": "A) Group count or total",
+    "b": "B) Single row name",
+    "ans": "a",
+    "why": "HAVING checks values of whole group."
+   },
+   "case:case-basic": {
+    "simple": "CASE checks IF, then ELSE.",
+    "real": "Think of ticket price. If child, price is low. Else price is full. CASE works the same way.",
+    "happens": "This query gives Excellent label for GPA 3.5+. Others get Okay.",
+    "story": "Ravi GPA is 3.8. Rani GPA is 3.0. Ravi gets Excellent.",
+    "line": "So, CASE checks top to bottom. First true test wins.",
+    "before": [
+     [
+      "Ravi",
+      "GPA 3.8"
+     ],
+     [
+      "Rani",
+      "GPA 3.0"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "Excellent"
+     ],
+     [
+      "Rani",
+      "Okay"
+     ]
+    ],
+    "q": "If GPA is 3.8, what label comes?",
+    "a": "A) Excellent",
+    "b": "B) Okay",
+    "ans": "a",
+    "why": "3.8 is 3.5 or more. So Excellent comes."
+   },
+   "case:case-multi": {
+    "simple": "Many WHEN lines, first true wins.",
+    "real": "Think of grade chart. 90+ is A. 80+ is B. First match is your grade. CASE works the same way.",
+    "happens": "This query gives one grade per student. Grade comes from first true WHEN.",
+    "story": "Ravi GPA is 3.9. Rani GPA is 3.6. Ravi gets A. Rani gets B.",
+    "line": "So, SQL checks lines in order. It stops at first true line.",
+    "before": [
+     [
+      "Ravi",
+      "3.9"
+     ],
+     [
+      "Rani",
+      "3.6"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "A"
+     ],
+     [
+      "Rani",
+      "B"
+     ]
+    ],
+    "q": "If GPA is 3.6, what grade comes?",
+    "a": "A) A",
+    "b": "B) B",
+    "ans": "b",
+    "why": "3.6 is not 3.8+. Next line gives B."
+   },
+   "case:case-else": {
+    "simple": "ELSE gives value when no test is true.",
+    "real": "Think of default gift. If no birthday match, you get common gift. CASE works the same way.",
+    "happens": "This query gives Home city for Bristol. All others get Other city.",
+    "story": "Ravi is from Bristol. Rani is from York. Ravi gets Home city.",
+    "line": "So, ELSE is the last option. It runs when no WHEN is true.",
+    "before": [
+     [
+      "Ravi",
+      "Bristol"
+     ],
+     [
+      "Rani",
+      "York"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "Home city"
+     ],
+     [
+      "Rani",
+      "Other city"
+     ]
+    ],
+    "q": "If city is York, what label comes?",
+    "a": "A) Home city",
+    "b": "B) Other city",
+    "ans": "b",
+    "why": "York is not Bristol. So ELSE gives Other city."
+   },
+   "case:case-band": {
+    "simple": "CASE turns numbers into words.",
+    "real": "Think of weather words. Hot, warm, cold. Numbers become simple words. CASE works the same way.",
+    "happens": "This query shows High, Medium, or Low word. Word comes from GPA value.",
+    "story": "Ravi GPA is 3.9. Rani GPA is 3.1. Ravi is High. Rani is Medium.",
+    "line": "So, CASE makes easy words. Original number stays.",
+    "before": [
+     [
+      "Ravi",
+      "3.9"
+     ],
+     [
+      "Rani",
+      "3.1"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "High"
+     ],
+     [
+      "Rani",
+      "Medium"
+     ]
+    ],
+    "q": "If GPA is 3.1, what word comes?",
+    "a": "A) High",
+    "b": "B) Medium",
+    "ans": "b",
+    "why": "3.1 is 3.0+. So Medium comes."
+   },
+   "window:row-number": {
+    "simple": "ROW_NUMBER gives 1, 2, 3 in order.",
+    "real": "Think of token numbers in a line. Each person gets new number. ROW_NUMBER works the same way.",
+    "happens": "This query gives rank number to each row. Rows stay separate.",
+    "story": "Rani is first. Ravi is second. Numbers are 1 and 2.",
+    "line": "So, each row gets different number. No repeat numbers.",
+    "before": [
+     [
+      "Rani",
+      "3.5 GPA"
+     ],
+     [
+      "Ravi",
+      "3.0 GPA"
+     ]
+    ],
+    "after": [
+     [
+      "Rani",
+      "1"
+     ],
+     [
+      "Ravi",
+      "2"
+     ]
+    ],
+    "q": "If ROW_NUMBER DESC, who gets 1?",
+    "a": "A) Rani with 3.5",
+    "b": "B) Ravi with 3.0",
+    "ans": "a",
+    "why": "DESC puts big GPA first. So Rani gets 1."
+   },
+   "window:rank": {
+    "simple": "RANK gives same rank for tie.",
+    "real": "Think of race result. Two kids tie at rank 1. Next kid gets rank 3. RANK works the same way.",
+    "happens": "This query gives rank per GPA order. Tied rows share rank.",
+    "story": "Ravi and Rani both get 1. Next student gets 3.",
+    "line": "So, tie shares rank. Next number skips one.",
+    "before": [
+     [
+      "Ravi",
+      "3.5"
+     ],
+     [
+      "Rani",
+      "3.5"
+     ],
+     [
+      "Sita",
+      "3.0"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "1"
+     ],
+     [
+      "Rani",
+      "1"
+     ],
+     [
+      "Sita",
+      "3"
+     ]
+    ],
+    "q": "If two students tie at 1, next rank is?",
+    "a": "A) 2",
+    "b": "B) 3",
+    "ans": "b",
+    "why": "RANK skips 2 after tie. Next is 3."
+   },
+   "window:partition": {
+    "simple": "PARTITION BY restarts rank per group.",
+    "real": "Think of class-wise race. Each class has its own rank 1. PARTITION BY works the same way.",
+    "happens": "This query ranks inside each city. Rank restarts per city.",
+    "story": "Ravi is top in Bristol. Rani is top in York. Both get rank 1.",
+    "line": "So, each group has own ranks. Groups do not mix.",
+    "before": [
+     [
+      "Ravi",
+      "Bristol top"
+     ],
+     [
+      "Rani",
+      "York top"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "1 in Bristol"
+     ],
+     [
+      "Rani",
+      "1 in York"
+     ]
+    ],
+    "q": "If PARTITION BY city, who gets 1?",
+    "a": "A) One student overall",
+    "b": "B) Top student per city",
+    "ans": "b",
+    "why": "Rank restarts in each city group."
+   },
+   "window:running-sum": {
+    "simple": "SUM OVER adds running total.",
+    "real": "Think of piggy bank savings. Each day total grows. SUM OVER works the same way.",
+    "happens": "This query shows total up to each row. Total grows row by row.",
+    "story": "Ravi saves 5. Rani saves 3. Totals are 5, then 8.",
+    "line": "So, each row shows total till now. Total keeps growing.",
+    "before": [
+     [
+      "Ravi",
+      "5"
+     ],
+     [
+      "Rani",
+      "3"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "5"
+     ],
+     [
+      "Rani",
+      "8"
+     ]
+    ],
+    "q": "If Ravi 5, Rani 3, second total is?",
+    "a": "A) 3",
+    "b": "B) 8",
+    "ans": "b",
+    "why": "5 plus 3 is 8. Running total is 8."
+   },
+   "ranking:rn": {
+    "simple": "ROW_NUMBER gives 1, 2, 3, no tie.",
+    "real": "Think of queue tokens again. Each person gets next token. ROW_NUMBER works the same way.",
+    "happens": "This query numbers every row one by one. No two rows share number.",
+    "story": "Ravi is first. Rani is second. Numbers are 1 and 2.",
+    "line": "So, ROW_NUMBER never repeats number. Tie still gets new number.",
+    "before": [
+     [
+      "Ravi",
+      "3.5"
+     ],
+     [
+      "Rani",
+      "3.5"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "1"
+     ],
+     [
+      "Rani",
+      "2"
+     ]
+    ],
+    "q": "If both GPA tie, ROW_NUMBER gives?",
+    "a": "A) 1 and 1",
+    "b": "B) 1 and 2",
+    "ans": "b",
+    "why": "ROW_NUMBER gives new number each row."
+   },
+   "ranking:rank2": {
+    "simple": "RANK shares rank, then skips.",
+    "real": "Think of exam ranks. Two students score same. Both share rank 1. RANK works the same way.",
+    "happens": "This query shares rank for equal GPA. Next rank skips numbers.",
+    "story": "Ravi and Ravi friend tie at 1. Next student gets 3.",
+    "line": "So, tie = same rank. Next number is skipped.",
+    "before": [
+     [
+      "Ravi",
+      "3.5"
+     ],
+     [
+      "Ana",
+      "3.5"
+     ],
+     [
+      "Ben",
+      "3.0"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "1"
+     ],
+     [
+      "Ana",
+      "1"
+     ],
+     [
+      "Ben",
+      "3"
+     ]
+    ],
+    "q": "If tie at rank 1, next rank is?",
+    "a": "A) 3",
+    "b": "B) 2",
+    "ans": "a",
+    "why": "RANK skips 2 after tie at 1."
+   },
+   "ranking:dense": {
+    "simple": "DENSE_RANK shares rank, no skip.",
+    "real": "Think of exam ranks again. Two tie at 1. Next student gets 2. DENSE_RANK works the same way.",
+    "happens": "This query shares rank for tie. Next rank does not skip.",
+    "story": "Ravi and Ana tie at 1. Ben gets rank 2.",
+    "line": "So, tie shares rank. Next rank is just plus one.",
+    "before": [
+     [
+      "Ravi",
+      "3.5"
+     ],
+     [
+      "Ana",
+      "3.5"
+     ],
+     [
+      "Ben",
+      "3.0"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "1"
+     ],
+     [
+      "Ana",
+      "1"
+     ],
+     [
+      "Ben",
+      "2"
+     ]
+    ],
+    "q": "If tie at rank 1, next DENSE_RANK is?",
+    "a": "A) 2",
+    "b": "B) 3",
+    "ans": "a",
+    "why": "DENSE_RANK does not skip. Next is 2."
+   },
+   "ranking:rank-group": {
+    "simple": "Rank restarts inside each group.",
+    "real": "Think of class rank list. Each class has its own first rank. It works the same way.",
+    "happens": "This query ranks inside each city. Each city gets own ranks.",
+    "story": "Ravi is rank 1 in Bristol. Rani is rank 1 in York.",
+    "line": "So, PARTITION BY restarts ranks. Each group is separate.",
+    "before": [
+     [
+      "Ravi",
+      "Bristol"
+     ],
+     [
+      "Rani",
+      "York"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "1"
+     ],
+     [
+      "Rani",
+      "1"
+     ]
+    ],
+    "q": "If rank per city, top in York gets?",
+    "a": "A) 1 in York",
+    "b": "B) Overall rank",
+    "ans": "a",
+    "why": "Each city group restarts ranks."
+   },
+   "joins:inner": {
+    "simple": "JOIN keeps only matching rows.",
+    "real": "Think of socks pair. Left sock needs right sock. No pair, no show. JOIN works the same way.",
+    "happens": "This query shows student name with course title. Only matched pairs show.",
+    "story": "Ravi enrolled in Maths. Sita has no course. Only Ravi shows.",
+    "line": "So, INNER JOIN needs match in both tables. No match = remove.",
+    "before": [
+     [
+      "Ravi",
+      "Maths"
+     ],
+     [
+      "Sita",
+      "no course"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "Maths"
+     ]
+    ],
+    "q": "If Sita has no course, JOIN shows her?",
+    "a": "A) Yes, with blank",
+    "b": "B) No, she is removed",
+    "ans": "b",
+    "why": "INNER JOIN keeps only matched rows."
+   },
+   "joins:left-join": {
+    "simple": "LEFT JOIN keeps all left rows.",
+    "real": "Think of class list. Every name stays. Course is there if joined. LEFT JOIN works the same way.",
+    "happens": "This query shows all students. Students with no course show blank course.",
+    "story": "Ravi has Maths course. Sita has no course. Both names stay.",
+    "line": "So, LEFT JOIN keeps left rows. Missing match shows blank.",
+    "before": [
+     [
+      "Ravi",
+      "Maths"
+     ],
+     [
+      "Sita",
+      "no course"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "Maths"
+     ],
+     [
+      "Sita",
+      "blank"
+     ]
+    ],
+    "q": "If student has no course, LEFT JOIN shows?",
+    "a": "A) Student with blank",
+    "b": "B) Nothing, row removed",
+    "ans": "a",
+    "why": "LEFT JOIN keeps all left rows."
+   },
+   "joins:multi-join": {
+    "simple": "Two JOINs link three tables.",
+    "real": "Think of chain of three hands. First joins second. Second joins third. JOINs work the same way.",
+    "happens": "This query joins students and courses tables. It shows name with title.",
+    "story": "Ravi id joins enrolment. Enrolment joins Maths course.",
+    "line": "So, each JOIN adds one table. Each JOIN needs one ON match.",
+    "before": [
+     [
+      "Ravi",
+      "id 1"
+     ],
+     [
+      "Maths",
+      "id 1"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "Maths"
+     ]
+    ],
+    "q": "How many tables in two JOINs?",
+    "a": "A) Three tables",
+    "b": "B) Two tables",
+    "ans": "a",
+    "why": "First table plus two JOINs = three."
+   },
+   "joins:alias": {
+    "simple": "Alias is short name for table.",
+    "real": "Think of nickname for a friend. You call him short name. Alias works the same way.",
+    "happens": "This query uses s for students table. It shows s.name and s.gpa.",
+    "story": "Students table nickname is s. So we write s.name.",
+    "line": "So, alias saves typing. s means students table.",
+    "before": [
+     [
+      "students",
+      "table"
+     ]
+    ],
+    "after": [
+     [
+      "s",
+      "students"
+     ]
+    ],
+    "q": "If alias is s for students, s.name means?",
+    "a": "A) Student name",
+    "b": "B) Course name",
+    "ans": "a",
+    "why": "s means students. So s.name is student name."
+   },
+   "joins:join-on": {
+    "simple": "ON says how rows match.",
+    "real": "Think of key and lock pair. Key number must match lock number. ON works the same way.",
+    "happens": "This query shows only rows with matching id. ON checks student_id = id.",
+    "story": "Ravi id is 1. Enrolment student_id is 1. They match.",
+    "line": "So, ON is match rule. Usually it checks id numbers.",
+    "before": [
+     [
+      "Enrolment",
+      "student 1"
+     ],
+     [
+      "Student",
+      "id 1"
+     ]
+    ],
+    "after": [
+     [
+      "Matched",
+      "row shows"
+     ]
+    ],
+    "q": "Without ON, JOIN can match rows?",
+    "a": "A) No, ON is needed",
+    "b": "B) Yes, always",
+    "ans": "a",
+    "why": "ON tells SQL how rows match."
+   },
+   "set-operators:union": {
+    "simple": "UNION joins lists, removes copies.",
+    "real": "Think of two lines merged in bank. Duplicate names appear once. UNION works the same way.",
+    "happens": "This query joins cities and departments. Each value shows once.",
+    "story": "Bristol is in both lists. UNION shows Bristol one time.",
+    "line": "So, UNION puts lists together. Copies are removed.",
+    "before": [
+     [
+      "Bristol",
+      "in both"
+     ],
+     [
+      "York",
+      "in one"
+     ]
+    ],
+    "after": [
+     [
+      "Bristol",
+      "once"
+     ],
+     [
+      "York",
+      "once"
+     ]
+    ],
+    "q": "If Bristol is in both lists, UNION shows?",
+    "a": "A) Bristol once",
+    "b": "B) Bristol two times",
+    "ans": "a",
+    "why": "UNION removes duplicate rows."
+   },
+   "set-operators:intersect": {
+    "simple": "INTERSECT keeps common rows.",
+    "real": "Think of common friends of Ravi and Rani. Friend in both lists stays. INTERSECT works the same way.",
+    "happens": "This query shows cities in both results. Only common cities stay.",
+    "story": "Bristol is in both lists. Leeds is in one list. Only Bristol stays.",
+    "line": "So, INTERSECT keeps both-side rows. One-side rows go away.",
+    "before": [
+     [
+      "Bristol",
+      "in both"
+     ],
+     [
+      "Leeds",
+      "in one"
+     ]
+    ],
+    "after": [
+     [
+      "Bristol",
+      "common"
+     ]
+    ],
+    "q": "If Leeds is in one list only, INTERSECT?",
+    "a": "A) Leeds stays",
+    "b": "B) Leeds removed",
+    "ans": "b",
+    "why": "INTERSECT needs rows in both lists."
+   },
+   "set-operators:except": {
+    "simple": "EXCEPT keeps first list only rows.",
+    "real": "Think of Ravi bag minus Rani bag. Items only in Ravi bag stay. EXCEPT works the same way.",
+    "happens": "This query shows cities not in second result. Second result rows are removed.",
+    "story": "Bristol is in both. York is in first only. Only York stays.",
+    "line": "So, EXCEPT subtracts second list. First-only rows remain.",
+    "before": [
+     [
+      "Bristol",
+      "in both"
+     ],
+     [
+      "York",
+      "first only"
+     ]
+    ],
+    "after": [
+     [
+      "York",
+      "first only"
+     ]
+    ],
+    "q": "If city is in both lists, EXCEPT shows?",
+    "a": "A) Yes",
+    "b": "B) No",
+    "ans": "b",
+    "why": "EXCEPT removes second-list rows."
+   },
+   "set-operators:set-rules": {
+    "simple": "Both sides need same columns.",
+    "real": "Think of two plates of same size cups. Plates must match to join. Set rules work the same way.",
+    "happens": "This query joins names and titles lists. Both sides have one column.",
+    "story": "Student list has 1 column. Course list has 1 column. Join works.",
+    "line": "So, column count must match. Column order must also match.",
+    "before": [
+     [
+      "Names",
+      "1 column"
+     ],
+     [
+      "Titles",
+      "1 column"
+     ]
+    ],
+    "after": [
+     [
+      "Joined",
+      "one list"
+     ]
+    ],
+    "q": "If sides have 1 and 2 columns, join works?",
+    "a": "A) No, counts differ",
+    "b": "B) Yes, always",
+    "ans": "a",
+    "why": "Both sides need same column count."
+   },
+   "subqueries:scalar": {
+    "simple": "Inner query gives one value.",
+    "real": "Think of asking class average first. Then you compare your marks. Subquery works the same way.",
+    "happens": "This query shows students above average GPA. Average comes from inner query.",
+    "story": "Class average is 3.2. Ravi GPA is 3.5. Ravi stays.",
+    "line": "So, inner query runs first. Outer query uses that value.",
+    "before": [
+     [
+      "Ravi",
+      "3.5"
+     ],
+     [
+      "Average",
+      "3.2"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "above"
+     ]
+    ],
+    "q": "If average is 3.2, GPA 3.5 student stays?",
+    "a": "A) Yes",
+    "b": "B) No",
+    "ans": "a",
+    "why": "3.5 is above average 3.2."
+   },
+   "subqueries:in-sub": {
+    "simple": "IN subquery gives list to check.",
+    "real": "Think of toppers list from teacher. Only names in list get prize. IN subquery works the same way.",
+    "happens": "This query shows enrollments of high GPA students. List comes from inner query.",
+    "story": "Ravi id is in topper list. Sita id is not. Only Ravi stays.",
+    "line": "So, inner query makes list. Outer query checks list.",
+    "before": [
+     [
+      "Ravi",
+      "in list"
+     ],
+     [
+      "Sita",
+      "not in list"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "in list"
+     ]
+    ],
+    "q": "If id is in inner list, row stays?",
+    "a": "A) Yes",
+    "b": "B) No",
+    "ans": "a",
+    "why": "IN keeps rows matching inner list."
+   },
+   "subqueries:from-sub": {
+    "simple": "FROM subquery makes temp table.",
+    "real": "Think of first make small table. Then sort that small table. FROM subquery works the same way.",
+    "happens": "This query counts per city first. Outer query sorts that count.",
+    "story": "Inner query gives city counts. Outer query sorts counts big to small.",
+    "line": "So, inner result acts like table. Outer query reads it.",
+    "before": [
+     [
+      "City counts",
+      "inner"
+     ],
+     [
+      "Sort",
+      "outer"
+     ]
+    ],
+    "after": [
+     [
+      "Sorted",
+      "counts"
+     ]
+    ],
+    "q": "FROM subquery result acts like?",
+    "a": "A) Temp table",
+    "b": "B) Single value",
+    "ans": "a",
+    "why": "FROM subquery result is like a table."
+   },
+   "subqueries:nested-filter": {
+    "simple": "Outer query uses inner value to filter.",
+    "real": "Think of pass mark from teacher. Teacher note decides who passes. It works the same way.",
+    "happens": "This query shows students at or above average. Average comes from inner query.",
+    "story": "Average GPA is 3.2. Ravi GPA is 3.5. Ravi stays.",
+    "line": "So, filter value can come from another query. It need not be fixed.",
+    "before": [
+     [
+      "Ravi",
+      "3.5"
+     ],
+     [
+      "Average",
+      "3.2"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "stays"
+     ]
+    ],
+    "q": "If GPA >= average, 3.5 vs 3.2 stays?",
+    "a": "A) Yes",
+    "b": "B) No",
+    "ans": "a",
+    "why": "3.5 is equal or above 3.2."
+   },
+   "single-row-functions:upper": {
+    "simple": "UPPER makes text big letters.",
+    "real": "Think of shouting name in caps lock. Small letters become big. UPPER works the same way.",
+    "happens": "This query shows names in big letters. Original names change case.",
+    "story": "Ravi name is Ravi. UPPER shows RAVI.",
+    "line": "So, UPPER works per row. It returns one value per row.",
+    "before": [
+     [
+      "Ravi",
+      "Ravi"
+     ],
+     [
+      "Rani",
+      "Rani"
+     ]
+    ],
+    "after": [
+     [
+      "RAVI",
+      "big letters"
+     ],
+     [
+      "RANI",
+      "big letters"
+     ]
+    ],
+    "q": "If name is Ravi, UPPER(name) gives?",
+    "a": "A) RAVI",
+    "b": "B) ravi",
+    "ans": "a",
+    "why": "UPPER makes all big letters."
+   },
+   "single-row-functions:lower": {
+    "simple": "LOWER makes text small letters.",
+    "real": "Think of whisper mode button. Big letters become small. LOWER works the same way.",
+    "happens": "This query shows names in small letters. Original names change case.",
+    "story": "Rani name is RANI. LOWER shows rani.",
+    "line": "So, LOWER works per row. It returns one value per row.",
+    "before": [
+     [
+      "RANI",
+      "big"
+     ],
+     [
+      "RAVI",
+      "big"
+     ]
+    ],
+    "after": [
+     [
+      "rani",
+      "small"
+     ],
+     [
+      "ravi",
+      "small"
+     ]
+    ],
+    "q": "If name is RANI, LOWER(name) gives?",
+    "a": "A) rani",
+    "b": "B) RANI",
+    "ans": "a",
+    "why": "LOWER makes all small letters."
+   },
+   "single-row-functions:length": {
+    "simple": "LENGTH counts characters in text.",
+    "real": "Think of counting letters in a word. You count each letter. LENGTH works the same way.",
+    "happens": "This query shows name length number. Longer names can come first.",
+    "story": "Ravi has 4 letters. Ana has 3 letters.",
+    "line": "So, LENGTH gives count number. It counts each character.",
+    "before": [
+     [
+      "Ravi",
+      "4"
+     ],
+     [
+      "Ana",
+      "3"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "4"
+     ],
+     [
+      "Ana",
+      "3"
+     ]
+    ],
+    "q": "If name is Ana, LENGTH gives?",
+    "a": "A) 3",
+    "b": "B) 1",
+    "ans": "a",
+    "why": "A-n-a is 3 characters."
+   },
+   "single-row-functions:round": {
+    "simple": "ROUND cuts decimal places.",
+    "real": "Think of money rounded to rupees. 3.6 becomes 4. ROUND works the same way.",
+    "happens": "This query rounds GPA to one decimal. Values look clean.",
+    "story": "GPA 3.56 rounds to 3.6. GPA 3.54 rounds to 3.5.",
+    "line": "So, ROUND(gpa,1) keeps one decimal. ROUND(gpa,0) gives whole number.",
+    "before": [
+     [
+      "3.56",
+      "GPA"
+     ],
+     [
+      "3.54",
+      "GPA"
+     ]
+    ],
+    "after": [
+     [
+      "3.6",
+      "rounded"
+     ],
+     [
+      "3.5",
+      "rounded"
+     ]
+    ],
+    "q": "If ROUND(3.56,1), value is?",
+    "a": "A) 3.6",
+    "b": "B) 3.5",
+    "ans": "a",
+    "why": "Second decimal 6 rounds up."
+   },
+   "single-row-functions:concat": {
+    "simple": "CONCAT joins texts together.",
+    "real": "Think of joining name tag pieces. Name plus city in one tag. CONCAT works the same way.",
+    "happens": "This query shows name and city in one column. Texts join into one.",
+    "story": "Ravi plus Bristol becomes Ravi - Bristol.",
+    "line": "So, CONCAT joins columns and words. Result is one text.",
+    "before": [
+     [
+      "Ravi",
+      "name"
+     ],
+     [
+      "Bristol",
+      "city"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi - Bristol",
+      "one text"
+     ]
+    ],
+    "q": "If CONCAT(name, city), result is?",
+    "a": "A) One joined text",
+    "b": "B) Two columns",
+    "ans": "a",
+    "why": "CONCAT joins into one text value."
+   },
+   "operators:_lesson": {
+    "simple": "Operators check values and pick rows.",
+    "real": "Think of a shop filter. You pick red shirt only. Operators work the same way.",
+    "happens": "This topic teaches =, >=, !=, AND, OR and more. Pick any card below.",
+    "story": "Ravi wants red shirt. Shop shows red shirt only.",
+    "line": "So, operators test values. SQL keeps the row when test is true.",
+    "before": [
+     [
+      "Red shirt",
+      "keep"
+     ],
+     [
+      "Blue shirt",
+      "remove"
+     ]
+    ],
+    "after": [
+     [
+      "Red shirt",
+      "keep"
+     ]
+    ],
+    "q": "If price = 500, price 500 item stays?",
+    "a": "A) Yes",
+    "b": "B) No",
+    "ans": "a",
+    "why": "500 is exactly same. So it stays."
+   },
+   "aggregate:_lesson": {
+    "simple": "Aggregate joins many rows into one number.",
+    "real": "Think of class total marks. Many numbers become one total. Aggregate works the same way.",
+    "happens": "COUNT counts rows. SUM adds values. AVG gives average value.",
+    "story": "Three students marks add to one total.",
+    "line": "So, aggregate works on group of rows. Result is one number.",
+    "before": [
+     [
+      "3 rows",
+      "in"
+     ],
+     [
+      "1 number",
+      "out"
+     ]
+    ],
+    "after": [
+     [
+      "1 number",
+      "out"
+     ]
+    ],
+    "q": "If SUM of 2 and 3, result is?",
+    "a": "A) 5",
+    "b": "B) 1",
+    "ans": "a",
+    "why": "2 plus 3 is 5."
+   },
+   "order-by:_lesson": {
+    "simple": "ORDER BY sorts rows in order.",
+    "real": "Think of kids by height line. Shortest first or tallest first. ORDER BY works the same way.",
+    "happens": "ASC sorts small to big. DESC sorts big to small.",
+    "story": "Ravi is short. Rani is tall. Order changes by ASC or DESC.",
+    "line": "So, ORDER BY fixes row order. LIMIT then cuts rows.",
+    "before": [
+     [
+      "Ravi",
+      "small"
+     ],
+     [
+      "Rani",
+      "big"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "first in ASC"
+     ]
+    ],
+    "q": "If ASC, smallest row comes?",
+    "a": "A) First",
+    "b": "B) Last",
+    "ans": "a",
+    "why": "ASC puts small first."
+   },
+   "group-by:_lesson": {
+    "simple": "GROUP BY puts same value rows together.",
+    "real": "Think of fruit baskets by fruit name. Each basket is one group. GROUP BY works the same way.",
+    "happens": "COUNT, SUM, AVG work per group. HAVING filters finished groups.",
+    "story": "Apples go in one basket. Mangoes go in next basket.",
+    "line": "So, GROUP BY makes groups. Then group functions run.",
+    "before": [
+     [
+      "Apples",
+      "basket 1"
+     ],
+     [
+      "Mangoes",
+      "basket 2"
+     ]
+    ],
+    "after": [
+     [
+      "Apples",
+      "group"
+     ],
+     [
+      "Mangoes",
+      "group"
+     ]
+    ],
+    "q": "If GROUP BY city, groups are?",
+    "a": "A) Per city",
+    "b": "B) All rows one",
+    "ans": "a",
+    "why": "Same city rows form one group."
+   },
+   "case:_lesson": {
+    "simple": "CASE checks IF, then ELSE.",
+    "real": "Think of price by age. Child price or full price. CASE works the same way.",
+    "happens": "First true WHEN gives value. ELSE gives last value.",
+    "story": "Child gets low price. Adult gets full price.",
+    "line": "So, WHEN is test. THEN is answer. ELSE is fallback.",
+    "before": [
+     [
+      "Child",
+      "low price"
+     ],
+     [
+      "Adult",
+      "full price"
+     ]
+    ],
+    "after": [
+     [
+      "Child",
+      "low"
+     ],
+     [
+      "Adult",
+      "full"
+     ]
+    ],
+    "q": "If no WHEN true, ELSE runs?",
+    "a": "A) Yes",
+    "b": "B) No",
+    "ans": "a",
+    "why": "ELSE is last fallback value."
+   },
+   "window:_lesson": {
+    "simple": "Window gives rank, rows stay separate.",
+    "real": "Think of class rank list. Each student row stays. Window works the same way.",
+    "happens": "OVER says which rows form window. PARTITION BY splits windows.",
+    "story": "Each city has own rank list. Rows still stay separate.",
+    "line": "So, window adds number per row. Rows do not merge.",
+    "before": [
+     [
+      "Ravi",
+      "row 1"
+     ],
+     [
+      "Rani",
+      "row 2"
+     ]
+    ],
+    "after": [
+     [
+      "Ravi",
+      "rank 1"
+     ],
+     [
+      "Rani",
+      "rank 2"
+     ]
+    ],
+    "q": "Window function merges rows?",
+    "a": "A) No, rows stay",
+    "b": "B) Yes, one row",
+    "ans": "a",
+    "why": "Window keeps each row separate."
+   },
+   "ranking:_lesson": {
+    "simple": "Ranking gives number rank per row.",
+    "real": "Think of sports rank list. First, second, third places. Ranking works the same way.",
+    "happens": "ROW_NUMBER gives 1,2,3. RANK shares rank then skips.",
+    "story": "Two kids tie at rank 1. Next rank depends on function.",
+    "line": "So, ranking numbers rows in order. Tie rule differs.",
+    "before": [
+     [
+      "Tie",
+      "rank 1"
+     ],
+     [
+      "Next",
+      "rank ?"
+     ]
+    ],
+    "after": [
+     [
+      "Tie",
+      "1 and 1"
+     ]
+    ],
+    "q": "ROW_NUMBER tie gives same number?",
+    "a": "A) No, new number",
+    "b": "B) Yes, same",
+    "ans": "a",
+    "why": "ROW_NUMBER never repeats number."
+   },
+   "joins:_lesson": {
+    "simple": "JOIN links two tables by id.",
+    "real": "Think of student card plus course card. Id joins both cards. JOIN works the same way.",
+    "happens": "ON says how rows match. LEFT JOIN keeps left rows.",
+    "story": "Ravi id 1 matches enrolment id 1.",
+    "line": "So, JOIN needs shared id. ON tells match rule.",
+    "before": [
+     [
+      "Student",
+      "id 1"
+     ],
+     [
+      "Course",
+      "id 1"
+     ]
+    ],
+    "after": [
+     [
+      "Joined",
+      "row"
+     ]
+    ],
+    "q": "JOIN links tables by?",
+    "a": "A) Shared id",
+    "b": "B) Row number",
+    "ans": "a",
+    "why": "ON matches using shared id."
+   },
+   "set-operators:_lesson": {
+    "simple": "Set operators join two query results.",
+    "real": "Think of two lists joined in one page. Common rules apply. Set operators work the same way.",
+    "happens": "UNION joins and removes copies. INTERSECT keeps common rows.",
+    "story": "Two lists join into one page.",
+    "line": "So, both sides must match columns. Then lists combine.",
+    "before": [
+     [
+      "List A",
+      "result"
+     ],
+     [
+      "List B",
+      "result"
+     ]
+    ],
+    "after": [
+     [
+      "Combined",
+      "result"
+     ]
+    ],
+    "q": "UNION removes copies?",
+    "a": "A) Yes",
+    "b": "B) No",
+    "ans": "a",
+    "why": "UNION removes duplicate rows."
+   },
+   "subqueries:_lesson": {
+    "simple": "Subquery is query inside query.",
+    "real": "Think of asking average first. Then compare your marks. Subquery works the same way.",
+    "happens": "Inner query runs first. Outer query uses its result.",
+    "story": "Teacher finds average. Then students compare marks.",
+    "line": "So, inner runs first. Outer uses inner result.",
+    "before": [
+     [
+      "Inner",
+      "first"
+     ],
+     [
+      "Outer",
+      "second"
+     ]
+    ],
+    "after": [
+     [
+      "Outer",
+      "uses result"
+     ]
+    ],
+    "q": "Which runs first, inner or outer?",
+    "a": "A) Inner query",
+    "b": "B) Outer query",
+    "ans": "a",
+    "why": "Inner query runs first."
+   },
+   "single-row-functions:_lesson": {
+    "simple": "Function works on one row at a time.",
+    "real": "Think of stamping each form one by one. Each form gets stamp. Function works the same way.",
+    "happens": "UPPER, LOWER change case. LENGTH counts characters.",
+    "story": "Each name gets big letters one by one.",
+    "line": "So, one row in, one value out.",
+    "before": [
+     [
+      "Ravi",
+      "RAVI"
+     ],
+     [
+      "Rani",
+      "RANI"
+     ]
+    ],
+    "after": [
+     [
+      "RAVI",
+      "row 1"
+     ],
+     [
+      "RANI",
+      "row 2"
+     ]
+    ],
+    "q": "UPPER works on how many rows?",
+    "a": "A) One row at a time",
+    "b": "B) All rows together",
+    "ans": "a",
+    "why": "Single row function works one by one."
+   }
+  };
+  function simpleFor(topicId, itemId) {
+    var k = String(topicId || '') + ':' + String(itemId || '_lesson');
+    return SIMPLE_EN[k] || SIMPLE_EN[String(topicId || '') + ':_lesson'] || null;
+  }
+  function simpleSentences(text) {
+    var out = []; var cur = '';
+    String(text || '').split(/(?<=[.!?])\s+/).forEach(function (s) { var t = String(s || '').trim(); if (t) { out.push(t); } });
+    return out;
+  }
+  function simpleHTML(text) {
+    return simpleSentences(text).map(function (s) { return '<p>' + escapeHTML(s) + '</p>'; }).join('');
+  }
+  function cleanForQuiz(text) {
+    return String(text || '')
+      .replace(/\bcondition(s)?\b/gi, 'test')
+      .replace(/\bevaluates?\b/gi, 'checks')
+      .replace(/\bpredicate\b/gi, 'test')
+      .replace(/\boperand\b/gi, 'value');
+  }
+  function shorten10(text, fallback) {
+    var sents = simpleSentences(cleanForQuiz(text));
+    var picked = [];
+    for (var i = 0; i < sents.length; i++) {
+      var w = sents[i].split(/\s+/).filter(Boolean);
+      if (w.length > 10) { w = w.slice(0, 10); if (w[w.length - 1].slice(-1) !== '.') { w[w.length - 1] += '.'; } picked.push(w.join(' ')); }
+      else { picked.push(sents[i]); }
+    }
+    var joined = picked.join(' ').trim();
+    return joined || String(fallback || '').trim();
+  }
+  function quizOptionsHTML(d) {
+    if (!d) { return ''; }
+    return '<button type="button" class="btn small ghost simple-quiz-opt" data-quiz-opt="a">' + escapeHTML(d.a) + '</button>' +
+      '<button type="button" class="btn small ghost simple-quiz-opt" data-quiz-opt="b">' + escapeHTML(d.b) + '</button>';
+  }
+  function simpleBoxHTML(d, kindLabel) {
+    if (!d) { return ''; }
+    var head = kindLabel ? '<p class="panel-label">' + escapeHTML(kindLabel) + '</p>' : '';
+    return '<div class="simple-layer simple-layer--' + kindLabel.toLowerCase().replace(/[^a-z]+/g, '-') + '">' + head + simpleHTML(d) + '</div>';
+  }
+  var simpleConfusedOpen = false;
+  var simpleQuizPicked = null;
+  function resetSimpleState() { simpleConfusedOpen = false; simpleQuizPicked = null; }
+  function renderSimpleLayers(detailEl, data) {
+    if (!detailEl || !data) { return; }
+    var host = detailEl.querySelector('[data-simple-layers]');
+    if (!host) { return; }
+    var open = simpleConfusedOpen;
+    var picked = simpleQuizPicked;
+    var beforeRows = (data.before || []).map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + escapeHTML(c) + '</td>'; }).join('') + '</tr>'; }).join('');
+    var afterRows = (data.after || []).map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + escapeHTML(c) + '</td>'; }).join('') + '</tr>'; }).join('');
+    var quizMsg = '';
+    var quizClass = '';
+    if (picked) {
+      var right = picked === data.ans;
+      quizClass = right ? ' is-right' : ' is-wrong';
+      quizMsg = '<p class="simple-quiz-why">' + escapeHTML((right ? 'Correct. ' : 'Not correct. ') + data.why) + '</p>';
+    }
+    host.innerHTML =
+      '<div class="simple-layer simple-layer--real"><p class="panel-label">Real Life Example</p>' + simpleHTML(data.real) + '</div>' +
+      '<div class="simple-layer simple-layer--happens"><p class="panel-label">What Happens in Query</p>' + simpleHTML(data.happens) + '</div>' +
+      '<button type="button" class="btn small ghost simple-confused-btn" id="btn-simple-confused" aria-expanded="' + String(open) + '" aria-controls="simple-confused-box">' +
+        (open ? 'Got it! Hide Example' : 'Still Confused? Click for Easiest Example \u{1F914}') +
+      '</button>' +
+      '<div class="simple-confused-box" id="simple-confused-box" data-open="' + String(open) + '"' + (open ? '' : ' hidden') + '>' +
+        '<div class="simple-layer"><p class="panel-label">Small Story</p>' + simpleHTML(data.story) + '</div>' +
+        '<div class="simple-before-after">' +
+          '<div><p class="panel-label">Before</p><div class="table-wrap small"><table class="rows-table simple-mini-table"><tbody>' + beforeRows + '</tbody></table></div></div>' +
+          '<div><p class="panel-label">After</p><div class="table-wrap small"><table class="rows-table simple-mini-table"><tbody>' + afterRows + '</tbody></table></div></div>' +
+        '</div>' +
+        simpleHTML(data.line) +
+      '</div>' +
+      '<div class="simple-quiz' + quizClass + '"><p class="panel-label">Check Understanding</p>' +
+        '<p class="simple-quiz-q">' + escapeHTML(data.q) + '</p>' +
+        '<div class="simple-quiz-opts" role="group" aria-label="Check understanding answers">' + quizOptionsHTML(data) + '</div>' +
+        quizMsg +
+      '</div>';
+    var btn = host.querySelector('#btn-simple-confused');
+    if (btn) { btn.addEventListener('click', function () { simpleConfusedOpen = !simpleConfusedOpen; renderSimpleLayers(detailEl, data); }); }
+    host.querySelectorAll('[data-quiz-opt]').forEach(function (opt) {
+      opt.addEventListener('click', function () { simpleQuizPicked = opt.getAttribute('data-quiz-opt'); renderSimpleLayers(detailEl, data); });
+    });
+  }
+
   var CONCEPT_ICONS = { '=': '\u{1F3AF}', '>=': '\u{1F4C8}', '!=': '\u{1F6AB}', 'AND': '\u{2795}', 'OR': '\u{1F500}', 'LIKE': '\u{1F50D}', 'IN': '\u{1F4CB}', 'BETWEEN': '\u{2194}\u{FE0F}', 'IS NULL': '\u{2753}', 'COUNT': '\u{1F522}', 'SUM': '\u{2795}', 'AVG': '\u{2696}\u{FE0F}', 'MIN': '\u{2B07}\u{FE0F}', 'MAX': '\u{2B06}\u{FE0F}', 'CASE': '\u{1F500}', 'JOIN': '\u{1F517}', 'UNION': '\u{2B50}' };
   function conceptIcon(title) {
     var t = String(title || '').toUpperCase();
@@ -1106,6 +3137,34 @@
     listEl.classList.toggle('no-fade', !hasMore);
   }
   function refreshListFade(listEl) { updateListFade(listEl); }
+  function currentLessonIds() {
+    var les = LESSONS[lessonIndex] || {};
+    var topic = TOPICS[lessonIndex] || {};
+    var item = (les.items && les.items[lessonItemIndex]) || null;
+    return { topicId: topic.id || '', itemId: item ? (item.id || '') : '_lesson', les: les, item: item, topic: topic };
+  }
+  function simpleDataFor(ids) {
+    var d = simpleFor(ids.topicId, ids.itemId);
+    if (d) { return d; }
+    var title = ids.item ? ids.item.title : (ids.les.name || ids.topic.title || 'Topic');
+    var fallbackReal = "Think of a shop. You pick only what you need. SQL picks rows the same way.";
+    var note = ids.item ? (ids.item.exampleNote || ids.item.short || '') : (ids.les.exampleNote || ids.les.text || '');
+    return { simple: title + ' checks rows and picks needed rows.', real: fallbackReal, happens: shorten10(note, 'This query shows only needed rows. Others are hidden.'), story: 'Ravi has 5 mangoes. Rani has 5 mangoes. Both counts are same.', line: 'So, same value = Keep. Different value = Remove.', before: [['Ravi','keep'],['Rani','remove']], after: [['Ravi','keep']], q: "If city = 'Hyderabad', who is shown?", a: 'A) Ravi from Hyderabad', b: 'B) Priya from Chennai', ans: 'a', why: 'Ravi city is same. Priya city is not same.' };
+  }
+  function ensureSimpleLayers(detailEl) {
+    if (!detailEl) { return null; }
+    var host = detailEl.querySelector('[data-simple-layers]');
+    if (host) { return host; }
+    host = document.createElement('div');
+    host.setAttribute('data-simple-layers', '');
+    host.className = 'simple-layers';
+    var anchor = detailEl.querySelector('#lesson-items') || detailEl.querySelector('#lesson-main-example');
+    if (anchor && anchor.parentNode === detailEl) { detailEl.insertBefore(host, anchor); }
+    else if (els.lessonText && els.lessonText.parentNode === detailEl) { detailEl.insertBefore(host, els.lessonText.nextSibling); }
+    else { detailEl.appendChild(host); }
+    return host;
+  }
+
   function renderLearnProgress() {
     var total = LESSONS.length + TASKS.length;
     var done = learnDoneCount();
@@ -1420,7 +3479,7 @@
       return '<button type="button" class="op-card' + (i===lessonItemIndex?' is-on':'') + (done?' is-done':'') + '" data-item-index="'+i+'">' +
         '<span class="op-card-top"><span class="op-card-title"><span class="op-emoji" aria-hidden="true">'+escapeHTML(conceptIcon(it.title))+'</span>'+escapeHTML(it.title)+'</span>' +
         '<span class="op-card-state'+(done?' is-done':'')+'">'+(done?'Done':'Learn')+'</span></span>' +
-        '<span class="op-card-short">'+escapeHTML(it.short||'')+'</span></button>';
+        '<span class="op-card-short">'+escapeHTML(shorten10(it.short||'', ''))+'</span></button>';
     }).join('');
     var done = isItemDone(lessonIndex, lessonItemIndex);
     els.lessonItems.innerHTML =
@@ -1428,18 +3487,27 @@
       '<div class="op-detail">' +
         '<div class="learn-detail-top"><span class="learn-kicker">'+escapeHTML(active.title)+'</span>' +
         '<span class="learn-done-badge"'+(done?'':' hidden')+'>Done</span></div>' +
-        '<p class="learn-detail-text">'+escapeHTML(active.explanation||'')+'</p>' +
-        '<div class="learn-block"><p class="panel-label">Where to use</p><p class="learn-detail-text learn-block-text">'+escapeHTML(active.whereToUse||'')+'</p></div>' +
+        '<p class="learn-detail-text">'+escapeHTML(shorten10(active.explanation||'', ''))+'</p>' +
+        '<div class="learn-block"><p class="panel-label">Where to use</p><p class="learn-detail-text learn-block-text">'+escapeHTML(shorten10(active.whereToUse||'', ''))+'</p></div>' +
         '<div class="learn-example"><div class="learn-example-head"><span class="panel-label">Example query</span>' +
         '<button type="button" class="btn small" id="btn-item-load">Try in playground</button></div>' +
         '<pre class="learn-code"><code id="lesson-code">'+escapeHTML(active.exampleQuery||'')+'</code></pre>' +
-        (active.exampleNote?'<p class="learn-example-note">'+escapeHTML(active.exampleNote)+'</p>':'') +
+        (active.exampleNote?'<p class="learn-example-note">'+escapeHTML(shorten10(active.exampleNote, ''))+'</p>':'') +
         '</div>' +
         '<div class="learn-detail-actions">' +
           '<button type="button" class="btn small primary" id="btn-item-done">'+(done?'Done - tap to undo':'Mark as done')+'</button>' +
         '</div>' +
       '</div>';
     els.lessonCode = document.getElementById('lesson-code');
+    var detailHost = document.getElementById('lesson-detail');
+    if (detailHost) {
+      var ids = currentLessonIds();
+      var data = simpleDataFor(ids);
+      var st = detailHost.querySelector('#lesson-simple-text');
+      if (st) { st.textContent = conceptIcon(data.simple) + data.simple; }
+      ensureSimpleLayers(detailHost);
+      renderSimpleLayers(detailHost, data);
+    }
   }
 
   function renderLessonItems(les) {
@@ -1455,7 +3523,7 @@
       return '<button type="button" class="op-card' + (i===lessonItemIndex?' is-on':'') + (done?' is-done':'') + '" data-item-index="'+i+'">' +
         '<span class="op-card-top"><span class="op-card-title">'+escapeHTML(it.title)+'</span>' +
         '<span class="op-card-state'+(done?' is-done':'')+'">'+(done?'Done':'Learn')+'</span></span>' +
-        '<span class="op-card-short">'+escapeHTML(it.short||'')+'</span></button>';
+        '<span class="op-card-short">'+escapeHTML(shorten10(it.short||'', ''))+'</span></button>';
     }).join('');
     var done = isItemDone(lessonIndex, lessonItemIndex);
     els.lessonItems.innerHTML =
@@ -1463,36 +3531,46 @@
       '<div class="op-detail">' +
         '<div class="learn-detail-top"><span class="learn-kicker">'+escapeHTML(active.title)+'</span>' +
         '<span class="learn-done-badge"'+(done?'':' hidden')+'>Done</span></div>' +
-        '<p class="learn-detail-text">'+escapeHTML(active.explanation||'')+'</p>' +
-        '<div class="learn-block"><p class="panel-label">Where to use</p><p class="learn-detail-text learn-block-text">'+escapeHTML(active.whereToUse||'')+'</p></div>' +
+        '<p class="learn-detail-text">'+escapeHTML(shorten10(active.explanation||'', ''))+'</p>' +
+        '<div class="learn-block"><p class="panel-label">Where to use</p><p class="learn-detail-text learn-block-text">'+escapeHTML(shorten10(active.whereToUse||'', ''))+'</p></div>' +
         '<div class="learn-example"><div class="learn-example-head"><span class="panel-label">Example query</span>' +
         '<button type="button" class="btn small" id="btn-item-load">Try in playground</button></div>' +
         '<pre class="learn-code"><code id="lesson-code">'+escapeHTML(active.exampleQuery||'')+'</code></pre>' +
-        (active.exampleNote?'<p class="learn-example-note">'+escapeHTML(active.exampleNote)+'</p>':'') +
+        (active.exampleNote?'<p class="learn-example-note">'+escapeHTML(shorten10(active.exampleNote, ''))+'</p>':'') +
         '</div>' +
         '<div class="learn-detail-actions">' +
           '<button type="button" class="btn small primary" id="btn-item-done">'+(done?'Done - tap to undo':'Mark as done')+'</button>' +
         '</div>' +
       '</div>';
     els.lessonCode = document.getElementById('lesson-code');
+    var detailHost = document.getElementById('lesson-detail');
+    if (detailHost) {
+      var ids = currentLessonIds();
+      var data = simpleDataFor(ids);
+      var st = detailHost.querySelector('#lesson-simple-text');
+      if (st) { st.textContent = conceptIcon(data.simple) + data.simple; }
+      ensureSimpleLayers(detailHost);
+      renderSimpleLayers(detailHost, data);
+    }
   }
 
   function showLesson() {
+    resetSimpleState();
     lessonIndex = clampLearnIndex(lessonIndex, LESSONS.length);
     var les = LESSONS[lessonIndex];
     if (!les) { return; }
     if (els.lessonKicker) { els.lessonKicker.textContent = 'Topic ' + (lessonIndex + 1) + ' of ' + TOPICS.length; }
     if (els.lessonTitle) { els.lessonTitle.textContent = les.name; }
-    if (els.lessonText) { els.lessonText.textContent = les.text; }
+    if (els.lessonText) { els.lessonText.textContent = shorten10(les.text, les.name + ' checks rows and shows needed rows.'); }
     if (els.lessonPoints) {
       els.lessonPoints.innerHTML = (les.points || []).map(function (p) {
-        return '<p class="learn-point"><span class="learn-point-dot" aria-hidden="true"></span><span>' + escapeHTML(p) + '</span></p>';
+        return '<p class="learn-point"><span class="learn-point-dot" aria-hidden="true"></span><span>' + escapeHTML(shorten10(p, '')) + '</span></p>';
       }).join('');
     }
     var hasItems = les.items && les.items.length;
     if (els.lessonWhereWrap) { els.lessonWhereWrap.hidden = !!hasItems || !les.whereToUse; }
-    if (els.lessonWhere) { els.lessonWhere.textContent = les.whereToUse || ''; }
-    if (els.lessonExampleNote) { els.lessonExampleNote.hidden = !!hasItems || !les.exampleNote; els.lessonExampleNote.textContent = les.exampleNote || ''; }
+    if (els.lessonWhere) { els.lessonWhere.textContent = shorten10(les.whereToUse || '', ''); }
+    if (els.lessonExampleNote) { els.lessonExampleNote.hidden = !!hasItems || !les.exampleNote; els.lessonExampleNote.textContent = shorten10(les.exampleNote || '', ''); }
     if (els.lessonCode) { els.lessonCode.textContent = les.sql; }
     if (els.lessonMainExample) { els.lessonMainExample.hidden = !!hasItems; }
     var detailEl = document.getElementById('lesson-detail');
@@ -1508,21 +3586,14 @@
         else if (afterTop) { detailEl.appendChild(simpleHost); }
         else { detailEl.insertBefore(simpleHost, detailEl.firstChild); }
       }
-      var summary = simpleSummary(les.text, les.name + ' checks rows and shows the rows you need.');
-      if (simpleTextEl) { simpleTextEl.textContent = conceptIcon(les.name) + summary; }
-      else { simpleHost.innerHTML = '<span class="learn-simple-title">In Simple Words</span>' + escapeHTML(conceptIcon(les.name) + summary); }
-      var rl = detailEl.querySelector('.lesson-real-life');
-      if (!rl && els.lessonText) {
-        rl = document.createElement('div');
-        rl.className = 'lesson-real-life';
-        els.lessonText.parentNode.insertBefore(rl, els.lessonText.nextSibling);
-      }
-      if (rl) {
-        var note = simpleSummary(les.exampleNote || les.whereToUse || '', 'Ee query valla kaavalasina rows ye vasthayi.');
-        var cleanNote = note ? (note.charAt(0).toUpperCase() + note.slice(1)) : note;
-        if (cleanNote && cleanNote.slice(-1) !== '.') { cleanNote += '.'; }
-        rl.innerHTML = '<p class="panel-label">Real Life Example</p><p>Example: Ee topic ante manam kaavalasina rows ni screen meeda chupadam. ' + escapeHTML(cleanNote) + '</p>';
-      }
+      var ids0 = currentLessonIds();
+      var simpleData0 = simpleDataFor(ids0);
+      if (simpleTextEl) { simpleTextEl.textContent = conceptIcon(simpleData0.simple) + simpleData0.simple; }
+      else { simpleHost.innerHTML = '<span class="learn-simple-title">In Simple Words</span>' + escapeHTML(conceptIcon(simpleData0.simple) + simpleData0.simple); }
+      var oldRl = detailEl.querySelector('.lesson-real-life');
+      if (oldRl && oldRl.parentNode) { oldRl.parentNode.removeChild(oldRl); }
+      ensureSimpleLayers(detailEl);
+      renderSimpleLayers(detailEl, simpleData0);
     }
     replayAnim(detailEl, 'detail-in');
     if (detailEl && !prefersReducedMotion()) { detailEl.classList.remove('lesson-fade'); void detailEl.offsetWidth; detailEl.classList.add('lesson-fade'); }
