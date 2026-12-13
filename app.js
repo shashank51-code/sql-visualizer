@@ -144,6 +144,12 @@
     if (els.learnPanel) {
       document.getElementById('btn-learn').addEventListener('click', openLearn);
       document.getElementById('btn-learn-back').addEventListener('click', goDashboard);
+      var expBtn = document.getElementById('btn-export-progress');
+      if (expBtn) { expBtn.addEventListener('click', exportProgress); }
+      var impInput = document.getElementById('import-progress-input');
+      if (impInput) { impInput.addEventListener('change', function () { var f = impInput.files && impInput.files[0]; importProgressFile(f); impInput.value = ''; }); }
+      var sumBtn = document.getElementById('btn-copy-summary');
+      if (sumBtn) { sumBtn.addEventListener('click', copyProgressSummary); }
       els.learnPanel.addEventListener('click', onLearnClick);
     }
     if (els.dailyPanel) {
@@ -912,6 +918,7 @@
     var q = els.sql.value.trim();
     if (!q) { setMessage(els.message, 'Write a query first.', 'bad'); return; }
     var url = window.location.origin + window.location.pathname + '#q=' + encodeURIComponent(q);
+    if (url.length > 2000) { copyText(q, 'Query too long for a link. Query copied instead. Paste it anywhere.'); return; }
     if (window.history && window.history.replaceState) { window.history.replaceState(null, '', '#q=' + encodeURIComponent(q)); }
     copyText(url, 'Link copied. Share it to open this query.');
   }
@@ -1074,6 +1081,65 @@
     els.historySelect.value = '';
   }
 
+  /* ---------------- progress backup + summary (v67) ---------------- */
+  function readLS(key, fallback) { try { return JSON.parse(window.localStorage.getItem(key) || 'null'); } catch (e) { return fallback; } }
+  function progressCounts() {
+    var ld = 0; LESSONS.forEach(function (_, i) { if (isLessonDone(i)) { ld++; } });
+    var td = 0; TASKS.forEach(function (_, i) { if (isTaskDone(i)) { td++; } });
+    var streak = 0; try { streak = Object.keys((dailyState && dailyState.doneDates) || {}).length; } catch (e) { streak = 0; }
+    return { lessons: ld, lessonsTotal: LESSONS.length, solved: td, solvedTotal: TASKS.length, dailyDays: streak, tables: myTables.length };
+  }
+  function exportProgress() {
+    var data = {
+      app: 'sql-visualizer', backupVersion: 1, exportedAt: new Date().toISOString(),
+      userTables: myTables || [],
+      learn: learnState || null,
+      daily: dailyState || null,
+      history: getHistory()
+    };
+    download('sql-progress.json', JSON.stringify(data, null, 2), 'application/json');
+    setMessage(els.message, 'Progress file saved. Keep it safe. Import it on any device to restore.', 'ok');
+  }
+  function importProgressFile(file) {
+    if (!file) { return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(String(reader.result || ''));
+        if (!data || data.app !== 'sql-visualizer') { setMessage(els.message, 'That file is not a progress file.', 'bad'); return; }
+        if (Array.isArray(data.userTables)) {
+          myTables = data.userTables.filter(function (t) { return t && typeof t.name === 'string' && Array.isArray(t.columns) && Array.isArray(t.rows); });
+          saveUserTables();
+          var oldNames = Object.keys(SQL.tables);
+          oldNames.forEach(function (n) { if (!myTables.some(function (t) { return t.name === n; }) && !SQL.tables[n].name) { /* keep ready tables */ } });
+          myTables.forEach(addToEngine);
+        }
+        if (data.learn && typeof data.learn === 'object') { learnState.lessonsDone = data.learn.lessonsDone || {}; learnState.tasksDone = data.learn.tasksDone || {}; learnState.answers = data.learn.answers || {}; learnState.itemsDone = data.learn.itemsDone || {}; saveLearnState(); }
+        if (data.daily && typeof data.daily === 'object') { dailyState = data.daily; try { window.localStorage.setItem(DAILY_KEY, JSON.stringify(dailyState)); } catch (e) { /* ignore */ } }
+        if (Array.isArray(data.history)) { try { window.localStorage.setItem(HISTORY_KEY, JSON.stringify(data.history.slice(0, 20))); } catch (e) { /* ignore */ } refreshHistory(); }
+        renderTables(); renderLearnProgress(); renderLearnLists(); renderDaily(); renderDailyStreak();
+        setMessage(els.message, 'Progress restored. Your lessons, answers, tables and streak are back.', 'ok');
+      } catch (e) { setMessage(els.message, 'Could not read that file. Pick the progress file you exported.', 'bad'); }
+    };
+    reader.readAsText(file);
+  }
+  function copyProgressSummary() {
+    var c = progressCounts();
+    var pct = c.solvedTotal ? Math.round((c.solved / c.solvedTotal) * 100) : 0;
+    var text = 'My SQL progress: lessons ' + c.lessons + '/' + c.lessonsTotal + ', solved ' + c.solved + '/' + c.solvedTotal + ' (' + pct + '%), daily days ' + c.dailyDays + ', my tables ' + c.tables + '. Date: ' + new Date().toLocaleDateString();
+    copyText(text, 'Summary copied. Paste it to your teacher.');
+  }
+  function unsupportedHint(sql) {
+    var t = String(sql || '');
+    if (/COUNT\s*\(\s*DISTINCT/i.test(t)) { return ' This is not supported yet. Use GROUP BY, then COUNT(*) on the groups.'; }
+    if (/\bUSING\s*\(/i.test(t)) { return ' This is not supported yet. Use ON with equal ids, like ON a.id = b.id.'; }
+    return '';
+  }
+  function hiddenTestHint(task) {
+    var h = String((task && task.hint) || '');
+    if (h) { return ' Hint: ' + h; }
+    return ' Hint: test your query on edge rows. Check NULL values, empty results, ties, and sort order.';
+  }
   var LEARN_KEY = 'sqlvis.learn.v1';
   var lessonIndex = 0;
   var taskIndex = 0;
@@ -3944,7 +4010,7 @@
       } else if (!visibleOk) {
         setMessage(els.practiceMsg, 'Not quite. Expected ' + expected.result.rows.length + ' rows, you got ' + got.result.rows.length + '. Check your WHERE or ORDER BY.', 'bad');
       } else {
-        setMessage(els.practiceMsg, 'Visible test passed, but a hidden test failed. Check the hidden tests list below.', 'bad');
+        setMessage(els.practiceMsg, 'Visible test passed, but a hidden test failed. Your query works on the shown table, but not on new data.' + hiddenTestHint(t), 'bad');
       }
     } catch (e) {
       setMessage(els.practiceMsg, 'That query has an error: ' + (e.message || String(e)), 'bad');
@@ -4416,7 +4482,7 @@
       }
     } catch (error) {
       clearOutput();
-      setMessage(els.message, error && error.message ? error.message : 'The query did not run. Check the SQL and try again.', 'bad');
+      setMessage(els.message, (error && error.message ? error.message : 'The query did not run. Check the SQL and try again.') + unsupportedHint(sql), 'bad');
     }
   }
 
@@ -4439,7 +4505,7 @@
       setMessage(els.message, report.message, 'info');
     } catch (error) {
       clearOutput();
-      setMessage(els.message, error && error.message ? error.message : 'The query did not run. Check the SQL and try again.', 'bad');
+      setMessage(els.message, (error && error.message ? error.message : 'The query did not run. Check the SQL and try again.') + unsupportedHint(sql), 'bad');
     }
   }
 
@@ -5106,6 +5172,7 @@
     return Object.keys(SQL.tables);
   }
 
+  var TABLE_TAGS = { students: 'Use for: WHERE and ORDER BY practice', courses: 'Use for: joins with enrollments', enrollments: 'Use for: joins and grades', products: 'Use for: Daily operators practice', world: 'Use for: Daily operators practice', customer: 'Use for: NULL practice', users: 'Use for: string functions', person: 'Use for: subquery practice', weather: 'Use for: self-join practice', cinema: 'Use for: Daily order practice', views: 'Use for: self-join practice', tweets: 'Use for: LENGTH practice', sales: 'Use for: joins practice', product: 'Use for: joins practice', employees: 'Use for: joins practice', employeeuni: 'Use for: LEFT JOIN practice', visits: 'Use for: join practice', transactions: 'Use for: join practice', person_dup: 'Use for: GROUP BY practice' };
   function renderTables() {
     els.tablesList.innerHTML = tableNames().map(function (name) {
       var table = SQL.tables[name];
@@ -5126,7 +5193,7 @@
         (mine ? '<button type="button" class="btn small danger" data-drop="' + escapeHTML(name) + '">Delete</button>' : '') +
         '</div>' +
         '</div>' +
-        '<p class="table-cols">' + cols + '</p>' +
+        '<p class="table-cols">' + cols + '</p>' + '<p class="hint">' + escapeHTML(TABLE_TAGS[name] || 'Use for: free practice') + '</p>' +
         (table.rows.length ? tableHTML(table.columns.map(function (col) { return col.name; }), table.rows) :
           '<p class="empty-note">This table has no rows yet. Add rows with INSERT INTO ' + escapeHTML(name) + ' VALUES (...);</p>') +
         '</article>';
