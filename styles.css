@@ -422,6 +422,7 @@ select:focus-visible {
 .daily-main { display: grid; gap: 14px; min-width: 0; }
 .daily-task-card,
 .daily-editor,
+.daily-compare,
 .daily-side-card {
   background: var(--card);
   border: 1px solid var(--line);
@@ -442,6 +443,18 @@ select:focus-visible {
 .daily-answer:focus { border-color: var(--accent); outline-color: rgba(89, 183, 226, 0.45); }
 .daily-answer::placeholder { color: #7e93a6; }
 .daily-side { display: grid; gap: 14px; min-width: 0; }
+.daily-compare[hidden] { display: none !important; }
+.daily-compare { border-left: 4px solid var(--accent); }
+.daily-compare-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; margin-bottom: 6px; }
+.daily-compare-head h3 { margin: 0; font-size: 15px; }
+.daily-compare-diff { display: none; margin: 0 0 10px; padding: 8px 11px; border-radius: 9px; font-size: 13.5px; font-weight: 600; }
+.daily-compare-diff.show.is-ok { display: block; background: #eaf6ee; color: #1e5c34; border: 1px solid #bfe3cd; }
+.daily-compare-diff.show.is-bad { display: block; background: var(--bad-soft); color: var(--bad); border: 1px solid #f0c9c3; }
+.daily-compare .table-wrap.small { margin-top: 8px; }
+@media (prefers-color-scheme: dark) {
+  .daily-compare-diff.show.is-ok { background: #1b3524; border-color: #2c5240; color: #8fd6a6; }
+  .daily-compare-diff.show.is-bad { background: #33201d; border-color: #5a3530; color: #f0a79c; }
+}
 .daily-side-card .table-wrap.small { margin-top: 8px; }
 .daily-side-note .hint { margin-top: 4px; }
 

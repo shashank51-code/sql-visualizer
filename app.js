@@ -85,6 +85,9 @@
     els.dailyAnswer = document.getElementById('daily-answer');
     els.dailyMsg = document.getElementById('daily-message');
     els.dailyExpected = document.getElementById('daily-expected');
+    els.dailyOutput = document.getElementById('daily-output');
+    els.dailyCompare = document.getElementById('daily-compare');
+    els.dailyCompareDiff = document.getElementById('daily-compare-diff');
     els.dailyDoneBadge = document.getElementById('daily-done-badge');
     els.dailyNote = document.getElementById('daily-note');
     els.dailyQuote = document.getElementById('daily-quote');
@@ -1456,6 +1459,41 @@
     });
   }
 
+  function dailyResultHTML(result) {
+    var cols = result.columns || [];
+    var rows = result.rows || [];
+    if (!cols.length) { return '<p class="empty-note">Your query returned no columns.</p>'; }
+    if (!rows.length) { return tableHTML(cols, rows, 'small') + '<p class="muted">0 rows</p>'; }
+    return tableHTML(cols, rows, 'small') + '<p class="muted">' + rows.length + ' row' + plural(rows.length) + '</p>';
+  }
+  function hideDailyOutput() {
+    if (els.dailyCompare) { els.dailyCompare.hidden = true; }
+    if (els.dailyOutput) { els.dailyOutput.innerHTML = ''; }
+    if (els.dailyCompareDiff) { els.dailyCompareDiff.textContent = ''; els.dailyCompareDiff.className = 'daily-compare-diff'; }
+  }
+  function showDailyOutput(got, expected, isCorrect) {
+    if (!els.dailyOutput || !els.dailyCompare) { return; }
+    els.dailyCompare.hidden = false;
+    els.dailyOutput.innerHTML = got ? dailyResultHTML(got) : '<p class="empty-note">Your query did not run. Fix the error above, then check again.</p>';
+    var diff = '';
+    var kind = 'is-ok';
+    if (!got) { diff = 'Your query has an error. See the message above.'; kind = 'is-bad'; }
+    else if (isCorrect) { diff = 'Your output matches the expected output.'; }
+    else if (!expected) { diff = 'Expected output is not available.'; kind = 'is-bad'; }
+    else {
+      kind = 'is-bad';
+      var sameCols = JSON.stringify(expected.result.columns) === JSON.stringify(got.columns);
+      var a = normalizeRows(expected.result.rows);
+      var b = normalizeRows(got.rows);
+      var sameOrdered = rowsEqualOrdered(a, b);
+      var sameUnordered = rowsEqualUnordered(a, b);
+      if (!sameCols) { diff = 'Columns differ. Expected: ' + expected.result.columns.join(', ') + '. You got: ' + got.columns.join(', ') + '.'; }
+      else if (sameUnordered && !sameOrdered) { diff = 'Same rows, wrong order. Compare the row order with the expected output.'; }
+      else if (expected.result.rows.length !== got.rows.length) { diff = 'Expected ' + expected.result.rows.length + ' rows. You got ' + got.rows.length + ' rows.'; }
+      else { diff = 'Same number of rows, but some values differ. Compare each row with the expected output.'; }
+    }
+    if (els.dailyCompareDiff) { els.dailyCompareDiff.textContent = diff; els.dailyCompareDiff.className = 'daily-compare-diff show ' + kind; }
+  }
   function renderDailyExpected(item) {
     if (!els.dailyExpected || !item) { return; }
     try {
@@ -1464,9 +1502,9 @@
       var rows = out.result.rows;
       els.dailyExpected.innerHTML = rows.length
         ? tableHTML(cols, rows, 'small') + '<p class="muted">' + rows.length + ' row' + plural(rows.length) + '</p>'
-        : '<p class="empty-note">The expected result has no rows.</p>';
+        : '<p class="empty-note">The expected output has no rows.</p>';
     } catch (e) {
-      els.dailyExpected.innerHTML = '<p class="empty-note">Expected result is not available.</p>';
+      els.dailyExpected.innerHTML = '<p class="empty-note">Expected output is not available.</p>';
     }
   }
   function dailyDateLabel(key) {
@@ -1525,6 +1563,7 @@
     updateDailyCountdown();
     renderDailyQuote();
     renderDailyStreak();
+    hideDailyOutput();
     renderDailyExpected(item);
   }
   function saveDailyAnswer() {
@@ -1547,10 +1586,12 @@
     if (cur.key !== dailyCurrentKey) { renderDaily(); }
     saveDailyAnswer();
     var userSql = els.dailyAnswer ? els.dailyAnswer.value.trim() : '';
-    if (!userSql) { setMessage(els.dailyMsg, 'Write a query first.', 'bad'); if (els.dailyAnswer) { els.dailyAnswer.focus(); } return; }
+    if (!userSql) { hideDailyOutput(); setMessage(els.dailyMsg, 'Write a query first.', 'bad'); if (els.dailyAnswer) { els.dailyAnswer.focus(); } return; }
+    var expected = null;
+    try { expected = (ADV ? ADV.run(item.check, SQL) : SQL.run(item.check)); } catch (expErr) { expected = null; }
     try {
-      var expected = (ADV ? ADV.run(item.check, SQL) : SQL.run(item.check));
       var got = (ADV ? ADV.run(userSql, SQL) : SQL.run(userSql));
+      if (!expected) { setMessage(els.dailyMsg, 'Expected output is not available.', 'bad'); return; }
       var a = normalizeRows(expected.result.rows);
       var b = normalizeRows(got.result.rows);
       var sameCols = JSON.stringify(expected.result.columns) === JSON.stringify(got.result.columns);
@@ -1558,6 +1599,7 @@
       var sameUnordered = rowsEqualUnordered(a, b);
       var needsOrder = /ORDER\s+BY/i.test(item.check);
       var correct = sameOrdered || (!needsOrder && sameUnordered && sameCols);
+      showDailyOutput(got.result, expected, correct);
       if (correct) {
         dailyState.date = cur.key;
         dailyState.done = true;
@@ -1574,9 +1616,10 @@
       } else if (!sameCols && !sameUnordered) {
         setMessage(els.dailyMsg, 'Close. The columns do not match yet. Check the column names in your SELECT.', 'bad');
       } else {
-        setMessage(els.dailyMsg, 'Not quite. Expected ' + expected.result.rows.length + ' rows, you got ' + got.result.rows.length + '. Check the expected result below, or press Show hint.', 'bad');
+        setMessage(els.dailyMsg, 'Not quite. Expected ' + expected.result.rows.length + ' rows, you got ' + got.result.rows.length + '. Compare your output with the expected output, or press Show hint.', 'bad');
       }
     } catch (e) {
+      showDailyOutput(null, expected, false);
       setMessage(els.dailyMsg, 'That query has an error: ' + (e.message || String(e)), 'bad');
     }
   }

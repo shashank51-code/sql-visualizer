@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SQL Visualizer — run a query in your browser</title>
   <meta name="description" content="Write a SQL query and see the rows. Use the ready tables, create your own table, or change data with INSERT and UPDATE.">
-  <link rel="stylesheet" href="styles.css?v=47">
+  <link rel="stylesheet" href="styles.css?v=48">
 </head>
 <body>
   <header class="site-header">
@@ -128,6 +128,15 @@
                 <button type="button" class="btn small" id="btn-daily-load">Try in playground</button>
               </div>
               <div class="message" id="daily-message" role="status" aria-live="polite"></div>
+            </div>
+
+            <div class="daily-compare" id="daily-compare" hidden>
+              <div class="daily-compare-head">
+                <h3>Your output</h3>
+                <span class="muted" id="daily-compare-note">Expected output is on the right.</span>
+              </div>
+              <p class="daily-compare-diff" id="daily-compare-diff"></p>
+              <div id="daily-output"></div>
             </div>
           </div>
 
@@ -349,7 +358,7 @@
 
               <div class="learn-expected">
                 <div class="learn-example-head">
-                  <span class="panel-label">Expected result</span>
+                  <span class="panel-label">Expected output</span>
                   <span class="muted">Your query should return the same rows.</span>
                 </div>
                 <div id="practice-expected"></div>
@@ -363,6 +372,6 @@
 
   <script src="engine.js"></script>
   <script src="sql-advanced.js?v=4"></script>
-  <script src="app.js?v=45"></script>
+  <script src="app.js?v=48"></script>
 </body>
 </html>
