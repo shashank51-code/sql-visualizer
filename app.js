@@ -77,6 +77,7 @@
     els.learnProgressFill = document.getElementById('learn-progress-fill');
     els.learnProgressTrack = document.querySelector('.learn-progress-track');
     els.learnLessonsMeta = document.getElementById('learn-lessons-meta');
+    els.topicList = document.getElementById('lesson-list');
     els.learnPracticeMeta = document.getElementById('learn-practice-meta');
     els.dailyTitle = document.getElementById('daily-title');
     els.dailySource = document.getElementById('daily-source');
@@ -714,107 +715,34 @@
     { name: 'ROLLUP example', sql: "SELECT city, COUNT(*) AS n FROM students GROUP BY ROLLUP (city);" }
   ];
 
-  var LESSONS = [
-    {
-      name: 'SELECT basics',
-      sub: 'Columns, filters and top rows',
-      text: 'SELECT picks columns. FROM picks the table. WHERE keeps rows that pass a test. ORDER BY sorts. LIMIT cuts the list.',
-      points: ['SELECT chooses only the columns you need.', 'FROM reads the table. WHERE keeps rows that pass the test.', 'ORDER BY sorts, and LIMIT keeps the first rows.'],
-      sql: "SELECT name, gpa FROM students\nWHERE gpa >= 3.5\nORDER BY gpa DESC\nLIMIT 3;"
-    },
-    {
-      name: 'JOIN',
-      sub: 'Link two tables with a shared id',
-      text: 'JOIN links two tables by a shared id. ON says how rows match. LEFT JOIN keeps all left rows.',
-      points: ['JOIN uses a shared id, like student_id = id.', 'ON says how rows match.', 'LEFT JOIN keeps every left row, even with no match.'],
-      sql: "SELECT s.name, c.title\nFROM enrollments e\nJOIN students s ON e.student_id = s.id\nJOIN courses c ON e.course_id = c.id\nLIMIT 5;"
-    },
-    {
-      name: 'GROUP BY and HAVING',
-      sub: 'Count, sum and filter groups',
-      text: 'GROUP BY makes groups. COUNT, SUM and AVG work on a group. HAVING filters groups after they are made.',
-      points: ['GROUP BY puts rows with the same value in one group.', 'COUNT, SUM and AVG work on a whole group.', 'HAVING tests a group after grouping. WHERE tests rows before grouping.'],
-      sql: "SELECT city, COUNT(*) AS n\nFROM students\nGROUP BY city\nHAVING COUNT(*) > 1;"
-    },
-    {
-      name: 'CTEs with WITH',
-      sub: 'Name a result, then reuse it',
-      text: 'WITH names a result so you can reuse it. The main SELECT reads from that named result.',
-      points: ['WITH makes a named result first.', 'The main SELECT reads from that name.', 'CTEs make long queries easier to read.'],
-      sql: "WITH good AS (\n  SELECT * FROM students WHERE gpa >= 3.5\n)\nSELECT name FROM good;"
-    },
-    {
-      name: 'Window functions',
-      sub: 'Rank rows without collapsing them',
-      text: 'Window functions rank or carry a value inside a group, without collapsing rows.',
-      points: ['ROW_NUMBER ranks rows inside a window.', 'OVER says which rows form the window.', 'Rows stay separate. They do not collapse like GROUP BY.'],
-      sql: "SELECT name, gpa, ROW_NUMBER() OVER (ORDER BY gpa DESC) AS r\nFROM students;"
-    },
-    {
-      name: 'CASE and NULL',
-      sub: 'If tests and missing values',
-      text: 'CASE tests conditions in order and returns a value. NULL means missing. Use IS NULL to test it, and COALESCE to replace it.',
-      points: ['CASE works like if, then, else.', 'NULL never equals a value. Test it with IS NULL.', 'COALESCE returns the first value that is not NULL.'],
-      sql: "SELECT name,\n  CASE WHEN gpa >= 3.5 THEN 'Excellent' ELSE 'Okay' END AS band,\n  COALESCE(gpa, 0) AS shown_gpa\nFROM students;"
-    }
-  ];
-
-  var TASKS = [
-    {
-      name: 'Top 3 students',
-      sub: 'ORDER BY + LIMIT',
-      difficulty: 'Easy',
-      task: 'Show name and gpa for the top 3 students by gpa.',
-      hint: 'Sort by gpa in descending order, then keep only the first 3 rows.',
-      check: "SELECT name, gpa FROM students ORDER BY gpa DESC LIMIT 3;",
-      answer: "SELECT name, gpa FROM students\nORDER BY gpa DESC\nLIMIT 3;"
-    },
-    {
-      name: 'Bristol only',
-      sub: 'Filter with WHERE',
-      difficulty: 'Easy',
-      task: 'Show all students from Bristol.',
-      hint: 'Use WHERE to keep only the rows where city is Bristol. Text values use single quotes.',
-      check: "SELECT * FROM students WHERE city = 'Bristol';",
-      answer: "SELECT * FROM students\nWHERE city = 'Bristol';"
-    },
-    {
-      name: 'Count per city',
-      sub: 'GROUP BY + COUNT',
-      difficulty: 'Medium',
-      task: 'Count students per city. Show the city and the count.',
-      hint: 'GROUP BY city, then COUNT(*) counts the rows in each group.',
-      check: "SELECT city, COUNT(*) FROM students GROUP BY city;",
-      answer: "SELECT city, COUNT(*) AS n\nFROM students\nGROUP BY city;"
-    },
-    {
-      name: 'High GPA students',
-      sub: 'WHERE with numbers',
-      difficulty: 'Easy',
-      task: 'Show name and gpa for students with a gpa of 3.5 or more.',
-      hint: 'Use WHERE gpa >= 3.5. Numbers do not need quotes.',
-      check: "SELECT name, gpa FROM students WHERE gpa >= 3.5;",
-      answer: "SELECT name, gpa\nFROM students\nWHERE gpa >= 3.5;"
-    },
-    {
-      name: 'Courses with students',
-      sub: 'JOIN two tables',
-      difficulty: 'Medium',
-      task: 'Show each course title with the student name. Use enrollments to link students and courses.',
-      hint: 'Start FROM enrollments. JOIN students on student_id = id. JOIN courses on course_id = id.',
-      check: "SELECT c.title, s.name FROM enrollments e JOIN students s ON e.student_id = s.id JOIN courses c ON e.course_id = c.id;",
-      answer: "SELECT c.title, s.name\nFROM enrollments e\nJOIN students s ON e.student_id = s.id\nJOIN courses c ON e.course_id = c.id;"
-    },
-    {
-      name: 'Band by GPA',
-      sub: 'CASE WHEN',
-      difficulty: 'Hard',
-      task: "Show name, gpa and a band. The band is 'Excellent' when gpa is 3.5 or more, else 'Okay'.",
-      hint: "Use CASE WHEN gpa >= 3.5 THEN 'Excellent' ELSE 'Okay' END AS band.",
-      check: "SELECT name, gpa, CASE WHEN gpa >= 3.5 THEN 'Excellent' ELSE 'Okay' END AS band FROM students;",
-      answer: "SELECT name, gpa,\n  CASE WHEN gpa >= 3.5 THEN 'Excellent' ELSE 'Okay' END AS band\nFROM students;"
-    }
-  ];
+  var TOPICS = (window.SQLTopics && window.SQLTopics.topics) || [];
+  function topicLesson(t) { return (t.lessons && t.lessons[0]) || {}; }
+  var LESSONS = TOPICS.map(function (t) {
+    var l = topicLesson(t);
+    return {
+      name: t.title,
+      sub: t.description || '',
+      text: l.description || t.description || '',
+      points: l.explanationPoints || [],
+      sql: l.exampleQuery || ''
+    };
+  });
+  var TASKS = [];
+  TOPICS.forEach(function (t) {
+    (t.practiceQuestions || []).forEach(function (q) {
+      var check = q.check || q.query || q.exampleQuery || '';
+      TASKS.push({
+        topicId: t.id,
+        name: q.title || q.name || 'Practice question',
+        sub: t.title || '',
+        difficulty: q.difficulty || 'Easy',
+        task: q.task || '',
+        hint: q.hint || '',
+        check: check,
+        answer: q.answer || q.exampleQuery || check
+      });
+    });
+  });
 
   function formatSQL() {
     var value = els.sql.value.trim();
@@ -1087,22 +1015,52 @@
       '<span class="learn-card-sub">' + escapeHTML(item.sub || '') + '</span></span>' +
       '<span class="learn-card-state' + (done ? ' is-done' : '') + '">' + escapeHTML(state) + '</span></button>';
   }
+  function topicDoneCount(t, i) { return isLessonDone(i) ? 1 : 0; }
+  function topicStateText(t, i) {
+    if (isLessonDone(i)) { return 'Done'; }
+    if (i === lessonIndex) { return 'In Progress'; }
+    return 'Start';
+  }
   function renderLessonList() {
     if (!els.lessonList) { return; }
-    els.lessonList.innerHTML = LESSONS.map(function (item, i) {
-      return learnCardHTML('lesson', item, i, isLessonDone(i));
+    els.lessonList.innerHTML = TOPICS.map(function (t, i) {
+      var done = isLessonDone(i);
+      var state = topicStateText(t, i);
+      var coding = t.totalCoding || 0;
+      var prog = topicDoneCount(t, i) + ' / ' + coding;
+      return '<button type="button" class="learn-topic-card' + (done ? ' is-done' : '') + '" data-learn-kind="lesson" data-learn-index="' + i + '">' +
+        '<span class="learn-card-num">' + (done ? '&#10003;' : (i + 1)) + '</span>' +
+        '<span class="learn-card-main"><span class="learn-card-name">' + escapeHTML(t.title) + '</span>' +
+        '<span class="learn-card-sub">' + escapeHTML(t.description || '') + '</span>' +
+        '<span class="learn-card-progress">' + prog + ' done</span></span>' +
+        '<span class="learn-topic-side"><span class="learn-card-state' + (done ? ' is-done' : (state === 'In Progress' ? ' is-progress' : '')) + '">' + escapeHTML(state) + '</span>' +
+        '<span class="learn-card-coding">' + coding + ' Coding</span></span></button>';
     }).join('');
-    Array.prototype.forEach.call(els.lessonList.querySelectorAll('.learn-card'), function (btn) {
+    Array.prototype.forEach.call(els.lessonList.querySelectorAll('.learn-topic-card'), function (btn) {
       btn.classList.toggle('is-on', Number(btn.getAttribute('data-learn-index')) === lessonIndex);
     });
   }
   function renderPracticeList() {
     if (!els.practiceList) { return; }
-    els.practiceList.innerHTML = TASKS.map(function (item, i) {
-      return learnCardHTML('task', item, i, isTaskDone(i));
+    if (TASKS.length) {
+      els.practiceList.innerHTML = TASKS.map(function (item, i) {
+        return learnCardHTML('task', item, i, isTaskDone(i));
+      }).join('');
+      Array.prototype.forEach.call(els.practiceList.querySelectorAll('.learn-card'), function (btn) {
+        btn.classList.toggle('is-on', Number(btn.getAttribute('data-learn-index')) === taskIndex);
+      });
+      return;
+    }
+    els.practiceList.innerHTML = TOPICS.map(function (t, i) {
+      var done = isLessonDone(i);
+      return '<button type="button" class="learn-topic-card learn-topic-card--practice' + (done ? ' is-done' : '') + '" data-learn-kind="lesson" data-learn-index="' + i + '">' +
+        '<span class="learn-card-num">' + (done ? '&#10003;' : (i + 1)) + '</span>' +
+        '<span class="learn-card-main"><span class="learn-card-name">' + escapeHTML(t.title) + '</span>' +
+        '<span class="learn-card-sub">' + ((t.practiceQuestions && t.practiceQuestions.length) ? t.practiceQuestions.length + ' questions' : 'Questions coming soon') + '</span></span>' +
+        '<span class="learn-topic-side"><span class="learn-card-coding">' + (t.totalCoding || 0) + ' Coding</span></span></button>';
     }).join('');
-    Array.prototype.forEach.call(els.practiceList.querySelectorAll('.learn-card'), function (btn) {
-      btn.classList.toggle('is-on', Number(btn.getAttribute('data-learn-index')) === taskIndex);
+    Array.prototype.forEach.call(els.practiceList.querySelectorAll('.learn-topic-card'), function (btn) {
+      btn.classList.toggle('is-on', Number(btn.getAttribute('data-learn-index')) === lessonIndex);
     });
   }
   function renderLearnLists() { renderLessonList(); renderPracticeList(); renderLearnProgress(); }
@@ -1145,7 +1103,7 @@
   function onLearnClick(event) {
     var tab = event.target.closest('[data-learn-tab]');
     if (tab) { setLearnTab(tab.getAttribute('data-learn-tab')); return; }
-    var card = event.target.closest('.learn-card');
+    var card = event.target.closest('.learn-card, .learn-topic-card');
     if (card) {
       var idx = Number(card.getAttribute('data-learn-index'));
       if (card.getAttribute('data-learn-kind') === 'lesson') { lessonIndex = clampLearnIndex(idx, LESSONS.length); showLesson(); }
@@ -1162,6 +1120,7 @@
     else if (id === 'btn-practice-reset') { resetTaskAnswer(); }
     else if (id === 'btn-show-solution') { showSolution(); }
     else if (id === 'btn-practice-load') { loadTask(); }
+    else if (id === 'btn-practice-to-lessons') { setLearnTab('lessons'); showLesson(); }
   }
   function togglePracticeHint() {
     var btn = document.getElementById('btn-practice-hint');
@@ -1226,7 +1185,7 @@
     lessonIndex = clampLearnIndex(lessonIndex, LESSONS.length);
     var les = LESSONS[lessonIndex];
     if (!les) { return; }
-    if (els.lessonKicker) { els.lessonKicker.textContent = 'Lesson ' + (lessonIndex + 1) + ' of ' + LESSONS.length; }
+    if (els.lessonKicker) { els.lessonKicker.textContent = 'Topic ' + (lessonIndex + 1) + ' of ' + TOPICS.length; }
     if (els.lessonTitle) { els.lessonTitle.textContent = les.name; }
     if (els.lessonText) { els.lessonText.textContent = les.text; }
     if (els.lessonPoints) {
