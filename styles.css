@@ -105,6 +105,28 @@ select:focus-visible {
 
 .view-note { font-size: 14px; }
 
+.query-intro {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.query-intro kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--card);
+  font: inherit;
+  font-size: 0.92em;
+  font-weight: 700;
+}
+
 /* ---------- daily motivation quote + streak ---------- */
 .daily-quote-row {
   display: flex;
@@ -113,7 +135,18 @@ select:focus-visible {
   gap: 8px 14px;
   margin-top: 8px;
 }
-.daily-quote { margin-top: 0 !important; font-style: italic; }
+.view-head .daily-quote {
+  margin-top: 0 !important;
+  padding: 9px 13px;
+  border-left: 4px solid #e8590c;
+  border-radius: 0 10px 10px 0;
+  background: #fff4e8;
+  color: #7a2d08;
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1.45;
+}
 .streak-pill {
   display: inline-flex;
   align-items: center;
@@ -139,6 +172,7 @@ select:focus-visible {
 @media (prefers-color-scheme: dark) {
   .streak-pill { border-color: #4a3a22; background: #2b2113; color: #e0b98a; }
   .streak-pill.is-zero { border-color: #26313d; background: #1a222c; color: #9aa8b6; }
+  .daily-quote { background: #2b2113; color: #ffd8ad; border-left-color: #ff8a3d; }
 }
 
 .page {
