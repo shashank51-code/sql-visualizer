@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SQL Visualizer — run a query in your browser</title>
   <meta name="description" content="Write a SQL query and see the rows. Use the ready tables, create your own table, or change data with INSERT and UPDATE.">
-  <link rel="stylesheet" href="styles.css?v=57">
+  <link rel="stylesheet" href="styles.css?v=58">
 </head>
 <body>
   <header class="site-header">
@@ -166,7 +166,7 @@
         </div>
       </section>
 
-      <section class="panel daily-teaser" id="daily-teaser" aria-labelledby="daily-teaser-title">
+      <section class="panel daily-teaser" id="daily-teaser" data-reveal aria-labelledby="daily-teaser-title">
         <div class="daily-teaser-main">
           <p class="daily-eyebrow">Daily question &middot; LeetCode Easy SQL</p>
           <h2 id="daily-teaser-title">Today's question</h2>
@@ -177,7 +177,7 @@
         <button type="button" class="btn small primary" id="btn-daily-teaser-open">Open today's question</button>
       </section>
 
-      <section class="panel" id="query-panel">
+      <section class="panel" id="query-panel" data-reveal
         <p class="query-intro">Write a query, run it, and see the result. Press <kbd>Ctrl+Enter</kbd> to run.</p>
         <div class="panel-head">
           <label class="panel-label" for="sql-input">Your query</label>
@@ -206,7 +206,7 @@
         <div class="message" id="message" role="status" aria-live="polite"></div>
       </section>
 
-      <section class="panel" id="result-panel">
+      <section class="panel" id="result-panel" data-reveal
         <div class="panel-head">
           <h2>Result</h2>
           <div class="result-head-actions">
@@ -289,7 +289,7 @@
           </div>
         </div>
 
-        <div class="learn-progress-track" role="progressbar" aria-label="Learning progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="learn-progress-track" data-reveal role="progressbar" aria-label="Learning progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <span class="learn-progress-fill" id="learn-progress-fill"></span>
         </div>
 
@@ -414,7 +414,7 @@
 
   <script src="engine.js"></script>
   <script src="sql-advanced.js?v=4"></script>
-  <script src="topics.js?v=57"></script>
-  <script src="app.js?v=57"></script>
+  <script src="topics.js?v=58"></script>
+  <script src="app.js?v=58"></script>
 </body>
 </html>

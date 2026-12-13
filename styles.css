@@ -1696,3 +1696,42 @@ body.in-subpage #daily-panel:not([hidden]) { display: block !important; }
 @media (prefers-reduced-motion: reduce) {
   .practice-detail, .practice-results, .learn-topic-card--practice.is-on { animation: none; }
 }
+
+/* Dynamic motion: panels, cards, tables, results. Honors reduced motion. */
+@keyframes panelIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes detailIn { from { opacity: 0; transform: translateY(10px) scale(0.995); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes resultIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes msgIn { from { opacity: 0; transform: translateY(-4px) scale(0.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes rowIn { from { opacity: 0; transform: translateX(6px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes badgePop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
+@keyframes flameFlicker { 0%,100% { transform: scale(1) rotate(0deg); } 25% { transform: scale(1.08) rotate(-2deg); } 50% { transform: scale(0.96) rotate(1.5deg); } 75% { transform: scale(1.05) rotate(-1deg); } }
+@keyframes testIconIn { from { transform: scale(0) rotate(-30deg); opacity: 0; } to { transform: scale(1) rotate(0deg); opacity: 1; } }
+@keyframes shimmerBar { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.panel-in { animation: panelIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.detail-in { animation: detailIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.result-in { animation: resultIn 0.35s ease both; }
+.result-in .practice-result-card { animation: resultIn 0.4s ease both; }
+.result-in .practice-result-card:nth-child(2) { animation-delay: 0.06s; }
+.msg-in { animation: msgIn 0.3s ease both; }
+[data-reveal] { opacity: 0; transform: translateY(12px); transition: opacity 0.45s ease var(--reveal-delay, 0ms), transform 0.45s ease var(--reveal-delay, 0ms); }
+[data-reveal].is-inview { opacity: 1; transform: translateY(0); }
+.rows-table tbody tr { animation: rowIn 0.3s ease both; animation-delay: var(--row-delay, 0ms); }
+.learn-done-badge:not([hidden]) { animation: badgePop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.practice-tests .practice-test-row { animation: resultIn 0.35s ease both; }
+.practice-tests .practice-test-row:nth-child(2) { animation-delay: 0.08s; }
+.practice-tests .practice-test-row:nth-child(3) { animation-delay: 0.16s; }
+.practice-test-icon { animation: testIconIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.streak-pill:not(.is-zero) .streak-flame { animation: flameFlicker 1.6s ease-in-out infinite; transform-origin: 50% 90%; }
+.learn-progress-fill { background: linear-gradient(90deg, var(--accent), #5aa8cc, var(--accent)); background-size: 200% 100%; animation: shimmerBar 2.4s linear infinite; }
+.btn { transition: background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease; }
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: scale(0.97); }
+.learn-topic-card, .learn-card, .op-card { transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease; }
+.learn-topic-card:hover, .learn-card:hover, .op-card:hover { transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) {
+  .panel-in, .detail-in, .result-in, .result-in .practice-result-card, .msg-in,
+  .rows-table tbody tr, .learn-done-badge:not([hidden]), .practice-tests .practice-test-row,
+  .practice-test-icon, .streak-pill:not(.is-zero) .streak-flame, .learn-progress-fill { animation: none !important; }
+  [data-reveal] { opacity: 1; transform: none; transition: none; }
+  .btn:hover, .learn-topic-card:hover, .learn-card:hover, .op-card:hover { transform: none; }
+}

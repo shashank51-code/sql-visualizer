@@ -36,6 +36,8 @@
     els.kind = document.getElementById('query-kind');
 
     els.resultFoot = document.getElementById('result-foot');
+    els.queryPanel = document.getElementById('query-panel');
+    els.resultPanel = document.getElementById('result-panel');
     els.vizPanel = document.getElementById('viz-panel');
     els.vizTrack = document.getElementById('viz-track');
     els.vizMap = document.getElementById('viz-map');
@@ -210,6 +212,7 @@
     });
 
     syncKind();
+    markReveals(document);
   }
 
   /* ---------------- storage ---------------- */
@@ -289,8 +292,8 @@
       return '<th>' + escapeHTML(name) + '</th>';
     }).join('') + '</tr>';
 
-    var body = rows.map(function (row) {
-      return '<tr>' + row.map(function (value) {
+    var body = rows.map(function (row, ri) {
+      return '<tr style="--row-delay:' + Math.min(ri, 12) * 28 + 'ms">' + row.map(function (value) {
         return '<td>' + cellHTML(value) + '</td>';
       }).join('') + '</tr>';
     }).join('');
@@ -302,12 +305,38 @@
   function setMessage(el, text, kind) {
     el.className = 'message';
     el.textContent = text || '';
-    if (text) { el.className = 'message show ' + (kind || 'info'); }
+    if (text) { el.className = 'message show ' + (kind || 'info'); replayAnim(el, 'msg-in'); }
   }
 
   function plural(n) { return n === 1 ? '' : 's'; }
 
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  function prefersReducedMotion() { return !!(reduceMotion && reduceMotion.matches); }
+  function replayAnim(el, cls) {
+    if (!el || prefersReducedMotion()) { return; }
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  }
+  var revealObserver = null;
+  function observeReveals(root) {
+    if (prefersReducedMotion() || !('IntersectionObserver' in window)) { return; }
+    if (!revealObserver) {
+      revealObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) { entry.target.classList.add('is-inview'); revealObserver.unobserve(entry.target); }
+        });
+      }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+    }
+    var scope = root && root.querySelectorAll ? root : document;
+    scope.querySelectorAll('[data-reveal]:not(.is-inview)').forEach(function (el) { revealObserver.observe(el); });
+  }
+  function markReveals(root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    scope.querySelectorAll('[data-reveal]').forEach(function (el, i) { el.style.setProperty('--reveal-delay', Math.min(i, 8) * 45 + 'ms'); });
+    observeReveals(scope);
+  }
+
   function showPanel(name) {
+    var wasHidden = els.learnPanel ? els.learnPanel.hidden : true;
     els.tablesPanel.hidden = name !== 'tables';
     els.newPanel.hidden = name !== 'new';
     if (els.learnPanel) { els.learnPanel.hidden = name !== 'learn'; }
@@ -320,6 +349,11 @@
     if (learnBtn) { learnBtn.setAttribute('aria-expanded', String(name === 'learn')); }
     var dailyBtn = document.getElementById('btn-daily-open');
     if (dailyBtn) { dailyBtn.setAttribute('aria-expanded', String(name === 'daily')); }
+    if (name) {
+      var panel = document.getElementById(name + '-panel') || document.getElementById(name === 'learn' ? 'learn-panel' : name + '-panel');
+      if (panel) { replayAnim(panel, 'panel-in'); markReveals(panel); }
+    } else { replayAnim(els.queryPanel, 'panel-in'); replayAnim(els.resultPanel, 'panel-in'); }
+    void wasHidden;
   }
 
   function scrollToPanel(el) {
@@ -1017,11 +1051,25 @@
     TASKS.forEach(function (_, i) { if (isTaskDone(i)) { n++; } });
     return n;
   }
+  function animateCount(el, value, suffix) {
+    if (!el) { return; }
+    if (prefersReducedMotion()) { el.textContent = value + suffix; return; }
+    var start = parseInt(el.textContent, 10) || 0; var abs = value;
+    if (start === abs) { el.textContent = abs + suffix; return; }
+    var t0 = null;
+    function step(ts) {
+      if (!t0) { t0 = ts; }
+      var k = Math.min(1, (ts - t0) / 420); var eased = 1 - Math.pow(1 - k, 3);
+      el.textContent = Math.round(start + (abs - start) * eased) + suffix;
+      if (k < 1) { window.requestAnimationFrame(step); }
+    }
+    window.requestAnimationFrame(step);
+  }
   function renderLearnProgress() {
     var total = LESSONS.length + TASKS.length;
     var done = learnDoneCount();
     var pct = total ? Math.round((done / total) * 100) : 0;
-    if (els.learnProgressText) { els.learnProgressText.textContent = done + ' / ' + total + ' done'; }
+    if (els.learnProgressText) { animateCount(els.learnProgressText, done, ' / ' + total + ' done'); }
     if (els.learnLessonsMeta) {
       var ld = 0;
       LESSONS.forEach(function (_, i) { if (isLessonDone(i)) { ld++; } });
@@ -1057,7 +1105,7 @@
       var done = doneN >= total && total > 0;
       var state = done ? 'Done' : (i === lessonIndex ? 'In Progress' : (doneN > 0 ? 'In Progress' : 'Start'));
       var meta = (t.items && t.items.length) ? (doneN + ' / ' + total + ' done') : (isLessonDone(i) ? '1 / 1 done' : '0 / 1 done');
-      return '<button type="button" class="learn-topic-card' + (done ? ' is-done' : '') + '" data-learn-kind="lesson" data-learn-index="' + i + '">' +
+      return '<button type="button" class="learn-topic-card' + (done ? ' is-done' : '') + '" style="--reveal-delay:' + (i * 45) + 'ms" data-reveal data-learn-kind="lesson" data-learn-index="' + i + '">' +
         '<span class="learn-card-num">' + (done ? '&#10003;' : (i + 1)) + '</span>' +
         '<span class="learn-card-main"><span class="learn-card-name">' + escapeHTML(t.title) + '</span>' +
         '<span class="learn-card-sub">' + escapeHTML(t.description || '') + '</span></span>' +
@@ -1079,7 +1127,7 @@
       });
       var doneAll = qs.length > 0 && solved >= qs.length;
       var isActive = practiceTopicIndex === i;
-      return '<button type="button" class="learn-topic-card learn-topic-card--practice' + (doneAll ? ' is-done' : '') + (isActive ? ' is-on' : '') + '" data-practice-topic="' + i + '">' +
+      return '<button type="button" class="learn-topic-card learn-topic-card--practice' + (doneAll ? ' is-done' : '') + (isActive ? ' is-on' : '') + '" style="--reveal-delay:' + (i * 45) + 'ms" data-reveal data-practice-topic="' + i + '">' +
         '<span class="learn-card-num">' + (doneAll ? '&#10003;' : (i + 1)) + '</span>' +
         '<span class="learn-card-main"><span class="learn-card-name">' + escapeHTML(t.title) + '</span>' +
         '<span class="learn-card-sub">' + escapeHTML(t.description || '') + '</span></span>' +
@@ -1340,6 +1388,7 @@
     if (els.lessonExampleNote) { els.lessonExampleNote.hidden = !!hasItems || !les.exampleNote; els.lessonExampleNote.textContent = les.exampleNote || ''; }
     if (els.lessonCode) { els.lessonCode.textContent = les.sql; }
     if (els.lessonMainExample) { els.lessonMainExample.hidden = !!hasItems; }
+    replayAnim(document.getElementById('lesson-detail'), 'detail-in');
     renderLessonItems(les);
     if (els.lessonDoneBadge) { els.lessonDoneBadge.hidden = hasItems ? !(topicDoneFor(les, lessonIndex) >= topicTotalFor(les)) : !isLessonDone(lessonIndex); }
     var doneBtn = document.getElementById('btn-lesson-done');
@@ -1414,7 +1463,7 @@
       if (ok) { passed++; }
       return '<div class="practice-test-row' + (ok ? ' is-pass' : ' is-fail') + '">' +
         '<span class="practice-test-icon">' + (ok ? '&#10003;' : '&#10007;') + '</span>' +
-        '<span class="practice-test-main"><span class="practice-test-name">' + escapeHTML(h.label || ('Hidden test ' + (i + 1))) + '</span>' +
+        '<span class="practice-test-main"><span class="practice-test-name">Hidden test ' + (i + 1) + '</span>' +
         '<span class="practice-test-note">' + escapeHTML(note) + '</span></span></div>';
     }).join('');
     els.practiceTests.innerHTML = html;
@@ -1449,6 +1498,7 @@
     if (els.practiceResults) { els.practiceResults.hidden = true; }
     if (els.practiceOutput) { els.practiceOutput.innerHTML = ''; }
     if (els.practiceTests) { els.practiceTests.innerHTML = ''; }
+    replayAnim(els.practiceDetail, 'detail-in');
     renderPracticeTables(t);
     renderExpected(t);
     var prevBtn = document.getElementById('btn-practice-prev');
@@ -1520,6 +1570,7 @@
           ? tableHTML(got.result.columns, got.result.rows, 'small') + '<p class="muted">' + got.result.rows.length + ' row' + plural(got.result.rows.length) + '</p>'
           : '<p class="empty-note">Your query ran and returned no rows.</p>';
       }
+      replayAnim(els.practiceResults, 'result-in');
       setMessage(els.practiceMsg, 'Query ran. Press Check answer to test it.', 'info');
     } catch (e) {
       if (els.practiceResults) { els.practiceResults.hidden = false; }
@@ -1553,6 +1604,7 @@
           ? tableHTML(got.result.columns, got.result.rows, 'small') + '<p class="muted">' + got.result.rows.length + ' row' + plural(got.result.rows.length) + '</p>'
           : '<p class="empty-note">Your query ran and returned no rows.</p>';
       }
+      replayAnim(els.practiceResults, 'result-in');
       if (visibleOk && hiddenOk) {
         learnState.tasksDone[String(taskIndex)] = true;
         saveLearnState();
@@ -1562,6 +1614,7 @@
         if (els.practiceOutput) { els.practiceOutput.innerHTML = got.result.rows.length ? tableHTML(got.result.columns, got.result.rows, 'small') : '<p class="empty-note">Your query ran and returned no rows.</p>'; }
         renderHiddenTests(t, userSql);
         renderExpected(t);
+        replayAnim(els.practiceResults, 'result-in');
         setMessage(els.practiceMsg, 'Correct. Visible test and all hidden tests passed. Pick the next question when you are ready.', 'ok');
       } else if (!sameCols) {
         setMessage(els.practiceMsg, 'Close. The columns do not match yet. Check the column names in your SELECT.', 'bad');
