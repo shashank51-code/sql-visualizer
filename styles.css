@@ -1926,6 +1926,7 @@ body.in-subpage #learn-panel .learn-layout{ flex:1 1 auto; min-height:0; height:
 /* Practice viz can open inside Learn */
 body.in-subpage.has-viz #viz-panel{display:block !important;}
 body.in-subpage.has-viz #learn-panel:not([hidden]){display:none !important;}
+
 /* Practice viz scrolls on phone and desktop */
 @media (max-width:860px){
   body.in-subpage.has-viz{overflow-y:auto;}
@@ -1937,3 +1938,6 @@ body.in-subpage.has-viz #learn-panel:not([hidden]){display:none !important;}
   body.in-subpage.has-viz #viz-panel{height:100%;overflow-y:auto;display:flex;flex-direction:column;}
   body.in-subpage.has-viz #viz-track{flex:1 1 auto;min-height:0;overflow-y:auto;}
 }
+
+/* Daily viz: return to Daily, same scroll as Practice */
+body.in-subpage.has-viz #daily-panel{display:none !important;}

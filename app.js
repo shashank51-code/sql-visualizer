@@ -13,7 +13,7 @@
   var myTables = [];
   var draft = null;
   var savedQuery = null;
-  var viz = { cards: [], flows: [], chips: [], links: [], index: -1, playing: false, timer: null, speed: '1', sql: '', output: null, fromPractice: false };
+  var viz = { cards: [], flows: [], chips: [], links: [], index: -1, playing: false, timer: null, speed: '1', sql: '', output: null, fromPractice: false, fromDaily: false };
 
   var NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
   var KEYWORDS = ['SELECT', 'FROM', 'WHERE', 'GROUP', 'ORDER', 'HAVING', 'JOIN', 'TABLE',
@@ -344,6 +344,7 @@
   }
 
   function showPanel(name) {
+    viz.fromDaily = false;
     var wasHidden = els.learnPanel ? els.learnPanel.hidden : true;
     els.tablesPanel.hidden = name !== 'tables';
     els.newPanel.hidden = name !== 'new';
@@ -655,6 +656,7 @@
     if (!viz.cards.length && viz.output) { buildViz(viz.output, viz.sql); }
     if (!viz.cards.length) { return; }
     viz.fromPractice = false;
+    viz.fromDaily = false;
     if (els.vizQuery) { els.vizQuery.textContent = viz.sql || ''; }
     var backBtn = document.getElementById('btn-viz-back');
     if (backBtn) { backBtn.textContent = 'Back to dashboard'; }
@@ -675,6 +677,7 @@
       if (!got || !got.steps || !got.steps.length) { setMessage(els.practiceMsg, 'This query has no steps to show. Press Run query to see the result.', 'info'); return; }
       buildViz(got, userSql);
       viz.fromPractice = true;
+      viz.fromDaily = false;
       if (els.vizQuery) { els.vizQuery.textContent = userSql; }
       var backBtn2 = document.getElementById('btn-viz-back');
       if (backBtn2) { backBtn2.textContent = 'Back to practice'; }
@@ -691,6 +694,13 @@
     vizStop();
     document.body.classList.remove('has-viz');
     hideViz();
+    if (viz.fromDaily) {
+      viz.fromDaily = false;
+      if (!els.dailyPanel || els.dailyPanel.hidden) { showPanel('daily'); }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (els.dailyAnswer) { els.dailyAnswer.focus(); }
+      return;
+    }
     if (viz.fromPractice) {
       viz.fromPractice = false;
       if (!els.learnPanel || els.learnPanel.hidden) { showPanel('learn'); setLearnTab('practice'); }
@@ -3950,20 +3960,20 @@
   var dailyTimer = null;
 
   var DAILY = [
-    { source: 'LeetCode 1757 · Recyclable and Low Fat Products (Easy)', tables: ['products'], name: 'Recyclable and Low Fat Products', task: 'Write a query to find the product_id of products that are both low fat and recyclable.', hint: "Both tests must pass: low_fats = 'Y' AND recyclable = 'Y'. Return only product_id.", check: "SELECT product_id FROM products WHERE low_fats = 'Y' AND recyclable = 'Y';", answer: "SELECT product_id\nFROM products\nWHERE low_fats = 'Y' AND recyclable = 'Y';" },
-    { source: 'LeetCode 595 · Big Countries (Easy)', tables: ['world'], name: 'Big Countries', task: 'A country is big if its area is at least 3,000,000 km² or its population is more than 25,000,000. Show the name, population and area of all big countries.', hint: 'Use OR: area >= 3000000 OR population > 25000000.', check: 'SELECT name, population, area FROM world WHERE area >= 3000000 OR population > 25000000;', answer: "SELECT name, population, area\nFROM world\nWHERE area >= 3000000 OR population > 25000000;" },
-    { source: 'LeetCode 584 · Find Customer Referee (Easy)', tables: ['customer'], name: 'Find Customer Referee', task: 'Find the names of customers who are referred by id 2, or who are not referred by anyone (referee_id is NULL).', hint: 'referee_id IS NULL OR referee_id != 2, and != must keep the NULL rows.', check: 'SELECT name FROM customer WHERE referee_id IS NULL OR referee_id != 2;', answer: "SELECT name\nFROM customer\nWHERE referee_id IS NULL OR referee_id != 2;" },
-    { source: 'LeetCode 1667 · Fix Names in a Table (Easy)', tables: ['users'], name: 'Fix Names in a Table', task: 'Fix the names in the users table: show each name with the first letter upper case and the rest lower case, and show users sorted by user_id. Use UPPER and LOWER.', hint: "Combine UPPER(LEFT(name, 1)) with LOWER(SUBSTRING(name, 2)). This engine starts SUBSTRING at 2 for the rest of the name.", check: 'SELECT user_id, CONCAT(UPPER(LEFT(name, 1)), LOWER(SUBSTRING(name, 2))) AS name FROM users ORDER BY user_id;', answer: "SELECT user_id, CONCAT(UPPER(LEFT(name, 1)), LOWER(SUBSTRING(name, 2))) AS name\nFROM users\nORDER BY user_id;" },
-    { source: 'LeetCode 1757 · Recyclable and Low Fat Products (Easy)', tables: ['products'], name: 'Recyclable and Low Fat Products', task: 'Write a query to find the product_id of products that are low fat OR recyclable. A product qualifies if at least one test passes.', hint: "Use OR: low_fats = 'Y' OR recyclable = 'Y'.", check: "SELECT product_id FROM products WHERE low_fats = 'Y' OR recyclable = 'Y';", answer: "SELECT product_id\nFROM products\nWHERE low_fats = 'Y' OR recyclable = 'Y';" },
-    { source: 'LeetCode 196 · Delete Duplicate Emails (Easy)', tables: ['person'], name: 'Delete Duplicate Emails', task: 'Remove every duplicate email, keeping only the smallest id for each email. Show the person table after the delete. In this app, write the SELECT that shows the final table.', hint: "LeetCode answer is DELETE FROM person WHERE id NOT IN (SELECT MIN(id) FROM person GROUP BY email). In this app, return the rows that stay after that delete.", check: "SELECT id, email FROM person WHERE id IN (SELECT MIN(id) FROM person GROUP BY email) ORDER BY id;", answer: "SELECT * FROM person WHERE id IN (SELECT MIN(id) FROM person GROUP BY email) ORDER BY id;" },
-    { source: 'LeetCode 197 · Rising Temperature (Easy)', tables: ['weather'], name: 'Rising Temperature', task: 'Find ids of rows where the temperature is higher than the previous day. The weather table has id, recordDate and temperature.', hint: 'This is the LeetCode self-join pattern: join each row to the previous day row and test temperature > yesterday temperature. In this app, compare each row with the row whose date is one day earlier.', check: "SELECT w1.id FROM weather w1 JOIN weather w2 ON w2.id = w1.id - 1 WHERE w1.temperature > w2.temperature;", answer: "SELECT w1.id\nFROM weather w1\nJOIN weather w2 ON w2.id = w1.id - 1\nWHERE w1.temperature > w2.temperature;" },
-    { source: 'LeetCode 620 · Not Boring Movies (Easy)', tables: ['cinema'], name: 'Not Boring Movies', task: 'Write a query to report movies with an odd-numbered id and a description that is not boring. Order the result by rating in descending order.', hint: "description != 'boring' and id % 2 = 1. Use id % 2 = 1 in this app if % is not available, then ORDER BY rating DESC.", check: "SELECT id, movie, description, rating FROM cinema WHERE description != 'boring' AND id % 2 = 1 ORDER BY rating DESC;", answer: "SELECT id, movie, description, rating\nFROM cinema\nWHERE description != 'boring' AND id % 2 = 1\nORDER BY rating DESC;" },
-    { source: 'LeetCode 1148 · Article Views I (Easy)', tables: ['views'], name: 'Article Views I', task: 'Find all authors who viewed at least one of their own articles. Return the result table sorted by id.', hint: 'author_id = viewer_id keeps self views. Use SELECT DISTINCT then ORDER BY id.', check: 'SELECT DISTINCT author_id AS id FROM views WHERE author_id = viewer_id ORDER BY id;', answer: "SELECT DISTINCT author_id AS id\nFROM views\nWHERE author_id = viewer_id\nORDER BY id;" },
-    { source: 'LeetCode 1683 · Invalid Tweets (Easy)', tables: ['tweets'], name: 'Invalid Tweets', task: 'Find the IDs of tweets that are invalid. A tweet is invalid if it has more than 15 characters.', hint: 'Compare LENGTH(content) > 15. Return tweet_id.', check: 'SELECT tweet_id FROM tweets WHERE LENGTH(content) > 15;', answer: "SELECT tweet_id\nFROM tweets\nWHERE LENGTH(content) > 15;" },
-    { source: 'LeetCode 1068 · Product Sales Analysis I (Easy)', tables: ['sales', 'product'], name: 'Product Sales Analysis I', task: 'Write a query that reports the product_name, year and price for each sale_id in the sales table.', hint: 'JOIN sales to product with product_id, then show p.product_name, s.year and s.price.', check: 'SELECT p.product_name, s.year, s.price FROM sales s JOIN product p ON s.product_id = p.product_id;', answer: "SELECT p.product_name, s.year, s.price\nFROM sales s\nJOIN product p ON s.product_id = p.product_id;" },
-    { source: 'LeetCode 1378 · Replace Employee ID with the Unique Identifier (Easy)', tables: ['employees', 'employeeuni'], name: 'Replace Employee ID', task: 'Write a query to show the unique_id and name of each employee. If an employee has no unique_id, show null.', hint: 'LEFT JOIN is the key: employees LEFT JOIN employeeuni ON employees.id = employeeuni.id.', check: 'SELECT eu.unique_id, e.name FROM employees e LEFT JOIN employeeuni eu ON e.id = eu.id;', answer: "SELECT eu.unique_id, e.name\nFROM employees e\nLEFT JOIN employeeuni eu ON e.id = eu.id;" },
-    { source: 'LeetCode 1581 · Customer Who Visited but Did Not Make Any Transactions (Easy)', tables: ['visits', 'transactions'], name: 'Customers Who Did Not Buy', task: 'Find the IDs of customers who visited the store but did not make any transactions. Show visit_id and customer_id.', hint: 'LEFT JOIN transactions on visit_id, then keep rows where the transaction id IS NULL.', check: 'SELECT v.visit_id, v.customer_id FROM visits v LEFT JOIN transactions t ON v.visit_id = t.visit_id WHERE t.transaction_id IS NULL;', answer: "SELECT v.visit_id, v.customer_id\nFROM visits v\nLEFT JOIN transactions t ON v.visit_id = t.visit_id\nWHERE t.transaction_id IS NULL;" },
-    { source: 'LeetCode 182 · Duplicate Emails (Easy)', tables: ['person_dup'], name: 'Duplicate Emails', task: 'Write a query to show all duplicate emails in the person_dup table.', hint: 'GROUP BY email, then HAVING COUNT(*) > 1 keeps only the repeated emails.', check: 'SELECT email FROM person_dup GROUP BY email HAVING COUNT(*) > 1;', answer: "SELECT email\nFROM person_dup\nGROUP BY email\nHAVING COUNT(*) > 1;" }
+    { source: "LeetCode 1667 · Fix Names in a Table (Easy)", topic: "single-row-functions", tables: ["users"], name: "Fix Names in a Table", task: "Fix the names in the users table: show each name with the first letter upper case and the rest lower case, and show users sorted by user_id. Use UPPER and LOWER.", hint: "Combine UPPER(LEFT(name, 1)) with LOWER(SUBSTRING(name, 2)). This engine starts SUBSTRING at 2 for the rest of the name.", check: "SELECT user_id, CONCAT(UPPER(LEFT(name, 1)), LOWER(SUBSTRING(name, 2))) AS name FROM users ORDER BY user_id;", answer: "SELECT user_id, CONCAT(UPPER(LEFT(name, 1)), LOWER(SUBSTRING(name, 2))) AS name\nFROM users\nORDER BY user_id;" },
+    { source: "LeetCode 196 · Delete Duplicate Emails (Easy)", topic: "subqueries", tables: ["person"], name: "Delete Duplicate Emails", task: "Remove every duplicate email, keeping only the smallest id for each email. Show the person table after the delete. In this app, write the SELECT that shows the final table.", hint: "LeetCode answer is DELETE FROM person WHERE id NOT IN (SELECT MIN(id) FROM person GROUP BY email). In this app, return the rows that stay after that delete.", check: "SELECT id, email FROM person WHERE id IN (SELECT MIN(id) FROM person GROUP BY email) ORDER BY id;", answer: "SELECT * FROM person WHERE id IN (SELECT MIN(id) FROM person GROUP BY email) ORDER BY id;" },
+    { source: "LeetCode 197 · Rising Temperature (Easy)", topic: "joins", tables: ["weather"], name: "Rising Temperature", task: "Find ids of rows where the temperature is higher than the previous day. The weather table has id, recordDate and temperature.", hint: "This is the LeetCode self-join pattern: join each row to the previous day row and test temperature > yesterday temperature. In this app, compare each row with the row whose date is one day earlier.", check: "SELECT w1.id FROM weather w1 JOIN weather w2 ON w2.id = w1.id - 1 WHERE w1.temperature > w2.temperature;", answer: "SELECT w1.id\nFROM weather w1\nJOIN weather w2 ON w2.id = w1.id - 1\nWHERE w1.temperature > w2.temperature;" },
+    { source: "LeetCode 1683 · Invalid Tweets (Easy)", topic: "single-row-functions", tables: ["tweets"], name: "Invalid Tweets", task: "Find the IDs of tweets that are invalid. A tweet is invalid if it has more than 15 characters.", hint: "Compare LENGTH(content) > 15. Return tweet_id.", check: "SELECT tweet_id FROM tweets WHERE LENGTH(content) > 15;", answer: "SELECT tweet_id\nFROM tweets\nWHERE LENGTH(content) > 15;" },
+    { source: "LeetCode 1068 · Product Sales Analysis I (Easy)", topic: "joins", tables: ["sales","product"], name: "Product Sales Analysis I", task: "Write a query that reports the product_name, year and price for each sale_id in the sales table.", hint: "JOIN sales to product with product_id, then show p.product_name, s.year and s.price.", check: "SELECT p.product_name, s.year, s.price FROM sales s JOIN product p ON s.product_id = p.product_id;", answer: "SELECT p.product_name, s.year, s.price\nFROM sales s\nJOIN product p ON s.product_id = p.product_id;" },
+    { source: "LeetCode 1581 · Customer Who Visited but Did Not Make Any Transactions (Easy)", topic: "joins", tables: ["visits","transactions"], name: "Customers Who Did Not Buy", task: "Find the IDs of customers who visited the store but did not make any transactions. Show visit_id and customer_id.", hint: "LEFT JOIN transactions on visit_id, then keep rows where the transaction id IS NULL.", check: "SELECT v.visit_id, v.customer_id FROM visits v LEFT JOIN transactions t ON v.visit_id = t.visit_id WHERE t.transaction_id IS NULL;", answer: "SELECT v.visit_id, v.customer_id\nFROM visits v\nLEFT JOIN transactions t ON v.visit_id = t.visit_id\nWHERE t.transaction_id IS NULL;" },
+    { source: "Daily · Operators", topic: "operators", tables: ["dcustomers"], name: "Customers With No Referee", task: "Write a query to show the name of every customer whose referee_id is NULL.", hint: "Use IS NULL to find the empty cells: WHERE referee_id IS NULL.", check: "SELECT name FROM dcustomers WHERE referee_id IS NULL;", answer: "SELECT name\nFROM dcustomers\nWHERE referee_id IS NULL;", visible: {"dcustomers":{"cols":["id","name","referee_id"],"rows":[[1,"Ana",null],[2,"Ben",5],[3,"Cy",null]]}} },
+    { source: "Daily · Aggregate", topic: "aggregate", tables: ["dstudents3"], name: "Average Score By City", task: "Write a query to show each city and the average score of its students. Name the average column avg_score.", hint: "GROUP BY city, then use AVG(score) AS avg_score.", check: "SELECT city, AVG(score) AS avg_score FROM dstudents3 GROUP BY city;", answer: "SELECT city, AVG(score) AS avg_score\nFROM dstudents3\nGROUP BY city;", visible: {"dstudents3":{"cols":["id","name","city","score"],"rows":[[1,"Ana","Goa",80],[2,"Ben","Goa",60],[3,"Cy","Pune",90],[4,"Dee","Pune",70]]}} },
+    { source: "Daily · Order By", topic: "order-by", tables: ["dscores"], name: "Top Two Scores", task: "Write a query to show the name and score of the two students with the highest scores.", hint: "ORDER BY score DESC puts the biggest first. LIMIT 2 keeps only two rows.", check: "SELECT name, score FROM dscores ORDER BY score DESC LIMIT 2;", answer: "SELECT name, score\nFROM dscores\nORDER BY score DESC\nLIMIT 2;", visible: {"dscores":{"cols":["id","name","score"],"rows":[[1,"Ana",90],[2,"Ben",70],[3,"Cy",85],[4,"Dee",60]]}} },
+    { source: "Daily · Group By", topic: "group-by", tables: ["demps"], name: "Departments With More Than One Person", task: "Write a query to show each department that has more than one person, with the count of people. Name the count column n.", hint: "GROUP BY dept, then HAVING COUNT(*) > 1 keeps only the big groups.", check: "SELECT dept, COUNT(*) AS n FROM demps GROUP BY dept HAVING COUNT(*) > 1;", answer: "SELECT dept, COUNT(*) AS n\nFROM demps\nGROUP BY dept\nHAVING COUNT(*) > 1;", visible: {"demps":{"cols":["id","name","dept"],"rows":[[1,"Ana","IT"],[2,"Ben","IT"],[3,"Cy","HR"]]}} },
+    { source: "Daily · CASE", topic: "case", tables: ["dstudents2"], name: "Pass Or Fail", task: "Write a query to show each student name and a result: Pass when the score is 60 or more, else Fail.", hint: "Use CASE WHEN score >= 60 THEN 'Pass' ELSE 'Fail' END AS result.", check: "SELECT name, CASE WHEN score >= 60 THEN 'Pass' ELSE 'Fail' END AS result FROM dstudents2;", answer: "SELECT name, CASE WHEN score >= 60 THEN 'Pass' ELSE 'Fail' END AS result\nFROM dstudents2;", visible: {"dstudents2":{"cols":["id","name","score"],"rows":[[1,"Ana",75],[2,"Ben",40],[3,"Cy",60]]}} },
+    { source: "Daily · Window", topic: "window", tables: ["dwinscores"], name: "Running Total", task: "Write a query to show each name, score, and a running total of scores in score order. Name the total running_total.", hint: "Use SUM(score) OVER (ORDER BY score) AS running_total.", check: "SELECT name, score, SUM(score) OVER (ORDER BY score) AS running_total FROM dwinscores;", answer: "SELECT name, score, SUM(score) OVER (ORDER BY score) AS running_total\nFROM dwinscores;", visible: {"dwinscores":{"cols":["id","name","score"],"rows":[[1,"Ana",10],[2,"Ben",20],[3,"Cy",30]]}} },
+    { source: "Daily · Ranking", topic: "ranking", tables: ["drscores9"], name: "Rank By Score", task: "Write a query to show each name and score with its rank by score, biggest first. Name the rank column rnk.", hint: "Use RANK() OVER (ORDER BY score DESC) AS rnk.", check: "SELECT name, score, RANK() OVER (ORDER BY score DESC) AS rnk FROM drscores9;", answer: "SELECT name, score, RANK() OVER (ORDER BY score DESC) AS rnk\nFROM drscores9;", visible: {"drscores9":{"cols":["id","name","score"],"rows":[[1,"Ana",100],[2,"Ben",100],[3,"Cy",90],[4,"Dee",80]]}} },
+    { source: "Daily · Set Operators", topic: "set-operators", tables: ["dnames1","dnames2"], name: "Names In Either List", task: "Write a query to show every name from list one and list two. Show each name only once.", hint: "Use UNION between the two SELECTs. UNION removes copies.", check: "SELECT name FROM dnames1 UNION SELECT name FROM dnames2;", answer: "SELECT name FROM dnames1\nUNION\nSELECT name FROM dnames2;", visible: {"dnames1":{"cols":["name"],"rows":[["Ana"],["Ben"]]},"dnames2":{"cols":["name"],"rows":[["Ben"],["Cy"]]}} }
   ];
 
   var QUOTES = [
@@ -4111,10 +4121,11 @@
   }
   function renderDailyTables(item) {
     if (!els.dailyTables || !item) { return; }
-    var names = item.tables && item.tables.length ? item.tables : [];
+    var names = item.tables && item.tables.length ? item.tables : Object.keys(item.visible || {});
     if (!names.length) { els.dailyTables.innerHTML = '<p class="empty-note">No table data for this question.</p>'; return; }
     els.dailyTables.innerHTML = names.map(function (tableName) {
-      var table = SQL && SQL.tables ? SQL.tables[tableName] : null;
+      var src = item.visible && (item.visible[tableName] || item.visible[String(tableName).toLowerCase()]);
+      var table = src ? { columns: src.cols.map(function (c) { return { name: c }; }), rows: src.rows || [] } : (SQL && SQL.tables ? SQL.tables[tableName] : null);
       if (!table) { return '<p class="empty-note">Table ' + escapeHTML(tableName) + ' is not available.</p>'; }
       var cols = table.columns.map(function (col) { return col.name; });
       var rows = table.rows || [];
@@ -4125,7 +4136,7 @@
   function renderDailyExpected(item) {
     if (!els.dailyExpected || !item) { return; }
     try {
-      var out = ADV ? ADV.run(item.check, SQL) : SQL.run(item.check);
+      var out = item.visible && Object.keys(item.visible).length ? runWithData(item.check, item.visible) : (ADV ? ADV.run(item.check, SQL) : SQL.run(item.check));
       var cols = out.result.columns;
       var rows = out.result.rows;
       els.dailyExpected.innerHTML = rows.length
@@ -4171,7 +4182,7 @@
     if (!item) { return; }
     var doneToday = dailyState.date === cur.key && dailyState.done;
     if (els.dailyTitle) { els.dailyTitle.textContent = item.name; }
-    if (els.dailySource) { els.dailySource.textContent = item.source || ''; }
+    if (els.dailySource) { els.dailySource.textContent = (item.topic ? 'Topic: ' + item.topic + ' \u00b7 ' : '') + (item.source || ''); }
     if (els.dailyDate) { els.dailyDate.textContent = dailyDateLabel(cur.key); }
     if (els.dailyTeaserDate) { els.dailyTeaserDate.textContent = dailyDateLabel(cur.key); }
     if (els.dailyTeaserState) {
@@ -4209,6 +4220,31 @@
     els.dailyHint.hidden = !open;
     if (btn) { btn.textContent = open ? 'Hide hint' : 'Show hint'; btn.setAttribute('aria-expanded', String(open)); }
   }
+  function openDailyViz() {
+    var item = currentDaily().item;
+    if (!item) { return; }
+    saveDailyAnswer();
+    var userSql = els.dailyAnswer ? els.dailyAnswer.value.trim() : '';
+    if (!userSql) { setMessage(els.dailyMsg, 'Write a query first, then press Visualize.', 'bad'); if (els.dailyAnswer) { els.dailyAnswer.focus(); } return; }
+    try {
+      var data = item.visible && Object.keys(item.visible).length ? item.visible : null;
+      var got = data ? runWithData(userSql, data) : (ADV ? ADV.run(userSql, SQL) : SQL.run(userSql));
+      if (!got || !got.steps || !got.steps.length) { setMessage(els.dailyMsg, 'This query has no steps to show. Press Check answer to see the result.', 'info'); return; }
+      buildViz(got, userSql);
+      viz.fromPractice = false;
+      viz.fromDaily = true;
+      if (els.vizQuery) { els.vizQuery.textContent = userSql; }
+      var backBtn = document.getElementById('btn-viz-back');
+      if (backBtn) { backBtn.textContent = 'Back to daily'; }
+      els.vizPanel.hidden = false;
+      document.body.classList.add('has-viz');
+      vizStop();
+      vizShow(0);
+      scrollToPanel(els.vizPanel);
+    } catch (e) {
+      setMessage(els.dailyMsg, 'That query has an error: ' + (e.message || String(e)), 'bad');
+    }
+  }
   function checkDaily() {
     var cur = currentDaily();
     var item = cur.item;
@@ -4218,9 +4254,9 @@
     var userSql = els.dailyAnswer ? els.dailyAnswer.value.trim() : '';
     if (!userSql) { hideDailyOutput(); setMessage(els.dailyMsg, 'Write a query first.', 'bad'); if (els.dailyAnswer) { els.dailyAnswer.focus(); } return; }
     var expected = null;
-    try { expected = (ADV ? ADV.run(item.check, SQL) : SQL.run(item.check)); } catch (expErr) { expected = null; }
+    try { expected = item.visible && Object.keys(item.visible).length ? runWithData(item.check, item.visible) : (ADV ? ADV.run(item.check, SQL) : SQL.run(item.check)); } catch (expErr) { expected = null; }
     try {
-      var got = (ADV ? ADV.run(userSql, SQL) : SQL.run(userSql));
+      var got = item.visible && Object.keys(item.visible).length ? runWithData(userSql, item.visible) : (ADV ? ADV.run(userSql, SQL) : SQL.run(userSql));
       if (!expected) { setMessage(els.dailyMsg, 'Expected output is not available.', 'bad'); return; }
       var a = normalizeRows(expected.result.rows);
       var b = normalizeRows(got.result.rows);
@@ -4298,6 +4334,8 @@
     scheduleDailyRollover();
     var checkBtn = document.getElementById('btn-check-daily');
     if (checkBtn) { checkBtn.addEventListener('click', checkDaily); }
+    var dailyVizBtn = document.getElementById('btn-daily-viz');
+    if (dailyVizBtn) { dailyVizBtn.addEventListener('click', openDailyViz); }
     var solBtn = document.getElementById('btn-daily-solution');
     if (solBtn) { solBtn.addEventListener('click', showDailySolution); }
     var loadBtn = document.getElementById('btn-daily-load');
