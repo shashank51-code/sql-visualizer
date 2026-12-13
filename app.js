@@ -87,6 +87,7 @@
     els.practiceResults = document.getElementById('practice-results');
     els.practiceTests = document.getElementById('practice-tests');
     els.practiceDetail = document.getElementById('practice-detail');
+    els.practiceSections = document.getElementById('practice-sections');
     els.learnProgressText = document.getElementById('learn-progress-text');
     els.learnProgressFill = document.getElementById('learn-progress-fill');
     els.learnProgressTrack = document.querySelector('.learn-progress-track');
@@ -317,17 +318,28 @@
     el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
   }
   var revealObserver = null;
+  function revealNow(el) { el.classList.add('is-inview'); }
   function observeReveals(root) {
-    if (prefersReducedMotion() || !('IntersectionObserver' in window)) { return; }
+    var scope = root && root.querySelectorAll ? root : document;
+    var nodes = scope.querySelectorAll('[data-reveal]:not(.is-inview)');
+    if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
+      nodes.forEach(function (el) { revealNow(el); }); return;
+    }
     if (!revealObserver) {
       revealObserver = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
-          if (entry.isIntersecting) { entry.target.classList.add('is-inview'); revealObserver.unobserve(entry.target); }
+          if (entry.isIntersecting) { revealNow(entry.target); revealObserver.unobserve(entry.target); }
         });
-      }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+      }, { threshold: 0.05, rootMargin: '0px 0px -10px 0px' });
     }
-    var scope = root && root.querySelectorAll ? root : document;
-    scope.querySelectorAll('[data-reveal]:not(.is-inview)').forEach(function (el) { revealObserver.observe(el); });
+    document.documentElement.classList.add('js-reveal');
+    var vh = window.innerHeight || 800;
+    nodes.forEach(function (el) {
+      // Already on screen (or no layout yet): show now. Never leave a card invisible.
+      var r = el.getBoundingClientRect();
+      if (r.width === 0 || (r.bottom > 0 && r.top < vh)) { revealNow(el); }
+      else { revealObserver.observe(el); }
+    });
   }
   function markReveals(root) {
     var scope = root && root.querySelectorAll ? root : document;
@@ -793,7 +805,8 @@
         answer: q.answer || q.exampleQuery || check,
         tables: q.tables || [],
         visible: q.visible || null,
-        hidden: q.hidden || []
+        hiddenKey: q.hiddenKey || '',
+        section: q.section || ''
       });
     });
   });
@@ -1105,7 +1118,7 @@
       var done = doneN >= total && total > 0;
       var state = done ? 'Done' : (i === lessonIndex ? 'In Progress' : (doneN > 0 ? 'In Progress' : 'Start'));
       var meta = (t.items && t.items.length) ? (doneN + ' / ' + total + ' done') : (isLessonDone(i) ? '1 / 1 done' : '0 / 1 done');
-      return '<button type="button" class="learn-topic-card' + (done ? ' is-done' : '') + '" style="--reveal-delay:' + (i * 45) + 'ms" data-reveal data-learn-kind="lesson" data-learn-index="' + i + '">' +
+      return '<button type="button" class="learn-topic-card' + (done ? ' is-done' : '') + '" style="--reveal-delay:' + (i * 45) + 'ms" data-reveal is-inview data-learn-kind="lesson" data-learn-index="' + i + '">' +
         '<span class="learn-card-num">' + (done ? '&#10003;' : (i + 1)) + '</span>' +
         '<span class="learn-card-main"><span class="learn-card-name">' + escapeHTML(t.title) + '</span>' +
         '<span class="learn-card-sub">' + escapeHTML(t.description || '') + '</span></span>' +
@@ -1115,6 +1128,7 @@
     Array.prototype.forEach.call(els.lessonList.querySelectorAll('.learn-topic-card'), function (btn) {
       btn.classList.toggle('is-on', Number(btn.getAttribute('data-learn-index')) === lessonIndex);
     });
+    markReveals(els.lessonList);
   }
   function renderPracticeList() {
     if (!els.practiceList) { return; }
@@ -1127,12 +1141,37 @@
       });
       var doneAll = qs.length > 0 && solved >= qs.length;
       var isActive = practiceTopicIndex === i;
-      return '<button type="button" class="learn-topic-card learn-topic-card--practice' + (doneAll ? ' is-done' : '') + (isActive ? ' is-on' : '') + '" style="--reveal-delay:' + (i * 45) + 'ms" data-reveal data-practice-topic="' + i + '">' +
+      return '<button type="button" class="learn-topic-card learn-topic-card--practice' + (doneAll ? ' is-done' : '') + (isActive ? ' is-on' : '') + '" style="--reveal-delay:' + (i * 45) + 'ms" data-reveal is-inview data-practice-topic="' + i + '">' +
         '<span class="learn-card-num">' + (doneAll ? '&#10003;' : (i + 1)) + '</span>' +
         '<span class="learn-card-main"><span class="learn-card-name">' + escapeHTML(t.title) + '</span>' +
         '<span class="learn-card-sub">' + escapeHTML(t.description || '') + '</span></span>' +
         '<span class="learn-topic-side"><span class="learn-card-state' + (doneAll ? ' is-done' : '') + '">' + (doneAll ? 'Done' : (solved > 0 ? 'In Progress' : 'Start')) + '</span>' +
         '<span class="learn-card-coding">' + solved + ' / ' + qs.length + ' solved</span></span></button>';
+    }).join('');
+    renderPracticeSections();
+    markReveals(els.practiceList);
+  }
+  function renderPracticeSections() {
+    var host = els.practiceSections; if (!host) { return; }
+    var topic = TOPICS[practiceTopicIndex]; if (!topic) { host.innerHTML=''; return; }
+    var qs = topic.practiceQuestions || [];
+    // group by section, keep first-seen order
+    var order=[]; var groups={};
+    qs.forEach(function (q, qi) {
+      var sec = q.section || 'Practice'; if (!groups[sec]) { groups[sec]=[]; order.push(sec); }
+      groups[sec].push({ q: q, qi: qi });
+    });
+    var start = topicTaskStart(practiceTopicIndex);
+    host.innerHTML = order.map(function (sec) {
+      var items = groups[sec].map(function (it) {
+        var gi = start + it.qi; var done = isTaskDone(gi);
+        var active = gi === taskIndex;
+        return '<button type="button" class="practice-q-card' + (done ? ' is-done' : '') + (active ? ' is-on' : '') + '" data-practice-q="' + gi + '">' +
+          '<span class="practice-q-num">' + (done ? '&#10003;' : (it.qi + 1)) + '</span>' +
+          '<span class="practice-q-main"><span class="practice-q-name">' + escapeHTML(it.q.title || it.q.name || 'Question') + '</span>' +
+          '<span class="practice-q-meta">' + escapeHTML(it.q.difficulty || 'Easy') + (it.q.lc ? ' · ' + escapeHTML(it.q.lc) : '') + '</span></span></button>';
+      }).join('');
+      return '<div class="practice-section-group"><p class="panel-label practice-section-title">' + escapeHTML(sec) + '</p>' + items + '</div>';
     }).join('');
   }
   function topicTaskStart(topicIdx) {
@@ -1158,6 +1197,9 @@
     if (tabPractice) { tabPractice.classList.toggle('is-on', !lessonsOn); tabPractice.setAttribute('aria-selected', String(!lessonsOn)); }
     if (paneLessons) { paneLessons.hidden = !lessonsOn; }
     if (panePractice) { panePractice.hidden = lessonsOn; }
+    window.requestAnimationFrame(function () {
+      if (!lessonsOn) { markReveals(panePractice); } else { markReveals(paneLessons); }
+    });
   }
   function renderExpected(task) {
     if (!els.practiceExpected || !task) { return; }
@@ -1191,6 +1233,12 @@
       lessonItemIndex = Number(itemCard.getAttribute('data-item-index')) || 0;
       showLesson();
       return;
+    }
+    var practiceQCard = event.target.closest('[data-practice-q]');
+    if (practiceQCard) {
+      savePracticeAnswer();
+      taskIndex = clampLearnIndex(Number(practiceQCard.getAttribute('data-practice-q')) || 0, TASKS.length);
+      showTask(); return;
     }
     var practiceTopicCard = event.target.closest('[data-practice-topic]');
     if (practiceTopicCard) {
@@ -1444,9 +1492,33 @@
         (rows.length ? tableHTML(cols, rows, 'small') : '<p class="empty-note">This table has no rows.</p>') + '</div>';
     }).join('');
   }
+
+  var hiddenCache = null; var hiddenPromise = null;
+  function loadHiddenData() {
+    if (hiddenCache) { return Promise.resolve(hiddenCache); }
+    if (hiddenPromise) { return hiddenPromise; }
+    hiddenPromise = new Promise(function (resolve) {
+      var done = function (data) { hiddenCache = data || {}; resolve(hiddenCache); };
+      if (!window.SQLHidden) {
+        var sc = document.createElement('script');
+        sc.src = 'hidden-data.js?v=59';
+        sc.onload = function () { done(window.SQLHidden || {}); };
+        sc.onerror = function () { done({}); };
+        document.head.appendChild(sc);
+        return;
+      }
+      done(window.SQLHidden);
+    });
+    return hiddenPromise;
+  }
+  function hiddenFor(task) {
+    if (!task || !task.hiddenKey || !hiddenCache) { return []; }
+    var rows = hiddenCache[task.hiddenKey] || [];
+    return rows.map(function (h) { return { tables: (h && h.tables) || {} }; });
+  }
   function renderHiddenTests(task, userSql) {
     if (!els.practiceTests) { return ''; }
-    var list = task.hidden || [];
+    var list = hiddenFor(task);
     if (!list.length) { els.practiceTests.innerHTML = '<p class="muted">No hidden tests for this question.</p>'; return ''; }
     var passed = 0;
     var html = list.map(function (h, i) {
@@ -1482,7 +1554,7 @@
       els.practiceDiff.className = 'learn-diff' + (t.difficulty === 'Hard' ? ' is-hard' : t.difficulty === 'Medium' ? ' is-medium' : '');
     }
     if (els.practiceSource) { els.practiceSource.textContent = t.lc || 'Practice'; }
-    if (els.practiceTestsMeta) { els.practiceTestsMeta.textContent = (t.hidden && t.hidden.length ? (t.hidden.length + 1) + ' tests · hidden included' : '1 test'); }
+    if (els.practiceTestsMeta) { els.practiceTestsMeta.textContent = t.hiddenKey ? '3 tests · hidden included' : '1 test'; }
     if (els.practiceDoneBadge) { els.practiceDoneBadge.hidden = !isTaskDone(taskIndex); }
     if (els.practiceHint) {
       els.practiceHint.textContent = t.hint || '';
@@ -1584,6 +1656,11 @@
     savePracticeAnswer();
     var userSql = els.practiceAnswer ? els.practiceAnswer.value.trim() : '';
     if (!userSql) { setMessage(els.practiceMsg, 'Write a query first.', 'bad'); if (els.practiceAnswer) { els.practiceAnswer.focus(); } return; }
+    if (t.hiddenKey && !hiddenCache) {
+      if (els.practiceMsg) { setMessage(els.practiceMsg, 'Checking…', 'info'); }
+      loadHiddenData().then(function () { checkTask(); });
+      return;
+    }
     try {
       var expected = runWithData(t.check, t.visible || {});
       var got = runWithData(userSql, t.visible || {});
@@ -1595,7 +1672,7 @@
       var needsOrder = /ORDER\s+BY/i.test(t.check || '');
       var visibleOk = sameOrdered || (!needsOrder && sameUnordered && sameCols);
       var hiddenScore = renderHiddenTests(t, userSql);
-      var hiddenTotal = (t.hidden || []).length;
+      var hiddenTotal = hiddenFor(t).length;
       var hiddenPassed = hiddenTotal ? parseInt(hiddenScore.split('/')[0], 10) : 0;
       var hiddenOk = hiddenTotal === 0 || hiddenPassed === hiddenTotal;
       if (els.practiceResults) { els.practiceResults.hidden = false; }
