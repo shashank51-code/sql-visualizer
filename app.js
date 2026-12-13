@@ -1078,6 +1078,34 @@
     }
     window.requestAnimationFrame(step);
   }
+  var CONCEPT_ICONS = { '=': '\u{1F3AF}', '>=': '\u{1F4C8}', '!=': '\u{1F6AB}', 'AND': '\u{2795}', 'OR': '\u{1F500}', 'LIKE': '\u{1F50D}', 'IN': '\u{1F4CB}', 'BETWEEN': '\u{2194}\u{FE0F}', 'IS NULL': '\u{2753}', 'COUNT': '\u{1F522}', 'SUM': '\u{2795}', 'AVG': '\u{2696}\u{FE0F}', 'MIN': '\u{2B07}\u{FE0F}', 'MAX': '\u{2B06}\u{FE0F}', 'CASE': '\u{1F500}', 'JOIN': '\u{1F517}', 'UNION': '\u{2B50}' };
+  function conceptIcon(title) {
+    var t = String(title || '').toUpperCase();
+    var keys = Object.keys(CONCEPT_ICONS).sort(function (a, b) { return b.length - a.length; });
+    for (var i = 0; i < keys.length; i++) { if (t.indexOf(keys[i]) !== -1) { return CONCEPT_ICONS[keys[i]] + ' '; } }
+    return '';
+  }
+  function simpleSummary(text, fallback) {
+    var s = String(text || '').trim();
+    if (s) { var m = s.match(/^[^.!?]+[.!?]?/); if (m && m[0].trim()) { return m[0].trim(); } }
+    return String(fallback || '').trim();
+  }
+  function scrollActiveIntoList(listEl, instant) {
+    if (!listEl || !listEl.querySelector) { return; }
+    var active = listEl.querySelector('.is-on');
+    if (!active) { return; }
+    if (active.scrollIntoView) {
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      try { active.scrollIntoView({ block: 'nearest', inline: 'start', behavior: (instant || reduce) ? 'auto' : 'smooth' }); } catch (e) { active.scrollIntoView(); }
+    }
+  }
+  function updateListFade(listEl) {
+    if (!listEl) { return; }
+    var hasMore = false;
+    try { hasMore = (listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight > 8) || (listEl.scrollWidth - listEl.scrollLeft - listEl.clientWidth > 8); } catch (e) { hasMore = false; }
+    listEl.classList.toggle('no-fade', !hasMore);
+  }
+  function refreshListFade(listEl) { updateListFade(listEl); }
   function renderLearnProgress() {
     var total = LESSONS.length + TASKS.length;
     var done = learnDoneCount();
@@ -1093,7 +1121,7 @@
       TASKS.forEach(function (_, i) { if (isTaskDone(i)) { td++; } });
       els.learnPracticeMeta.textContent = td + ' / ' + TASKS.length + ' solved';
     }
-    if (els.learnProgressFill) { els.learnProgressFill.style.width = pct + '%'; }
+    if (els.learnProgressFill) { els.learnProgressFill.style.width = pct + '%'; if (pct > 0 && pct < 100) { els.learnProgressFill.classList.add('tick'); } else { els.learnProgressFill.classList.remove('tick'); } }
     if (els.learnProgressTrack) { els.learnProgressTrack.setAttribute('aria-valuenow', String(pct)); }
   }
   function learnCardHTML(kind, item, i, done) {
@@ -1118,7 +1146,7 @@
       var done = doneN >= total && total > 0;
       var state = done ? 'Done' : (i === lessonIndex ? 'In Progress' : (doneN > 0 ? 'In Progress' : 'Start'));
       var meta = (t.items && t.items.length) ? (doneN + ' / ' + total + ' done') : (isLessonDone(i) ? '1 / 1 done' : '0 / 1 done');
-      return '<button type="button" class="learn-topic-card' + (done ? ' is-done' : '') + '" style="--reveal-delay:' + (i * 45) + 'ms" data-reveal is-inview data-learn-kind="lesson" data-learn-index="' + i + '">' +
+      return '<button type="button" class="learn-topic-card' + (done ? ' is-done' : '') + '" style="--reveal-delay:' + (i * 50) + 'ms" data-reveal is-inview data-learn-kind="lesson" data-learn-index="' + i + '">' +
         '<span class="learn-card-num">' + (done ? '&#10003;' : (i + 1)) + '</span>' +
         '<span class="learn-card-main"><span class="learn-card-name">' + escapeHTML(t.title) + '</span>' +
         '<span class="learn-card-sub">' + escapeHTML(t.description || '') + '</span></span>' +
@@ -1129,6 +1157,7 @@
       btn.classList.toggle('is-on', Number(btn.getAttribute('data-learn-index')) === lessonIndex);
     });
     markReveals(els.lessonList);
+    if (typeof window !== 'undefined') { window.requestAnimationFrame(function () { scrollActiveIntoList(els.lessonList); refreshListFade(els.lessonList); }); }
   }
   function renderPracticeList() {
     if (!els.practiceList) { return; }
@@ -1141,7 +1170,7 @@
       });
       var doneAll = qs.length > 0 && solved >= qs.length;
       var isActive = practiceTopicIndex === i;
-      return '<button type="button" class="learn-topic-card learn-topic-card--practice' + (doneAll ? ' is-done' : '') + (isActive ? ' is-on' : '') + '" style="--reveal-delay:' + (i * 45) + 'ms" data-reveal is-inview data-practice-topic="' + i + '">' +
+      return '<button type="button" class="learn-topic-card learn-topic-card--practice' + (doneAll ? ' is-done' : '') + (isActive ? ' is-on' : '') + '" style="--reveal-delay:' + (i * 50) + 'ms" data-reveal is-inview data-practice-topic="' + i + '">' +
         '<span class="learn-card-num">' + (doneAll ? '&#10003;' : (i + 1)) + '</span>' +
         '<span class="learn-card-main"><span class="learn-card-name">' + escapeHTML(t.title) + '</span>' +
         '<span class="learn-card-sub">' + escapeHTML(t.description || '') + '</span></span>' +
@@ -1150,6 +1179,7 @@
     }).join('');
     renderPracticeSections();
     markReveals(els.practiceList);
+    if (typeof window !== 'undefined') { window.requestAnimationFrame(function () { scrollActiveIntoList(els.practiceList); refreshListFade(els.practiceList); }); }
   }
   function renderPracticeSections() {
     var host = els.practiceSections; if (!host) { return; }
@@ -1231,6 +1261,7 @@
     var itemCard = event.target.closest('[data-item-index]');
     if (itemCard && els.lessonItems && els.lessonItems.contains(itemCard)) {
       lessonItemIndex = Number(itemCard.getAttribute('data-item-index')) || 0;
+      itemCard.classList.remove('pop'); void itemCard.offsetWidth; itemCard.classList.add('pop');
       showLesson();
       return;
     }
@@ -1280,16 +1311,39 @@
     els.practiceHint.hidden = !open;
     if (btn) { btn.textContent = open ? 'Hide hint' : 'Show hint'; btn.setAttribute('aria-expanded', String(open)); }
   }
+  function celebrateDone() {
+    if (prefersReducedMotion()) { return; }
+    var host = document.getElementById('lesson-detail') || els.learnPanel;
+    if (!host || !host.getBoundingClientRect) { return; }
+    var colors = ['#2f9e6e', '#e6b800', '#2f6f8f', '#7a3ea8'];
+    for (var i = 0; i < 10; i++) {
+      var bit = document.createElement('span');
+      bit.className = 'confetti-bit';
+      bit.style.background = colors[i % colors.length];
+      bit.style.left = '12px'; bit.style.top = '12px';
+      bit.style.setProperty('--cx', ((i - 5) * 14) + 'px');
+      bit.style.setProperty('--cy', (-18 - (i % 3) * 10) + 'px');
+      bit.style.position = 'absolute';
+      if (getComputedStyle(host).position === 'static') { host.style.position = 'relative'; }
+      host.appendChild(bit);
+      (function (el) { window.setTimeout(function () { if (el.parentNode) { el.parentNode.removeChild(el); } }, 750); })(bit);
+    }
+  }
   function toggleLessonDone() {
     var key = String(lessonIndex);
     if (learnState.lessonsDone[key]) { delete learnState.lessonsDone[key]; }
     else { learnState.lessonsDone[key] = true; }
     saveLearnState();
+    if (learnState.lessonsDone[key]) { celebrateDone(); }
     renderLearnLists();
     showLesson();
   }
-  function goToPlayground(sql) {
+  function goToPlayground(sql, btn) {
     if (!sql) { return; }
+    var oldText = btn ? btn.textContent : '';
+    if (btn) { btn.textContent = 'Loading...'; btn.disabled = true; }
+    window.setTimeout(function () {
+      if (btn) { btn.textContent = oldText; btn.disabled = false; }
     els.sql.value = sql;
     syncKind();
     savedQuery = null;
@@ -1297,6 +1351,7 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
     els.sql.focus();
     setMessage(els.message, 'Loaded from Learn & practice. Press Run query to see the result.', 'info');
+    }, 300);
   }
   function loadLessonItemToPlayground() {
     var les = LESSONS[lessonIndex];
@@ -1305,12 +1360,13 @@
     setItemDone(lessonIndex, lessonItemIndex, true);
     renderLearnLists();
     showLesson();
-    goToPlayground(it.exampleQuery || '');
+    goToPlayground(it.exampleQuery || '', document.getElementById('btn-item-load'));
   }
   function toggleLessonItemDone() {
     var les = LESSONS[lessonIndex];
     if (!les || !les.items || !les.items.length) { toggleLessonDone(); return; }
     setItemDone(lessonIndex, lessonItemIndex, !isItemDone(lessonIndex, lessonItemIndex));
+    if (isItemDone(lessonIndex, lessonItemIndex)) { celebrateDone(); }
     renderLearnLists();
     showLesson();
   }
@@ -1321,7 +1377,7 @@
     saveLearnState();
     renderLearnLists();
     showLesson();
-    goToPlayground(les.sql);
+    goToPlayground(les.sql, document.getElementById('btn-lesson-load'));
   }
   function initLearn() {
     loadLearnState();
@@ -1337,6 +1393,9 @@
         saveLearnState();
       });
     }
+    [els.lessonList, els.practiceList].forEach(function (lst) {
+      if (lst && !lst.__fadeBound) { lst.__fadeBound = true; lst.addEventListener('scroll', function () { refreshListFade(lst); }, { passive: true }); }
+    });
     if (els.sampleSelect) {
       els.sampleSelect.innerHTML = '<option value="">Sample queries...</option>';
       SAMPLES.forEach(function (s, i) {
@@ -1359,7 +1418,7 @@
     var cards = items.map(function(it, i){
       var done = isItemDone(lessonIndex, i);
       return '<button type="button" class="op-card' + (i===lessonItemIndex?' is-on':'') + (done?' is-done':'') + '" data-item-index="'+i+'">' +
-        '<span class="op-card-top"><span class="op-card-title">'+escapeHTML(it.title)+'</span>' +
+        '<span class="op-card-top"><span class="op-card-title"><span class="op-emoji" aria-hidden="true">'+escapeHTML(conceptIcon(it.title))+'</span>'+escapeHTML(it.title)+'</span>' +
         '<span class="op-card-state'+(done?' is-done':'')+'">'+(done?'Done':'Learn')+'</span></span>' +
         '<span class="op-card-short">'+escapeHTML(it.short||'')+'</span></button>';
     }).join('');
@@ -1436,7 +1495,37 @@
     if (els.lessonExampleNote) { els.lessonExampleNote.hidden = !!hasItems || !les.exampleNote; els.lessonExampleNote.textContent = les.exampleNote || ''; }
     if (els.lessonCode) { els.lessonCode.textContent = les.sql; }
     if (els.lessonMainExample) { els.lessonMainExample.hidden = !!hasItems; }
-    replayAnim(document.getElementById('lesson-detail'), 'detail-in');
+    var detailEl = document.getElementById('lesson-detail');
+    if (detailEl) {
+      var simpleHost = detailEl.querySelector('.learn-simple-box');
+      var simpleTextEl = detailEl.querySelector('#lesson-simple-text');
+      if (simpleTextEl && simpleTextEl.parentNode) { simpleHost = simpleTextEl.parentNode; }
+      if (!simpleHost) {
+        simpleHost = document.createElement('div');
+        simpleHost.className = 'learn-simple-box';
+        var afterTop = detailEl.querySelector('.learn-detail-top');
+        if (afterTop && afterTop.nextSibling) { detailEl.insertBefore(simpleHost, afterTop.nextSibling); }
+        else if (afterTop) { detailEl.appendChild(simpleHost); }
+        else { detailEl.insertBefore(simpleHost, detailEl.firstChild); }
+      }
+      var summary = simpleSummary(les.text, les.name + ' checks rows and shows the rows you need.');
+      if (simpleTextEl) { simpleTextEl.textContent = conceptIcon(les.name) + summary; }
+      else { simpleHost.innerHTML = '<span class="learn-simple-title">In Simple Words</span>' + escapeHTML(conceptIcon(les.name) + summary); }
+      var rl = detailEl.querySelector('.lesson-real-life');
+      if (!rl && els.lessonText) {
+        rl = document.createElement('div');
+        rl.className = 'lesson-real-life';
+        els.lessonText.parentNode.insertBefore(rl, els.lessonText.nextSibling);
+      }
+      if (rl) {
+        var note = simpleSummary(les.exampleNote || les.whereToUse || '', 'Ee query valla kaavalasina rows ye vasthayi.');
+        var cleanNote = note ? (note.charAt(0).toUpperCase() + note.slice(1)) : note;
+        if (cleanNote && cleanNote.slice(-1) !== '.') { cleanNote += '.'; }
+        rl.innerHTML = '<p class="panel-label">Real Life Example</p><p>Example: Ee topic ante manam kaavalasina rows ni screen meeda chupadam. ' + escapeHTML(cleanNote) + '</p>';
+      }
+    }
+    replayAnim(detailEl, 'detail-in');
+    if (detailEl && !prefersReducedMotion()) { detailEl.classList.remove('lesson-fade'); void detailEl.offsetWidth; detailEl.classList.add('lesson-fade'); }
     renderLessonItems(les);
     if (els.lessonDoneBadge) { els.lessonDoneBadge.hidden = hasItems ? !(topicDoneFor(les, lessonIndex) >= topicTotalFor(les)) : !isLessonDone(lessonIndex); }
     var doneBtn = document.getElementById('btn-lesson-done');
@@ -1594,7 +1683,7 @@
       if (els.practiceAnswer) { els.practiceAnswer.focus(); }
       return;
     }
-    goToPlayground(current);
+    goToPlayground(current, document.getElementById('btn-practice-load'));
   }
   function resetTaskAnswer() {
     if (els.practiceAnswer) { els.practiceAnswer.value = ''; }
