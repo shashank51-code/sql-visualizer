@@ -412,10 +412,10 @@ select:focus-visible {
 body.in-subpage .view-head,
 body.in-subpage .header-actions,
 body.in-subpage #query-panel,
-body.in-subpage #daily-panel,
 body.in-subpage #daily-teaser,
 body.in-subpage #result-panel,
 body.in-subpage #viz-panel { display: none !important; }
+body.in-subpage #daily-panel:not([hidden]) { display: block !important; }
 
 .subpage-head {
   display: flex;
