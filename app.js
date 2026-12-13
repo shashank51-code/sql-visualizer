@@ -87,6 +87,7 @@
     els.dailyExpected = document.getElementById('daily-expected');
     els.dailyDoneBadge = document.getElementById('daily-done-badge');
     els.dailyNote = document.getElementById('daily-note');
+    els.dailyQuote = document.getElementById('daily-quote');
     els.dailyPanel = document.getElementById('daily-panel');
     els.dailyCountdown = document.getElementById('daily-countdown');
     els.dailyTeaser = document.getElementById('daily-teaser');
@@ -1350,7 +1351,7 @@
   /* ---------------- daily question ---------------- */
 
   var DAILY_KEY = 'sqlvis.daily.v1';
-  var dailyState = { date: '', done: false, answer: '' };
+  var dailyState = { date: '', done: false, answer: '', doneDates: {} };
   var dailyCurrentKey = '';
   var dailyTimer = null;
 
@@ -1369,6 +1370,23 @@
     { name: 'Students per course', task: 'Show each course title with the number of enrollments as n.', hint: 'JOIN courses on course_id = id, then GROUP BY c.title and COUNT(*).', check: 'SELECT c.title, COUNT(*) AS n FROM enrollments e JOIN courses c ON e.course_id = c.id GROUP BY c.title;', answer: "SELECT c.title, COUNT(*) AS n\nFROM enrollments e\nJOIN courses c ON e.course_id = c.id\nGROUP BY c.title;" },
     { name: 'Two best', task: 'Show name and gpa for the top 2 students by gpa.', hint: 'Sort by gpa DESC (largest first), then LIMIT 2.', check: 'SELECT name, gpa FROM students WHERE gpa >= 3.5 ORDER BY gpa DESC LIMIT 2;', answer: "SELECT name, gpa\nFROM students\nWHERE gpa >= 3.5\nORDER BY gpa DESC\nLIMIT 2;" },
     { name: 'Databases students', task: "Show student name and course title for the Databases course.", hint: 'Join enrollments to students and courses, then WHERE c.title = \'Databases\'.', check: "SELECT s.name, c.title FROM enrollments e JOIN students s ON e.student_id = s.id JOIN courses c ON e.course_id = c.id WHERE c.title = 'Databases';", answer: "SELECT s.name, c.title\nFROM enrollments e\nJOIN students s ON e.student_id = s.id\nJOIN courses c ON e.course_id = c.id\nWHERE c.title = 'Databases';" }
+  ];
+
+  var QUOTES = [
+    'One query a day keeps the streak alive.',
+    'Small steps every day beat one big step once.',
+    'You do not have to be perfect. You just have to show up.',
+    'Every expert was once a beginner who refused to quit.',
+    'Five minutes today is better than zero minutes tomorrow.',
+    'Consistency turns practice into progress.',
+    'A streak is built one day at a time.',
+    'Hard queries get easy when you practice daily.',
+    'Do not break the chain. Solve one more question.',
+    'Progress is silent, but it is real.',
+    'Your future self thanks you for today\'s effort.',
+    'Mistakes are proof that you are trying.',
+    'One good habit can change everything.',
+    'Start small. Stay regular. Grow big.'
   ];
 
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
@@ -1393,12 +1411,51 @@
         dailyState.date = typeof saved.date === 'string' ? saved.date : '';
         dailyState.done = !!saved.done;
         dailyState.answer = typeof saved.answer === 'string' ? saved.answer : '';
+        dailyState.doneDates = saved.doneDates && typeof saved.doneDates === 'object' ? saved.doneDates : {};
+        if (dailyState.date && dailyState.done) { dailyState.doneDates[dailyState.date] = true; }
       }
     } catch (e) { /* ignore */ }
   }
   function saveDailyState() {
     try { window.localStorage.setItem(DAILY_KEY, JSON.stringify(dailyState)); } catch (e) { /* ignore */ }
   }
+  function dailyDaysNumber(key) {
+    var parts = String(key || '').split('-');
+    return Math.floor(Date.UTC(Number(parts[0]) || 0, (Number(parts[1]) || 1) - 1, Number(parts[2]) || 0) / 86400000);
+  }
+  function dailyKeyFromDays(days) {
+    var d = new Date(days * 86400000);
+    return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+  }
+  function renderDailyQuote() {
+    if (!els.dailyQuote || !QUOTES.length) { return; }
+    var days = dailyDaysNumber(dailyKey());
+    var idx = ((days + 3) % QUOTES.length + QUOTES.length) % QUOTES.length;
+    els.dailyQuote.textContent = QUOTES[idx];
+  }
+  function computeDailyStreak() {
+    var today = dailyDaysNumber(dailyKey());
+    var start = null;
+    if (dailyState.doneDates[dailyKeyFromDays(today)]) { start = today; }
+    else if (dailyState.doneDates[dailyKeyFromDays(today - 1)]) { start = today - 1; }
+    if (start === null) { return 0; }
+    var count = 0;
+    var cursor = start;
+    while (dailyState.doneDates[dailyKeyFromDays(cursor)]) { count++; cursor--; }
+    return count;
+  }
+  function renderDailyStreak() {
+    var count = computeDailyStreak();
+    var label = count + (count === 1 ? ' day streak' : ' days streak');
+    var pills = document.querySelectorAll('.streak-pill');
+    Array.prototype.forEach.call(pills, function (pill) {
+      pill.classList.toggle('is-zero', count === 0);
+      pill.setAttribute('aria-label', 'Streak: ' + label);
+      var text = pill.querySelector('.streak-text');
+      if (text) { text.textContent = label; }
+    });
+  }
+
   function renderDailyExpected(item) {
     if (!els.dailyExpected || !item) { return; }
     try {
@@ -1466,6 +1523,8 @@
       else { setMessage(els.dailyMsg, '', 'info'); }
     }
     updateDailyCountdown();
+    renderDailyQuote();
+    renderDailyStreak();
     renderDailyExpected(item);
   }
   function saveDailyAnswer() {
@@ -1503,7 +1562,10 @@
         dailyState.date = cur.key;
         dailyState.done = true;
         dailyState.answer = els.dailyAnswer.value;
+        if (!dailyState.doneDates) { dailyState.doneDates = {}; }
+        dailyState.doneDates[cur.key] = true;
         saveDailyState();
+        renderDailyStreak();
         if (els.dailyDoneBadge) { els.dailyDoneBadge.hidden = false; }
         if (els.dailyTeaserState) { els.dailyTeaserState.textContent = 'Done for today. Come back at 12:00 am for a new one.'; }
         setMessage(els.dailyMsg, 'Correct. You finished today\'s question. Come back tomorrow at 12:00 am for a new question.', 'ok');
@@ -1557,6 +1619,8 @@
   function initDaily() {
     if (!els.dailyTask) { return; }
     loadDailyState();
+    renderDailyQuote();
+    renderDailyStreak();
     renderDaily();
     scheduleDailyRollover();
     var checkBtn = document.getElementById('btn-check-daily');
