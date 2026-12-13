@@ -1769,3 +1769,9 @@ html, body { overflow-x: hidden; }
   .learn-card-list--topics { max-height: none; }
   .practice-sections { margin-top: 10px; }
 }
+
+/* Expected result always visible */
+.practice-expected-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.practice-expected-head .panel-label{margin:0;}
+.practice-expected-note{font-size:12px;margin:4px 0 8px;}
+.practice-expected-section .table-wrap{overflow-x:auto;}

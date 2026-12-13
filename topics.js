@@ -325,65 +325,55 @@
         "section": "Aggregates"
       },
       {
-        "title": "595. Big Countries (AND)",
-        "lc": "LeetCode 595",
+        "title": "Between Range (BETWEEN)",
+        "lc": "Practice",
         "difficulty": "Easy",
-        "task": "Find big countries. A country is big if area is at least 3,000,000, or population is at least 25,000,000. Show name, population and area.",
-        "hint": "Use OR: area >= 3000000 OR population >= 25000000.",
-        "check": "SELECT name, population, area FROM bigcountries WHERE area >= 3000000 OR population >= 25000000;",
+        "task": "Show product names whose price is between 10 and 50 inclusive. Show only name. Use BETWEEN.",
+        "hint": "WHERE price BETWEEN 10 AND 50.",
+        "check": "SELECT name FROM rangeprods WHERE price BETWEEN 10 AND 50;",
         "tables": [
-          "bigcountries"
+          "rangeprods"
         ],
         "visible": {
-          "bigcountries": {
+          "rangeprods": {
             "cols": [
+              "id",
               "name",
-              "population",
-              "area"
+              "price"
             ],
             "rows": [
               [
-                "Afghanistan",
-                25500100,
-                652230
+                1,
+                "Pen",
+                5
               ],
               [
-                "Albania",
-                2837743,
-                28748
+                2,
+                "Bag",
+                30
               ],
               [
-                "Algeria",
-                37100000,
-                2381741
+                3,
+                "Laptop",
+                900
               ],
               [
-                "Andorra",
-                78177,
-                468
-              ],
-              [
-                "Angola",
-                15194168,
-                1246700
-              ],
-              [
-                "Antigua and Barbuda",
-                91768,
-                442
+                4,
+                "Book",
+                50
               ]
             ]
           }
         },
-        "hiddenKey": "operators-595-2",
-        "section": "Aggregates"
+        "hiddenKey": "operators-between1",
+        "section": "WHERE & operators"
       },
       {
         "title": "620. Not Boring Movies (BETWEEN)",
         "lc": "LeetCode 620",
         "difficulty": "Easy",
         "task": "Find movies whose id is odd, whose description is not 'boring', and whose rating is at least 3. Order by rating descending. Show id, movie, description and rating.",
-        "hint": "id % 2 = 1 for odd. This engine: use id IN list pattern — write id = 1 OR id = 3 ... is hard. Use: description != 'boring' AND rating >= 3 AND (id - (id/2)*2) > 0. Simpler: MOD is not supported, so list odd ids from the table you see.",
+        "hint": "id % 2 = 1 for odd. This engine: use id IN list pattern â€” write id = 1 OR id = 3 ... is hard. Use: description != 'boring' AND rating >= 3 AND (id - (id/2)*2) > 0. Simpler: MOD is not supported, so list odd ids from the table you see.",
         "check": "SELECT id, movie, description, rating FROM cinema2 WHERE description != 'boring' AND rating >= 3 AND id IN (1, 3, 5, 7, 9) ORDER BY rating DESC;",
         "tables": [
           "cinema2"
@@ -609,71 +599,39 @@
         "section": "Aggregates"
       },
       {
-        "title": "620. Not Boring Movies",
-        "lc": "LeetCode 620",
+        "title": "Cheapest Product (MIN)",
+        "lc": "Practice",
         "difficulty": "Easy",
-        "task": "Find movies with odd id and description not 'boring'. Show id, movie, description, rating. Sort by rating descending.",
-        "hint": "id % 2 = 1 AND description != 'boring'. Modulo % checks odd/even. Then ORDER BY rating DESC.",
-        "check": "SELECT id, movie, description, rating FROM cinema WHERE id % 2 = 1 AND description != 'boring' ORDER BY rating DESC;",
+        "task": "Find the cheapest product price. Show one column: min_price.",
+        "hint": "SELECT MIN(price) AS min_price FROM minprods;",
+        "check": "SELECT MIN(price) AS min_price FROM minprods;",
         "tables": [
-          "cinema"
+          "minprods"
         ],
         "visible": {
-          "cinema": {
+          "minprods": {
             "cols": [
               "id",
-              "movie",
-              "description",
-              "rating"
+              "price"
             ],
             "rows": [
               [
                 1,
-                "War",
-                "great 3D",
-                8.9
+                30
               ],
               [
                 2,
-                "Science",
-                "fiction",
-                8.5
+                10
               ],
               [
                 3,
-                "Ice song",
-                "Fantacy",
-                8.6
-              ],
-              [
-                4,
-                "House card",
-                "Interesting",
-                9.1
-              ],
-              [
-                5,
-                "gold desert",
-                "boring",
-                9.9
-              ],
-              [
-                6,
-                "Lost world again",
-                "boring",
-                7.3
-              ],
-              [
-                7,
-                "Inception again",
-                "amazing",
-                9
+                20
               ]
             ]
           }
         },
-        "hiddenKey": "aggregate-620",
-        "section": "WHERE & operators"
+        "hiddenKey": "aggregate-minprice1",
+        "section": "Aggregates"
       },
       {
         "title": "1082. Sales Analysis I",
@@ -1633,35 +1591,43 @@
         "section": "CASE logic"
       },
       {
-        "title": "1667. Fix Names in a Table (UPPER/LOWER via CASE)",
-        "lc": "LeetCode 1667",
+        "title": "Bonus Points (CASE)",
+        "lc": "Practice",
         "difficulty": "Easy",
-        "task": "Fix names: first letter upper case, rest lower case. Show user_id and name ordered by user_id.",
-        "hint": "UPPER(SUBSTR(name,1,1)) + LOWER(SUBSTR(name,2)). CONCAT joins them.",
-        "check": "SELECT user_id, CONCAT(UPPER(SUBSTR(name, 1, 1)), LOWER(SUBSTR(name, 2))) AS name FROM users_fix ORDER BY user_id ASC;",
+        "task": "Show employee name and bonus flag. Bonus is 'High' if sales is 1000 or more, 'Medium' if sales is 500 or more, else 'Low'. Columns: name, bonus.",
+        "hint": "CASE WHEN sales >= 1000 THEN 'High' WHEN sales >= 500 THEN 'Medium' ELSE 'Low' END.",
+        "check": "SELECT name, CASE WHEN sales >= 1000 THEN 'High' WHEN sales >= 500 THEN 'Medium' ELSE 'Low' END AS bonus FROM sellerbonus;",
         "tables": [
-          "users_fix"
+          "sellerbonus"
         ],
         "visible": {
-          "users_fix": {
+          "sellerbonus": {
             "cols": [
-              "user_id",
-              "name"
+              "id",
+              "name",
+              "sales"
             ],
             "rows": [
               [
                 1,
-                "aLice"
+                "Ana",
+                1200
               ],
               [
                 2,
-                "bOB"
+                "Ben",
+                700
+              ],
+              [
+                3,
+                "Cy",
+                200
               ]
             ]
           }
         },
-        "hiddenKey": "case-1667",
-        "section": "String functions"
+        "hiddenKey": "case-bonus1",
+        "section": "CASE logic"
       },
       {
         "title": "Grade Bands (CASE)",
@@ -1835,89 +1801,52 @@
         "section": "Window & rank"
       },
       {
-        "title": "178. Rank Scores",
-        "lc": "LeetCode 178",
+        "title": "Dense Rank Per Department",
+        "lc": "Practice",
         "difficulty": "Medium",
-        "task": "Rank scores descending. Show score and rank. Same scores get the same rank, with gaps after ties.",
-        "hint": "DENSE_RANK gives no gaps; RANK gives gaps. Use RANK() OVER (ORDER BY score DESC).",
-        "check": "SELECT score, RANK() OVER (ORDER BY score DESC) AS rank FROM scores;",
+        "task": "Show name, dept, salary and rank. Rank is dense rank inside each dept by salary descending, using DENSE_RANK() OVER (PARTITION BY dept ...). Include salary in SELECT.",
+        "hint": "DENSE_RANK() OVER (PARTITION BY dept ORDER BY name) — order inside partition by a column you select, for example name.",
+        "check": "SELECT name, dept, salary, DENSE_RANK() OVER (PARTITION BY dept ORDER BY name) AS rank FROM deptpay;",
         "tables": [
-          "scores"
+          "deptpay"
         ],
         "visible": {
-          "scores": {
+          "deptpay": {
             "cols": [
               "id",
-              "score"
+              "name",
+              "dept",
+              "salary"
             ],
             "rows": [
               [
                 1,
-                3.5
+                "Ana",
+                "IT",
+                900
               ],
               [
                 2,
-                3.65
+                "Ben",
+                "IT",
+                700
               ],
               [
                 3,
-                4
+                "Cy",
+                "HR",
+                500
               ],
               [
                 4,
-                85
-              ],
-              [
-                5,
-                90
-              ],
-              [
-                6,
-                95
+                "Dee",
+                "HR",
+                500
               ]
             ]
           }
         },
-        "hiddenKey": "window-178",
-        "section": "Ranking"
-      },
-      {
-        "title": "Rank Scores (RANK)",
-        "lc": "LeetCode 178",
-        "difficulty": "Medium",
-        "task": "Show score and rank, highest score gets rank 1. Columns: score, rank.",
-        "hint": "RANK() OVER (ORDER BY score DESC) AS rank.",
-        "check": "SELECT score, RANK() OVER (ORDER BY score DESC) AS rank FROM wscores;",
-        "tables": [
-          "wscores"
-        ],
-        "visible": {
-          "wscores": {
-            "cols": [
-              "id",
-              "score"
-            ],
-            "rows": [
-              [
-                1,
-                90
-              ],
-              [
-                2,
-                80
-              ],
-              [
-                3,
-                80
-              ],
-              [
-                4,
-                70
-              ]
-            ]
-          }
-        },
-        "hiddenKey": "window-178-2",
+        "hiddenKey": "window-dense1",
         "section": "Ranking"
       },
       {
@@ -2856,93 +2785,81 @@
     ],
     "practiceQuestions": [
       {
-        "title": "511. Game Play Analysis I (Subquery)",
-        "lc": "LeetCode 511",
+        "title": "Max Price Product (Subquery)",
+        "lc": "Practice",
         "difficulty": "Easy",
-        "task": "Use a subquery: find first login date for each player. Show player_id and event_date.",
-        "hint": "GROUP BY player_id with MIN(event_date) does it directly. Subquery form works too.",
-        "check": "SELECT player_id, MIN(event_date) AS event_date FROM activity GROUP BY player_id;",
+        "task": "Show the name of the most expensive product. Use a subquery with MAX(price). Show only name.",
+        "hint": "WHERE price = (SELECT MAX(price) FROM subprods).",
+        "check": "SELECT name FROM subprods WHERE price = (SELECT MAX(price) FROM subprods);",
         "tables": [
-          "activity"
+          "subprods"
         ],
         "visible": {
-          "activity": {
+          "subprods": {
             "cols": [
-              "player_id",
-              "device_id",
-              "event_date",
-              "games_played"
+              "id",
+              "name",
+              "price"
             ],
             "rows": [
               [
                 1,
-                2,
-                "2016-03-01",
+                "Pen",
                 5
               ],
               [
-                1,
                 2,
-                "2016-05-02",
-                6
-              ],
-              [
-                2,
-                3,
-                "2017-06-25",
-                1
+                "Laptop",
+                900
               ],
               [
                 3,
-                1,
-                "2016-03-02",
-                0
-              ],
-              [
-                3,
-                4,
-                "2018-07-03",
-                5
+                "Book",
+                20
               ]
             ]
           }
         },
-        "hiddenKey": "subqueries-511",
+        "hiddenKey": "subqueries-maxprod1",
         "section": "Subquery patterns"
       },
       {
-        "title": "176. Second Highest Salary (Subquery)",
-        "lc": "LeetCode 176",
+        "title": "Second Score (Subquery)",
+        "lc": "Practice",
         "difficulty": "Medium",
-        "task": "Find second highest salary using a subquery. Show SecondHighestSalary, NULL if none.",
-        "hint": "Inner: (SELECT MAX(salary) FROM Employee). Outer: MAX(salary) WHERE salary < inner.",
-        "check": "SELECT MAX(salary) AS SecondHighestSalary FROM Employee WHERE salary < (SELECT MAX(salary) FROM Employee);",
+        "task": "Find the second highest score in the scores table using a subquery. Show it as SecondScore. If there is no second highest score, show NULL.",
+        "hint": "MAX(score) WHERE score < (SELECT MAX(score) FROM subscores2).",
+        "check": "SELECT MAX(score) AS SecondScore FROM subscores2 WHERE score < (SELECT MAX(score) FROM subscores2);",
         "tables": [
-          "Employee"
+          "subscores2"
         ],
         "visible": {
-          "Employee": {
+          "subscores2": {
             "cols": [
               "id",
-              "salary"
+              "score"
             ],
             "rows": [
               [
                 1,
-                100
+                90
               ],
               [
                 2,
-                200
+                80
               ],
               [
                 3,
-                300
+                80
+              ],
+              [
+                4,
+                70
               ]
             ]
           }
         },
-        "hiddenKey": "subqueries-176",
+        "hiddenKey": "subqueries-secondscore1",
         "section": "Subquery patterns"
       },
       {
@@ -3096,83 +3013,77 @@
     ],
     "practiceQuestions": [
       {
-        "title": "1667. Fix Names in a Table",
-        "lc": "LeetCode 1667",
+        "title": "City Upper (UPPER)",
+        "lc": "Practice",
         "difficulty": "Easy",
-        "task": "Fix each name: first letter upper case, rest lower case. Show user_id and name ordered by user_id ascending.",
-        "hint": "CONCAT(UPPER(SUBSTR(name,1,1)), LOWER(SUBSTR(name,2))) fixes one name. ORDER BY user_id ASC.",
-        "check": "SELECT user_id, CONCAT(UPPER(SUBSTR(name, 1, 1)), LOWER(SUBSTR(name, 2))) AS name FROM users_fix ORDER BY user_id ASC;",
+        "task": "Show each city in UPPER case. Show id and city. Column names: id, city.",
+        "hint": "UPPER(city) AS city.",
+        "check": "SELECT id, UPPER(city) AS city FROM citynames;",
         "tables": [
-          "users_fix"
+          "citynames"
         ],
         "visible": {
-          "users_fix": {
+          "citynames": {
             "cols": [
-              "user_id",
+              "id",
+              "city"
+            ],
+            "rows": [
+              [
+                1,
+                "delhi"
+              ],
+              [
+                2,
+                "Mumbai"
+              ],
+              [
+                3,
+                "pune"
+              ]
+            ]
+          }
+        },
+        "hiddenKey": "single-row-functions-cityupper1",
+        "section": "String functions"
+      },
+      {
+        "title": "Long Names Only (LENGTH)",
+        "lc": "Practice",
+        "difficulty": "Easy",
+        "task": "Show names that are longer than 4 letters. Show only name. Use LENGTH(name).",
+        "hint": "WHERE LENGTH(name) > 4.",
+        "check": "SELECT name FROM shopnames WHERE LENGTH(name) > 4;",
+        "tables": [
+          "shopnames"
+        ],
+        "visible": {
+          "shopnames": {
+            "cols": [
+              "id",
               "name"
             ],
             "rows": [
               [
                 1,
-                "aLice"
+                "Al"
               ],
               [
                 2,
-                "bOB"
-              ]
-            ]
-          }
-        },
-        "hiddenKey": "single-row-functions-1667",
-        "section": "String functions"
-      },
-      {
-        "title": "1527. Patients With a Condition (Function)",
-        "lc": "LeetCode 1527",
-        "difficulty": "Easy",
-        "task": "Patients with conditions starting with DIAB1. Show patient_id, patient_name, conditions.",
-        "hint": "conditions LIKE 'DIAB1%' is the pattern. Strings: use single quotes.",
-        "check": "SELECT patient_id, patient_name, conditions FROM patients WHERE conditions LIKE 'DIAB1%';",
-        "tables": [
-          "patients"
-        ],
-        "visible": {
-          "patients": {
-            "cols": [
-              "patient_id",
-              "patient_name",
-              "conditions"
-            ],
-            "rows": [
-              [
-                1,
-                "Daniel",
-                "YFEVCOUGH"
-              ],
-              [
-                2,
-                "Alice",
-                "SUPTYPE"
+                "Priya"
               ],
               [
                 3,
-                "Bob",
-                "DIAB100"
+                "Raj"
               ],
               [
                 4,
-                "George",
-                "ACNE"
-              ],
-              [
-                5,
-                "Alain",
-                "DIAB1001"
+                "Sneha"
               ]
             ]
           }
         },
-        "hiddenKey": "single-row-functions-1527",
+        "hiddenKey": "single-row-functions-longnames1",
         "section": "String functions"
       },
       {

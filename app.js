@@ -1211,7 +1211,7 @@
         ? tableHTML(cols, rows, 'small') + '<p class="muted">' + rows.length + ' row' + plural(rows.length) + '</p>'
         : '<p class="empty-note">The expected result has no rows.</p>';
     } catch (e) {
-      els.practiceExpected.innerHTML = '<p class="empty-note">Expected result is not available.</p>';
+      els.practiceExpected.innerHTML = '<p class="empty-note">Expected result could not be made for this question.</p>';
     }
   }
   function openLearn() {
@@ -1269,7 +1269,7 @@
     else if (id === 'btn-practice-next') { savePracticeAnswer(); taskIndex = clampLearnIndex(taskIndex + 1, TASKS.length); showTask(); }
     else if (id === 'btn-check-task') { checkTask(); }
     else if (id === 'btn-practice-reset') { resetTaskAnswer(); }
-    else if (id === 'btn-show-solution') { showSolution(); }
+    else if (id === 'btn-toggle-expected') { togglePracticeExpected(); }
     else if (id === 'btn-practice-load') { loadTask(); }
     else if (id === 'btn-practice-to-lessons') { setLearnTab('lessons'); showLesson(); }
   }
@@ -1570,6 +1570,10 @@
     if (els.practiceResults) { els.practiceResults.hidden = true; }
     if (els.practiceOutput) { els.practiceOutput.innerHTML = ''; }
     if (els.practiceTests) { els.practiceTests.innerHTML = ''; }
+    var expWrap = document.getElementById('practice-expected-wrap');
+    var expBtn = document.getElementById('btn-toggle-expected');
+    if (expWrap) { expWrap.hidden = false; }
+    if (expBtn) { expBtn.textContent = 'Hide expected result'; expBtn.setAttribute('aria-expanded', 'true'); }
     replayAnim(els.practiceDetail, 'detail-in');
     renderPracticeTables(t);
     renderExpected(t);
@@ -1584,7 +1588,13 @@
     var t = TASKS[taskIndex];
     if (!t) { return; }
     savePracticeAnswer();
-    goToPlayground(els.practiceAnswer && els.practiceAnswer.value.trim() ? els.practiceAnswer.value : t.answer);
+    var current = els.practiceAnswer ? els.practiceAnswer.value.trim() : '';
+    if (!current) {
+      if (els.practiceMsg) { setMessage(els.practiceMsg, 'Write your query first, then press Try in playground. No solution is shown.', 'info'); }
+      if (els.practiceAnswer) { els.practiceAnswer.focus(); }
+      return;
+    }
+    goToPlayground(current);
   }
   function resetTaskAnswer() {
     if (els.practiceAnswer) { els.practiceAnswer.value = ''; }
@@ -1594,12 +1604,17 @@
     if (els.practiceAnswer) { els.practiceAnswer.focus(); }
   }
   function showSolution() {
-    var t = TASKS[taskIndex];
-    if (!t) { return; }
-    if (els.practiceAnswer) { els.practiceAnswer.value = t.answer; }
-    learnState.answers[String(taskIndex)] = t.answer;
-    saveLearnState();
-    if (els.practiceMsg) { setMessage(els.practiceMsg, 'Solution shown. Press Check answer, then try to write it yourself.', 'info'); }
+    // No solution query is shown in Practice. The expected result table is visible above.
+    if (els.practiceMsg) { setMessage(els.practiceMsg, 'Look at the expected result table above. Write a query that gives that result.', 'info'); }
+  }
+  function togglePracticeExpected() {
+    var wrap = document.getElementById('practice-expected-wrap');
+    var btn = document.getElementById('btn-toggle-expected');
+    if (!wrap || !btn) { return; }
+    var open = !wrap.hidden;
+    wrap.hidden = open;
+    btn.textContent = open ? 'Show expected result' : 'Hide expected result';
+    btn.setAttribute('aria-expanded', String(!open));
   }
   function savePracticeAnswer() {
     if (!els.practiceAnswer) { return; }

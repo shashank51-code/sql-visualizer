@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SQL Visualizer — run a query in your browser</title>
   <meta name="description" content="Write a SQL query and see the rows. Use the ready tables, create your own table, or change data with INSERT and UPDATE.">
-  <link rel="stylesheet" href="styles.css?v=59">
+  <link rel="stylesheet" href="styles.css?v=60">
 </head>
 <body>
   <header class="site-header">
@@ -367,6 +367,16 @@
                 <p class="panel-label">Tables for this question</p>
                 <div id="practice-tables"></div>
               </div>
+              <div class="practice-section practice-expected-section">
+                <div class="practice-expected-head">
+                  <p class="panel-label">Expected result</p>
+                  <button type="button" class="btn small ghost" id="btn-toggle-expected" aria-expanded="true" aria-controls="practice-expected-wrap">Hide expected result</button>
+                </div>
+                <p class="muted practice-expected-note">This is the result on the visible table. Your answer must match this table.</p>
+                <div id="practice-expected-wrap">
+                  <div id="practice-expected"></div>
+                </div>
+              </div>
               <div class="practice-section">
                 <label class="panel-label" for="practice-answer">Your query</label>
                 <textarea id="practice-answer" class="sql-input practice-answer" rows="5" spellcheck="false" placeholder="SELECT ..."></textarea>
@@ -378,7 +388,6 @@
               <div class="learn-detail-actions practice-actions">
                 <button type="button" class="btn small primary" id="btn-check-task">Check answer</button>
                 <button type="button" class="btn small" id="btn-practice-run">Run query</button>
-                <button type="button" class="btn small" id="btn-show-solution">Show solution</button>
                 <button type="button" class="btn small" id="btn-practice-reset">Clear</button>
                 <button type="button" class="btn small" id="btn-practice-load">Try in playground</button>
               </div>
@@ -393,10 +402,6 @@
                   <div id="practice-output"></div>
                 </div>
                 <div class="practice-result-grid">
-                  <div class="practice-result-card">
-                    <p class="panel-label">Expected output</p>
-                    <div id="practice-expected"></div>
-                  </div>
                   <div class="practice-result-card practice-tests-card">
                     <p class="panel-label">Hidden tests</p>
                     <div id="practice-tests"></div>
@@ -415,7 +420,7 @@
 
   <script src="engine.js"></script>
   <script src="sql-advanced.js?v=4"></script>
-  <script src="topics.js?v=59"></script>
-  <script src="app.js?v=59"></script>
+  <script src="topics.js?v=60"></script>
+  <script src="app.js?v=60"></script>
 </body>
 </html>
