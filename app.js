@@ -13,7 +13,7 @@
   var myTables = [];
   var draft = null;
   var savedQuery = null;
-  var viz = { cards: [], flows: [], chips: [], links: [], index: -1, playing: false, timer: null, speed: '1', sql: '', output: null };
+  var viz = { cards: [], flows: [], chips: [], links: [], index: -1, playing: false, timer: null, speed: '1', sql: '', output: null, fromPractice: false };
 
   var NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
   var KEYWORDS = ['SELECT', 'FROM', 'WHERE', 'GROUP', 'ORDER', 'HAVING', 'JOIN', 'TABLE',
@@ -87,6 +87,7 @@
     els.practiceResults = document.getElementById('practice-results');
     els.practiceTests = document.getElementById('practice-tests');
     els.practiceDetail = document.getElementById('practice-detail');
+    els.practiceVizBtn = document.getElementById('btn-practice-viz');
     els.practiceSections = document.getElementById('practice-sections');
     els.learnProgressText = document.getElementById('learn-progress-text');
     els.learnProgressFill = document.getElementById('learn-progress-fill');
@@ -192,12 +193,7 @@
     els.dataRows.addEventListener('click', onRowClick);
 
     document.getElementById('btn-visualize').addEventListener('click', openViz);
-    document.getElementById('btn-viz-back').addEventListener('click', function () {
-      vizStop();
-      hideViz();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      els.sql.focus();
-    });
+    document.getElementById('btn-viz-back').addEventListener('click', closeViz);
     els.vizPlay.addEventListener('click', toggleVizPlay);
     document.getElementById('btn-viz-next').addEventListener('click', function () { vizStop(); vizShow(viz.index + 1); });
     document.getElementById('btn-viz-prev').addEventListener('click', function () { vizStop(); vizShow(viz.index - 1); });
@@ -402,6 +398,7 @@
 
   function hideViz() {
     vizStop();
+    if (document.body) { document.body.classList.remove('has-viz'); }
     els.vizPanel.hidden = true;
     els.vizTrack.innerHTML = '';
     els.vizMap.innerHTML = '';
@@ -657,10 +654,53 @@
   function openViz() {
     if (!viz.cards.length && viz.output) { buildViz(viz.output, viz.sql); }
     if (!viz.cards.length) { return; }
+    viz.fromPractice = false;
+    if (els.vizQuery) { els.vizQuery.textContent = viz.sql || ''; }
+    var backBtn = document.getElementById('btn-viz-back');
+    if (backBtn) { backBtn.textContent = 'Back to dashboard'; }
     els.vizPanel.hidden = false;
+    document.body.classList.remove('has-viz');
     vizStop();
     vizShow(0);
     scrollToPanel(els.vizPanel);
+  }
+  function openPracticeViz() {
+    var t = TASKS[taskIndex];
+    if (!t) { return; }
+    savePracticeAnswer();
+    var userSql = els.practiceAnswer ? els.practiceAnswer.value.trim() : '';
+    if (!userSql) { setMessage(els.practiceMsg, 'Write a query first, then press Visualize.', 'bad'); if (els.practiceAnswer) { els.practiceAnswer.focus(); } return; }
+    try {
+      var got = runWithData(userSql, t.visible || {});
+      if (!got || !got.steps || !got.steps.length) { setMessage(els.practiceMsg, 'This query has no steps to show. Press Run query to see the result.', 'info'); return; }
+      buildViz(got, userSql);
+      viz.fromPractice = true;
+      if (els.vizQuery) { els.vizQuery.textContent = userSql; }
+      var backBtn2 = document.getElementById('btn-viz-back');
+      if (backBtn2) { backBtn2.textContent = 'Back to practice'; }
+      els.vizPanel.hidden = false;
+      document.body.classList.add('has-viz');
+      vizStop();
+      vizShow(0);
+      scrollToPanel(els.vizPanel);
+    } catch (e) {
+      setMessage(els.practiceMsg, 'That query has an error: ' + (e.message || String(e)), 'bad');
+    }
+  }
+  function closeViz() {
+    vizStop();
+    document.body.classList.remove('has-viz');
+    hideViz();
+    if (viz.fromPractice) {
+      viz.fromPractice = false;
+      if (!els.learnPanel || els.learnPanel.hidden) { showPanel('learn'); setLearnTab('practice'); }
+      else { setLearnTab('practice'); }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (els.practiceAnswer) { els.practiceAnswer.focus(); }
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (els.sql) { els.sql.focus(); }
+    }
   }
 
   function vizShow(index) {
@@ -3355,6 +3395,7 @@
     else if (id === 'btn-item-done') { toggleLessonItemDone(); }
     else if (id === 'btn-practice-hint') { togglePracticeHint(); }
     else if (id === 'btn-practice-run') { runPracticeQuery(); }
+    else if (id === 'btn-practice-viz') { openPracticeViz(); }
     else if (id === 'btn-practice-prev') { savePracticeAnswer(); taskIndex = clampLearnIndex(taskIndex - 1, TASKS.length); showTask(); }
     else if (id === 'btn-practice-next') { savePracticeAnswer(); taskIndex = clampLearnIndex(taskIndex + 1, TASKS.length); showTask(); }
     else if (id === 'btn-check-task') { checkTask(); }
@@ -3513,7 +3554,16 @@
   function renderLessonItems(les) {
     if (!els.lessonItems) return;
     var items = les.items || [];
-    if (!items.length) { els.lessonItems.hidden = true; els.lessonItems.innerHTML = ''; if (els.lessonMainExample) els.lessonMainExample.hidden = false; return; }
+    var detailHost = document.getElementById('lesson-detail');
+    var simpleBox = detailHost ? detailHost.querySelector('.learn-simple-box') : null;
+    var simpleLayers = detailHost ? detailHost.querySelector('[data-simple-layers]') : null;
+    if (!items.length) {
+      els.lessonItems.hidden = true; els.lessonItems.innerHTML = '';
+      if (els.lessonMainExample) els.lessonMainExample.hidden = false;
+      if (detailHost && simpleBox && els.lessonItems) { detailHost.insertBefore(simpleBox, els.lessonItems); }
+      if (detailHost && simpleLayers && els.lessonItems) { detailHost.insertBefore(simpleLayers, els.lessonItems); }
+      return;
+    }
     els.lessonItems.hidden = false;
     if (els.lessonMainExample) els.lessonMainExample.hidden = true;
     if (lessonItemIndex >= items.length) lessonItemIndex = 0;
@@ -3527,10 +3577,12 @@
     }).join('');
     var done = isItemDone(lessonIndex, lessonItemIndex);
     els.lessonItems.innerHTML =
+      '<p class="panel-label op-cards-label">Subtopics</p>' +
       '<div class="op-cards">'+cards+'</div>' +
       '<div class="op-detail">' +
         '<div class="learn-detail-top"><span class="learn-kicker">'+escapeHTML(active.title)+'</span>' +
         '<span class="learn-done-badge"'+(done?'':' hidden')+'>Done</span></div>' +
+        '<div class="op-simple-slot" data-op-simple-slot></div>' +
         '<p class="learn-detail-text">'+escapeHTML(shorten10(active.explanation||'', ''))+'</p>' +
         '<div class="learn-block"><p class="panel-label">Where to use</p><p class="learn-detail-text learn-block-text">'+escapeHTML(shorten10(active.whereToUse||'', ''))+'</p></div>' +
         '<div class="learn-example"><div class="learn-example-head"><span class="panel-label">Example query</span>' +
@@ -3543,13 +3595,20 @@
         '</div>' +
       '</div>';
     els.lessonCode = document.getElementById('lesson-code');
-    var detailHost = document.getElementById('lesson-detail');
     if (detailHost) {
       var ids = currentLessonIds();
       var data = simpleDataFor(ids);
-      var st = detailHost.querySelector('#lesson-simple-text');
+      var slot = els.lessonItems.querySelector('[data-op-simple-slot]');
+      if (simpleBox) {
+        if (slot) { slot.appendChild(simpleBox); }
+        else { els.lessonItems.insertBefore(simpleBox, els.lessonItems.querySelector('.op-detail')); }
+      }
+      if (simpleLayers) {
+        if (slot) { slot.appendChild(simpleLayers); }
+        else if (simpleBox && simpleBox.parentNode) { simpleBox.parentNode.insertBefore(simpleLayers, simpleBox.nextSibling); }
+      }
+      var st = (simpleBox || detailHost).querySelector('#lesson-simple-text');
       if (st) { st.textContent = conceptIcon(data.simple) + data.simple; }
-      ensureSimpleLayers(detailHost);
       renderSimpleLayers(detailHost, data);
     }
   }

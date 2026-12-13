@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SQL Visualizer — run a query in your browser</title>
   <meta name="description" content="Write a SQL query and see the rows. Use the ready tables, create your own table, or change data with INSERT and UPDATE.">
-  <link rel="stylesheet" href="styles.css?v=62">
+  <link rel="stylesheet" href="styles.css?v=65">
 </head>
 <body>
   <header class="site-header">
@@ -177,7 +177,7 @@
         <button type="button" class="btn small primary" id="btn-daily-teaser-open">Open today's question</button>
       </section>
 
-      <section class="panel" id="query-panel" data-reveal
+      <section class="panel" id="query-panel" data-reveal>
         <p class="query-intro">Write a query, run it, and see the result. Press <kbd>Ctrl+Enter</kbd> to run.</p>
         <div class="panel-head">
           <label class="panel-label" for="sql-input">Your query</label>
@@ -206,7 +206,7 @@
         <div class="message" id="message" role="status" aria-live="polite"></div>
       </section>
 
-      <section class="panel" id="result-panel" data-reveal
+      <section class="panel" id="result-panel" data-reveal>
         <div class="panel-head">
           <h2>Result</h2>
           <div class="result-head-actions">
@@ -390,6 +390,7 @@
               <div class="learn-detail-actions practice-actions">
                 <button type="button" class="btn small primary" id="btn-check-task">Check answer</button>
                 <button type="button" class="btn small" id="btn-practice-run">Run query</button>
+                <button type="button" class="btn small primary" id="btn-practice-viz">Visualize</button>
                 <button type="button" class="btn small" id="btn-practice-reset">Clear</button>
                 <button type="button" class="btn small" id="btn-practice-load">Try in playground</button>
               </div>
@@ -422,7 +423,7 @@
 
   <script src="engine.js"></script>
   <script src="sql-advanced.js?v=4"></script>
-  <script src="topics.js?v=62"></script>
-  <script src="app.js?v=62"></script>
+  <script src="topics.js?v=65"></script>
+  <script src="app.js?v=65"></script>
 </body>
 </html>

@@ -1916,3 +1916,24 @@ body.in-subpage #learn-panel .learn-layout{ flex:1 1 auto; min-height:0; height:
   .simple-quiz.is-wrong{ background:#2a1210; }
 }
 @media (max-width:860px){ .simple-before-after{ grid-template-columns:1fr; gap:10px; } }
+
+/* Simple Words below subtopic name */
+.op-cards-label{margin:0 0 8px;}
+.op-simple-slot{display:grid;gap:16px;margin:0 0 4px;}
+.op-simple-slot .simple-layers{margin:0;}
+.op-simple-slot .learn-simple-box{margin:0;}
+
+/* Practice viz can open inside Learn */
+body.in-subpage.has-viz #viz-panel{display:block !important;}
+body.in-subpage.has-viz #learn-panel:not([hidden]){display:none !important;}
+/* Practice viz scrolls on phone and desktop */
+@media (max-width:860px){
+  body.in-subpage.has-viz{overflow-y:auto;}
+  body.in-subpage.has-viz .page{min-height:calc(100dvh - var(--header-h));}
+}
+@media (min-width:861px){
+  body.in-subpage.has-viz{overflow:hidden;}
+  body.in-subpage.has-viz .page{height:calc(100dvh - var(--header-h));overflow:hidden;}
+  body.in-subpage.has-viz #viz-panel{height:100%;overflow-y:auto;display:flex;flex-direction:column;}
+  body.in-subpage.has-viz #viz-track{flex:1 1 auto;min-height:0;overflow-y:auto;}
+}
