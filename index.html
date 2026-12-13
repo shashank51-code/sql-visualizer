@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SQL Visualizer — run a query in your browser</title>
   <meta name="description" content="Write a SQL query and see the rows. Use the ready tables, create your own table, or change data with INSERT and UPDATE.">
-  <link rel="stylesheet" href="styles.css?v=41">
+  <link rel="stylesheet" href="styles.css?v=42">
 </head>
 <body>
   <header class="site-header">
@@ -25,8 +25,8 @@
   <main id="main">
     <div class="view-head">
       <h1>SQL Playground</h1>
-      <p>Write any query, then press Run query. Press Ctrl+Enter to run it from the keyboard.</p>
-      <p class="view-note">You can read data with SELECT, and change data with CREATE TABLE, INSERT, UPDATE and DELETE.</p>
+      <p>Write a query, run it, and see the result. Press Ctrl+Enter to run.</p>
+      <p class="view-note">You can also create tables and change data. A new practice question waits for you below.</p>
     </div>
 
     <div class="page">
@@ -85,6 +85,38 @@
 
           <div class="message" id="new-table-message" role="status" aria-live="polite"></div>
         </form>
+      </section>
+
+      <section class="panel daily-panel" id="daily-panel" aria-labelledby="daily-title">
+        <div class="daily-head">
+          <div>
+            <p class="daily-eyebrow">Daily question</p>
+            <h2 id="daily-title"></h2>
+            <p class="muted" id="daily-date"></p>
+          </div>
+          <span class="learn-done-badge" id="daily-done-badge" hidden>Done today</span>
+        </div>
+        <p class="daily-task" id="daily-task"></p>
+        <div class="learn-hint-box">
+          <button type="button" class="btn small ghost learn-hint-toggle" id="btn-daily-hint" aria-expanded="false" aria-controls="daily-hint">Show hint</button>
+          <p class="learn-hint" id="daily-hint" hidden></p>
+        </div>
+        <label class="panel-label" for="daily-answer">Your answer</label>
+        <textarea id="daily-answer" class="sql-input learn-answer" rows="4" spellcheck="false" placeholder="SELECT ..."></textarea>
+        <div class="button-row learn-action-row">
+          <button type="button" class="btn small primary" id="btn-check-daily">Check answer</button>
+          <button type="button" class="btn small" id="btn-daily-solution">Show solution</button>
+          <button type="button" class="btn small" id="btn-daily-load">Try in playground</button>
+        </div>
+        <div class="message" id="daily-message" role="status" aria-live="polite"></div>
+        <div class="learn-expected">
+          <div class="learn-example-head">
+            <span class="panel-label">Expected result</span>
+            <span class="muted">Same columns and rows.</span>
+          </div>
+          <div id="daily-expected"></div>
+        </div>
+        <p class="hint" id="daily-note">New question at 12:00 am.</p>
       </section>
 
       <section class="panel" id="query-panel">
@@ -290,6 +322,6 @@
 
   <script src="engine.js"></script>
   <script src="sql-advanced.js?v=4"></script>
-  <script src="app.js?v=41"></script>
+  <script src="app.js?v=42"></script>
 </body>
 </html>

@@ -78,6 +78,15 @@
     els.learnProgressTrack = document.querySelector('.learn-progress-track');
     els.learnLessonsMeta = document.getElementById('learn-lessons-meta');
     els.learnPracticeMeta = document.getElementById('learn-practice-meta');
+    els.dailyTitle = document.getElementById('daily-title');
+    els.dailyDate = document.getElementById('daily-date');
+    els.dailyTask = document.getElementById('daily-task');
+    els.dailyHint = document.getElementById('daily-hint');
+    els.dailyAnswer = document.getElementById('daily-answer');
+    els.dailyMsg = document.getElementById('daily-message');
+    els.dailyExpected = document.getElementById('daily-expected');
+    els.dailyDoneBadge = document.getElementById('daily-done-badge');
+    els.dailyNote = document.getElementById('daily-note');
 
     els.tablesPanel = document.getElementById('tables-panel');
     els.tablesList = document.getElementById('tables-list');
@@ -112,6 +121,7 @@
     document.addEventListener('keydown', vizKeyboard);
     loadFromHash();
     initLearn();
+    initDaily();
     els.sql.addEventListener('keydown', function (event) {
       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
         event.preventDefault();
@@ -1319,6 +1329,196 @@
     }
   }
 
+
+  /* ---------------- daily question ---------------- */
+
+  var DAILY_KEY = 'sqlvis.daily.v1';
+  var dailyState = { date: '', done: false, answer: '' };
+  var dailyCurrentKey = '';
+  var dailyTimer = null;
+
+  var DAILY = [
+    { name: 'Leeds students', task: "Show all students from Leeds.", hint: "Use WHERE city = 'Leeds'. Text values use single quotes.", check: "SELECT * FROM students WHERE city = 'Leeds';", answer: "SELECT *\nFROM students\nWHERE city = 'Leeds';" },
+    { name: 'Low GPA', task: 'Show name and gpa for students with a gpa below 3.0.', hint: 'Use WHERE gpa < 3.0. Numbers do not need quotes.', check: 'SELECT name, gpa FROM students WHERE gpa < 3.0;', answer: "SELECT name, gpa\nFROM students\nWHERE gpa < 3.0;" },
+    { name: 'Top names', task: 'Show only the name of each student with a gpa of 3.5 or more.', hint: 'SELECT name, then WHERE gpa >= 3.5.', check: 'SELECT name FROM students WHERE gpa >= 3.5;', answer: "SELECT name\nFROM students\nWHERE gpa >= 3.5;" },
+    { name: 'Average GPA', task: 'Show the average gpa of all students as avg_gpa.', hint: 'AVG(gpa) works on all rows when there is no GROUP BY.', check: 'SELECT AVG(gpa) AS avg_gpa FROM students;', answer: 'SELECT AVG(gpa) AS avg_gpa\nFROM students;' },
+    { name: 'Lowest and highest', task: 'Show the minimum gpa as min_gpa and the maximum gpa as max_gpa.', hint: 'Use MIN(gpa) and MAX(gpa) in one SELECT.', check: 'SELECT MIN(gpa) AS min_gpa, MAX(gpa) AS max_gpa FROM students;', answer: 'SELECT MIN(gpa) AS min_gpa, MAX(gpa) AS max_gpa\nFROM students;' },
+    { name: 'Count all students', task: 'Count all students and call the count n.', hint: 'COUNT(*) counts rows. Use AS n to name it.', check: 'SELECT COUNT(*) AS n FROM students;', answer: 'SELECT COUNT(*) AS n\nFROM students;' },
+    { name: 'Each city once', task: 'Show each city once. Do not show a city more than once.', hint: 'DISTINCT removes duplicate values.', check: 'SELECT DISTINCT city FROM students;', answer: 'SELECT DISTINCT city\nFROM students;' },
+    { name: 'Two lowest', task: 'Show name and gpa for the two students with the lowest gpa.', hint: 'Sort by gpa with ASC (smallest first), then LIMIT 2.', check: 'SELECT name, gpa FROM students ORDER BY gpa ASC LIMIT 2;', answer: "SELECT name, gpa\nFROM students\nORDER BY gpa ASC\nLIMIT 2;" },
+    { name: 'Busy cities', task: 'Show city and count n for cities with at least 2 students.', hint: 'GROUP BY city, then HAVING COUNT(*) >= 2 keeps big groups.', check: 'SELECT city, COUNT(*) AS n FROM students GROUP BY city HAVING COUNT(*) >= 2;', answer: "SELECT city, COUNT(*) AS n\nFROM students\nGROUP BY city\nHAVING COUNT(*) >= 2;" },
+    { name: 'Safe GPA', task: 'Show name and gpa as shown_gpa. Use 0 when gpa is NULL.', hint: 'COALESCE(gpa, 0) returns the first value that is not NULL.', check: 'SELECT name, COALESCE(gpa, 0) AS shown_gpa FROM students;', answer: 'SELECT name, COALESCE(gpa, 0) AS shown_gpa\nFROM students;' },
+    { name: 'Names from A', task: "Show the name of each student whose name starts with A.", hint: "LIKE 'A%' matches text that starts with A.", check: "SELECT name FROM students WHERE name LIKE 'A%';", answer: "SELECT name\nFROM students\nWHERE name LIKE 'A%';" },
+    { name: 'Students per course', task: 'Show each course title with the number of enrollments as n.', hint: 'JOIN courses on course_id = id, then GROUP BY c.title and COUNT(*).', check: 'SELECT c.title, COUNT(*) AS n FROM enrollments e JOIN courses c ON e.course_id = c.id GROUP BY c.title;', answer: "SELECT c.title, COUNT(*) AS n\nFROM enrollments e\nJOIN courses c ON e.course_id = c.id\nGROUP BY c.title;" },
+    { name: 'Two best', task: 'Show name and gpa for the top 2 students by gpa.', hint: 'Sort by gpa DESC (largest first), then LIMIT 2.', check: 'SELECT name, gpa FROM students WHERE gpa >= 3.5 ORDER BY gpa DESC LIMIT 2;', answer: "SELECT name, gpa\nFROM students\nWHERE gpa >= 3.5\nORDER BY gpa DESC\nLIMIT 2;" },
+    { name: 'Databases students', task: "Show student name and course title for the Databases course.", hint: 'Join enrollments to students and courses, then WHERE c.title = \'Databases\'.', check: "SELECT s.name, c.title FROM enrollments e JOIN students s ON e.student_id = s.id JOIN courses c ON e.course_id = c.id WHERE c.title = 'Databases';", answer: "SELECT s.name, c.title\nFROM enrollments e\nJOIN students s ON e.student_id = s.id\nJOIN courses c ON e.course_id = c.id\nWHERE c.title = 'Databases';" }
+  ];
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function dailyKey(date) {
+    var d = date || new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function dailyIndexFor(key) {
+    var parts = key.split('-');
+    var days = Math.floor(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])) / 86400000);
+    var idx = days % DAILY.length;
+    return idx < 0 ? idx + DAILY.length : idx;
+  }
+  function currentDaily() {
+    var key = dailyKey();
+    return { key: key, item: DAILY[dailyIndexFor(key)] };
+  }
+  function loadDailyState() {
+    try {
+      var saved = JSON.parse(window.localStorage.getItem(DAILY_KEY) || 'null');
+      if (saved && typeof saved === 'object') {
+        dailyState.date = typeof saved.date === 'string' ? saved.date : '';
+        dailyState.done = !!saved.done;
+        dailyState.answer = typeof saved.answer === 'string' ? saved.answer : '';
+      }
+    } catch (e) { /* ignore */ }
+  }
+  function saveDailyState() {
+    try { window.localStorage.setItem(DAILY_KEY, JSON.stringify(dailyState)); } catch (e) { /* ignore */ }
+  }
+  function renderDailyExpected(item) {
+    if (!els.dailyExpected || !item) { return; }
+    try {
+      var out = ADV ? ADV.run(item.check, SQL) : SQL.run(item.check);
+      var cols = out.result.columns;
+      var rows = out.result.rows;
+      els.dailyExpected.innerHTML = rows.length
+        ? tableHTML(cols, rows, 'small') + '<p class="muted">' + rows.length + ' row' + plural(rows.length) + '</p>'
+        : '<p class="empty-note">The expected result has no rows.</p>';
+    } catch (e) {
+      els.dailyExpected.innerHTML = '<p class="empty-note">Expected result is not available.</p>';
+    }
+  }
+  function renderDaily() {
+    var cur = currentDaily();
+    dailyCurrentKey = cur.key;
+    var item = cur.item;
+    if (!item) { return; }
+    var doneToday = dailyState.date === cur.key && dailyState.done;
+    if (els.dailyTitle) { els.dailyTitle.textContent = item.name; }
+    if (els.dailyDate) {
+      var parts = cur.key.split('-');
+      var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      els.dailyDate.textContent = d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    }
+    if (els.dailyTask) { els.dailyTask.textContent = item.task; }
+    if (els.dailyHint) { els.dailyHint.textContent = item.hint || ''; els.dailyHint.hidden = true; }
+    var hintBtn = document.getElementById('btn-daily-hint');
+    if (hintBtn) { hintBtn.textContent = 'Show hint'; hintBtn.setAttribute('aria-expanded', 'false'); }
+    if (els.dailyAnswer) { els.dailyAnswer.value = dailyState.date === cur.key ? (dailyState.answer || '') : ''; }
+    if (els.dailyDoneBadge) { els.dailyDoneBadge.hidden = !doneToday; }
+    if (els.dailyMsg) {
+      if (doneToday) { setMessage(els.dailyMsg, 'Correct. You finished today\'s question. Come back tomorrow at 12:00 am for a new question.', 'ok'); }
+      else { setMessage(els.dailyMsg, '', 'info'); }
+    }
+    renderDailyExpected(item);
+  }
+  function saveDailyAnswer() {
+    if (!els.dailyAnswer) { return; }
+    dailyState.date = dailyCurrentKey || dailyKey();
+    dailyState.answer = els.dailyAnswer.value;
+    saveDailyState();
+  }
+  function toggleDailyHint() {
+    var btn = document.getElementById('btn-daily-hint');
+    if (!els.dailyHint) { return; }
+    var open = els.dailyHint.hidden;
+    els.dailyHint.hidden = !open;
+    if (btn) { btn.textContent = open ? 'Hide hint' : 'Show hint'; btn.setAttribute('aria-expanded', String(open)); }
+  }
+  function checkDaily() {
+    var cur = currentDaily();
+    var item = cur.item;
+    if (!item) { return; }
+    if (cur.key !== dailyCurrentKey) { renderDaily(); }
+    saveDailyAnswer();
+    var userSql = els.dailyAnswer ? els.dailyAnswer.value.trim() : '';
+    if (!userSql) { setMessage(els.dailyMsg, 'Write a query first.', 'bad'); if (els.dailyAnswer) { els.dailyAnswer.focus(); } return; }
+    try {
+      var expected = (ADV ? ADV.run(item.check, SQL) : SQL.run(item.check));
+      var got = (ADV ? ADV.run(userSql, SQL) : SQL.run(userSql));
+      var a = normalizeRows(expected.result.rows);
+      var b = normalizeRows(got.result.rows);
+      var sameCols = JSON.stringify(expected.result.columns) === JSON.stringify(got.result.columns);
+      var sameOrdered = rowsEqualOrdered(a, b);
+      var sameUnordered = rowsEqualUnordered(a, b);
+      var needsOrder = /ORDER\s+BY/i.test(item.check);
+      var correct = sameOrdered || (!needsOrder && sameUnordered && sameCols);
+      if (correct) {
+        dailyState.date = cur.key;
+        dailyState.done = true;
+        dailyState.answer = els.dailyAnswer.value;
+        saveDailyState();
+        if (els.dailyDoneBadge) { els.dailyDoneBadge.hidden = false; }
+        setMessage(els.dailyMsg, 'Correct. You finished today\'s question. Come back tomorrow at 12:00 am for a new question.', 'ok');
+      } else if (sameUnordered && !sameOrdered && needsOrder) {
+        setMessage(els.dailyMsg, 'Close. The rows match, but the order is wrong. Check ORDER BY.', 'bad');
+      } else if (!sameCols && !sameUnordered) {
+        setMessage(els.dailyMsg, 'Close. The columns do not match yet. Check the column names in your SELECT.', 'bad');
+      } else {
+        setMessage(els.dailyMsg, 'Not quite. Expected ' + expected.result.rows.length + ' rows, you got ' + got.result.rows.length + '. Check the expected result below, or press Show hint.', 'bad');
+      }
+    } catch (e) {
+      setMessage(els.dailyMsg, 'That query has an error: ' + (e.message || String(e)), 'bad');
+    }
+  }
+  function showDailySolution() {
+    var item = currentDaily().item;
+    if (!item) { return; }
+    if (els.dailyAnswer) { els.dailyAnswer.value = item.answer; }
+    dailyState.date = dailyCurrentKey || dailyKey();
+    dailyState.answer = item.answer;
+    saveDailyState();
+    setMessage(els.dailyMsg, 'Solution shown. Press Check answer, then try to write it yourself.', 'info');
+  }
+  function loadDailyToPlayground() {
+    var item = currentDaily().item;
+    if (!item) { return; }
+    saveDailyAnswer();
+    var sql = els.dailyAnswer && els.dailyAnswer.value.trim() ? els.dailyAnswer.value : item.answer;
+    if (!sql) { return; }
+    els.sql.value = sql;
+    syncKind();
+    savedQuery = null;
+    showPanel(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    els.sql.focus();
+    setMessage(els.message, 'Loaded your daily answer. Press Run query to see the result.', 'info');
+  }
+  function scheduleDailyRollover() {
+    window.clearTimeout(dailyTimer);
+    var now = new Date();
+    var next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+    var wait = next.getTime() - now.getTime() + 300;
+    dailyTimer = window.setTimeout(function () {
+      renderDaily();
+      scheduleDailyRollover();
+    }, wait);
+  }
+  function initDaily() {
+    if (!els.dailyTask) { return; }
+    loadDailyState();
+    renderDaily();
+    scheduleDailyRollover();
+    var checkBtn = document.getElementById('btn-check-daily');
+    if (checkBtn) { checkBtn.addEventListener('click', checkDaily); }
+    var solBtn = document.getElementById('btn-daily-solution');
+    if (solBtn) { solBtn.addEventListener('click', showDailySolution); }
+    var loadBtn = document.getElementById('btn-daily-load');
+    if (loadBtn) { loadBtn.addEventListener('click', loadDailyToPlayground); }
+    var hintBtn = document.getElementById('btn-daily-hint');
+    if (hintBtn) { hintBtn.addEventListener('click', toggleDailyHint); }
+    if (els.dailyAnswer) { els.dailyAnswer.addEventListener('input', saveDailyAnswer); }
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && dailyKey() !== dailyCurrentKey) { renderDaily(); scheduleDailyRollover(); }
+    });
+  }
 
   /* ---------------- run a query ---------------- */
 
