@@ -2015,6 +2015,137 @@ body { background-image: radial-gradient(ellipse at 50% -20%, rgba(90,168,204,.0
   .header-actions .btn.small { flex: 0 0 auto; }
 }
 
+/* Practice navigation: keep every topic card visible and legible above the question groups. */
+@media (min-width: 861px) {
+  #learn-practice-pane .learn-list-col {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0 8px 8px 2px;
+  }
+  #learn-practice-pane .learn-list-col > .panel-label {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    padding: 5px 2px 8px;
+    background: var(--bg);
+  }
+  #learn-practice-pane #practice-list {
+    display: grid !important;
+    flex: 0 0 166px !important;
+    gap: 9px;
+    height: 166px;
+    max-height: 166px !important;
+    min-height: 0 !important;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 0 3px 10px 2px;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--line) transparent;
+    scrollbar-width: thin;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  #learn-practice-pane .practice-sections {
+    flex: 1 1 0;
+    min-height: 112px;
+    margin: 8px 0 0;
+    padding: 10px 3px 8px 2px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-top: 1px solid var(--line);
+    scrollbar-color: var(--line) transparent;
+    scrollbar-width: thin;
+  }
+  #learn-practice-pane .learn-topic-card--practice {
+    height: 72px;
+    min-height: 72px;
+    padding: 10px 11px;
+    border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
+    border-radius: 13px;
+    background: linear-gradient(112deg, var(--card), color-mix(in srgb, var(--card) 83%, var(--accent-soft)));
+  }
+  #learn-practice-pane .learn-topic-card--practice.is-on {
+    border-color: var(--accent);
+    border-left-width: 4px;
+    background: linear-gradient(110deg, var(--accent-soft), var(--card));
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent), 0 5px 16px rgba(23, 72, 102, .11);
+  }
+  #learn-practice-pane .learn-topic-card--practice:hover:not(.is-on) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  #learn-practice-pane .learn-topic-card--practice .learn-card-num { width: 32px; height: 32px; font-size: 13px; }
+  #learn-practice-pane .learn-topic-card--practice .learn-card-name { font-size: 13.5px; }
+  #learn-practice-pane .learn-topic-card--practice .learn-card-sub {
+    overflow: visible;
+    color: var(--muted);
+    font-size: 11.5px;
+    text-overflow: clip;
+    white-space: normal;
+  }
+  #learn-practice-pane .practice-section-group { margin: 0 0 14px; }
+  #learn-practice-pane .practice-section-title {
+    position: static;
+    padding: 6px 2px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--accent);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .095em;
+    text-transform: uppercase;
+  }
+  #learn-practice-pane .practice-q-card {
+    min-height: 56px;
+    margin-bottom: 7px;
+    padding: 9px 10px;
+    border-radius: 12px;
+    background: var(--card);
+  }
+  #learn-practice-pane .practice-q-card.is-on {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 15%, transparent);
+  }
+  #learn-practice-pane .practice-q-name { font-size: 12.5px; }
+  #learn-practice-pane .practice-q-meta { font-size: 11px; }
+}
+@media (max-width: 860px) {
+  #learn-practice-pane .learn-list-col { display: flex; overflow: visible; }
+  #learn-practice-pane .learn-topic-card--practice {
+    min-height: 74px;
+    padding: 11px;
+    border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
+    background: linear-gradient(112deg, var(--card), color-mix(in srgb, var(--card) 84%, var(--accent-soft)));
+  }
+  #learn-practice-pane .learn-topic-card--practice .learn-card-sub {
+    overflow: visible;
+    color: var(--muted);
+    text-overflow: clip;
+    white-space: normal;
+  }
+  #learn-practice-pane .practice-q-card { min-height: 54px; }
+}
+@media (min-width: 861px) {
+  #learn-lessons-pane .learn-topic-card { min-height: 68px; }
+  #learn-lessons-pane .learn-topic-card .learn-card-sub {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.35;
+    text-overflow: clip;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #learn-practice-pane .learn-topic-card--practice.is-on { animation: none; }
+}
+
 /* Simple Words below subtopic name */
 .op-cards-label{margin:0 0 8px;}
 .op-simple-slot{display:grid;gap:16px;margin:0 0 4px;}

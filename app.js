@@ -3387,6 +3387,15 @@
       }).join('');
       return '<div class="practice-section-group"><p class="panel-label practice-section-title">' + escapeHTML(sec) + '</p>' + items + '</div>';
     }).join('');
+    host.scrollTop = 0;
+    var activeQuestion = host.querySelector('.practice-q-card.is-on');
+    if (activeQuestion && typeof window !== 'undefined') {
+      window.requestAnimationFrame(function () {
+        var questionTop = activeQuestion.getBoundingClientRect().top;
+        var listTop = host.getBoundingClientRect().top;
+        host.scrollTop = Math.max(0, host.scrollTop + questionTop - listTop - 76);
+      });
+    }
   }
   function topicTaskStart(topicIdx) {
     var n = 0;
@@ -4364,15 +4373,6 @@
       setMessage(els.dailyMsg, 'That query has an error: ' + (e.message || String(e)), 'bad');
     }
   }
-  function showDailySolution() {
-    var item = currentDaily().item;
-    if (!item) { return; }
-    if (els.dailyAnswer) { els.dailyAnswer.value = item.answer; }
-    dailyState.date = dailyCurrentKey || dailyKey();
-    dailyState.answer = item.answer;
-    saveDailyState();
-    setMessage(els.dailyMsg, 'Solution shown. Press Check answer, then try to write it yourself.', 'info');
-  }
   function loadDailyToPlayground() {
     var item = currentDaily().item;
     if (!item) { return; }
@@ -4411,8 +4411,6 @@
     if (checkBtn) { checkBtn.addEventListener('click', checkDaily); }
     var dailyVizBtn = document.getElementById('btn-daily-viz');
     if (dailyVizBtn) { dailyVizBtn.addEventListener('click', openDailyViz); }
-    var solBtn = document.getElementById('btn-daily-solution');
-    if (solBtn) { solBtn.addEventListener('click', showDailySolution); }
     var loadBtn = document.getElementById('btn-daily-load');
     if (loadBtn) { loadBtn.addEventListener('click', loadDailyToPlayground); }
     var hintBtn = document.getElementById('btn-daily-hint');
