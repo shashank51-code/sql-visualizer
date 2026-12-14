@@ -4092,6 +4092,19 @@
     var key = dailyKey();
     return { key: key, item: DAILY[dailyIndexFor(key)] };
   }
+  function dailyAnswerMatches(item, userSql) {
+    if (!item || !userSql) { return false; }
+    try {
+      var expected = item.visible && Object.keys(item.visible).length ? runWithData(item.check, item.visible) : (ADV ? ADV.run(item.check, SQL) : SQL.run(item.check));
+      var got = item.visible && Object.keys(item.visible).length ? runWithData(userSql, item.visible) : (ADV ? ADV.run(userSql, SQL) : SQL.run(userSql));
+      if (!expected || !got) { return false; }
+      var sameCols = JSON.stringify(expected.result.columns) === JSON.stringify(got.result.columns);
+      var expectedRows = normalizeRows(expected.result.rows);
+      var actualRows = normalizeRows(got.result.rows);
+      var needsOrder = /ORDER\s+BY/i.test(item.check || '');
+      return sameCols && (rowsEqualOrdered(expectedRows, actualRows) || (!needsOrder && rowsEqualUnordered(expectedRows, actualRows)));
+    } catch (e) { return false; }
+  }
   function loadDailyState() {
     try {
       var saved = JSON.parse(window.localStorage.getItem(DAILY_KEY) || 'null');
@@ -4265,6 +4278,14 @@
     var item = cur.item;
     if (!item) { return; }
     var doneToday = dailyState.date === cur.key && dailyState.done;
+    // Recheck saved completions so answers accepted by an older, looser checker
+    // (which did not compare output columns) do not remain marked as complete.
+    if (doneToday && !dailyAnswerMatches(item, dailyState.answer)) {
+      dailyState.done = false;
+      if (dailyState.doneDates) { delete dailyState.doneDates[cur.key]; }
+      saveDailyState();
+      doneToday = false;
+    }
     if (els.dailyTitle) { els.dailyTitle.textContent = item.name; }
     if (els.dailySource) { els.dailySource.textContent = (item.topic ? 'Topic: ' + item.topic + ' \u00b7 ' : '') + (item.source || ''); }
     if (els.dailyDate) { els.dailyDate.textContent = dailyDateLabel(cur.key); }
@@ -4348,7 +4369,7 @@
       var sameOrdered = rowsEqualOrdered(a, b);
       var sameUnordered = rowsEqualUnordered(a, b);
       var needsOrder = /ORDER\s+BY/i.test(item.check);
-      var correct = sameOrdered || (!needsOrder && sameUnordered && sameCols);
+      var correct = sameCols && (sameOrdered || (!needsOrder && sameUnordered));
       showDailyOutput(got.result, expected, correct);
       if (correct) {
         dailyState.date = cur.key;
