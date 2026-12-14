@@ -986,6 +986,7 @@
         row = [];
       } else { cell += ch; }
     }
+    if (inQ) { throw new Error('A quoted CSV value is missing its closing quote.'); }
     if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
     return rows.filter(function (r) { return r.length && !(r.length === 1 && r[0] === ''); });
   }
@@ -999,12 +1000,19 @@
         var text = String(reader.result || '');
         var rows = parseCSV(text);
         if (rows.length < 1) { setMessage(els.message, 'The CSV file looks empty.', 'bad'); return; }
+        var usedHeaders = Object.create(null);
         var headers = rows[0].map(function (h, i) {
-          var clean = String(h).trim().replace(/[^A-Za-z0-9_]/g, '_');
-          if (!clean || /^0-9/.test(clean)) { clean = 'col' + (i + 1); }
+          var clean = String(h).trim().toLowerCase().replace(/[^A-Za-z0-9_]/g, '_').replace(/^(?=\d)/, 'col_');
+          if (!clean || clean === '_') { clean = 'col' + (i + 1); }
+          if (KEYWORDS.indexOf(clean.toUpperCase()) !== -1) { clean += '_column'; }
+          var base = clean;
+          var suffix = 2;
+          while (usedHeaders[clean]) { clean = base + '_' + suffix++; }
+          usedHeaders[clean] = true;
           return clean;
         });
         var dataRows = rows.slice(1).map(function (r) {
+          if (r.length > headers.length) { throw new Error('A CSV row has more values than the header row.'); }
           var out = [];
           for (var c = 0; c < headers.length; c++) {
             var v = r[c] === undefined ? '' : String(r[c]).trim();
@@ -1014,7 +1022,8 @@
           }
           return out;
         });
-        var base = file.name.replace(/\.csv$/i, '').replace(/[^A-Za-z0-9_]/g, '_') || 'imported';
+        var base = file.name.replace(/\.csv$/i, '').toLowerCase().replace(/[^A-Za-z0-9_]/g, '_').replace(/^(?=\d)/, 'table_') || 'imported';
+        if (KEYWORDS.indexOf(base.toUpperCase()) !== -1) { base += '_imported'; }
         var name = base;
         var k = 2;
         while (SQL.tables[name.toLowerCase()]) { name = base + '_' + k; k++; }
@@ -1024,7 +1033,7 @@
         setMessage(els.message, 'Imported as table ' + name + ' with ' + dataRows.length + ' rows.', 'ok');
         renderTables();
       } catch (e) {
-        setMessage(els.message, 'Could not read that CSV file.', 'bad');
+        setMessage(els.message, e && e.message ? e.message : 'Could not read that CSV file.', 'bad');
       }
     };
     reader.readAsText(file);
@@ -4237,8 +4246,8 @@
     savedQuery = els.sql.value;
     showPanel('daily');
     renderDaily();
+    if (els.dailyTitle) { els.dailyTitle.focus(); }
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (els.dailyAnswer) { els.dailyAnswer.focus(); }
   }
 
   function renderDaily() {
