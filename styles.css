@@ -1878,6 +1878,15 @@ body.in-subpage #query-panel, body.in-subpage #result-panel, body.in-subpage #vi
 
 /* Learn panel sits outside .page: give it its own full height under header */
 body.in-subpage{ overflow:hidden; }
+/* Tables and table creation are document-flow pages; keep the page itself scrollable. */
+body.in-subpage:has(#tables-panel:not([hidden])),
+body.in-subpage:has(#new-table-panel:not([hidden])){ height:auto; min-height:100dvh; overflow-y:auto; }
+body.in-subpage:has(#tables-panel:not([hidden])) .page,
+body.in-subpage:has(#new-table-panel:not([hidden])) .page{ height:auto; min-height:calc(100dvh - var(--header-h)); overflow:visible; }
+@media (min-width: 861px){
+  body.in-subpage:has(#tables-panel:not([hidden])),
+  body.in-subpage:has(#new-table-panel:not([hidden])){ overflow-x:hidden; overflow-y:auto; }
+}
 body.in-subpage #learn-panel:not([hidden]){ display:flex !important; flex-direction:column; height:calc(100vh - var(--header-h)); height:calc(100dvh - var(--header-h)); overflow:hidden; }
 body.in-subpage #learn-panel .learn-pane{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
 body.in-subpage #learn-panel .learn-pane[hidden]{ display:none !important; }
