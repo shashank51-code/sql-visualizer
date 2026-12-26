@@ -79,223 +79,10 @@
     return raw;
   }
 
-  function compareValues(a, b) {
-    if (a === null || a === undefined) { return (b === null || b === undefined) ? 0 : -1; }
-    if (b === null || b === undefined) { return 1; }
-    if (typeof a === 'number' && typeof b === 'number') { return a === b ? 0 : (a < b ? -1 : 1); }
-    var left = String(a);
-    var right = String(b);
-    return left === right ? 0 : (left < right ? -1 : 1);
-  }
-
   function pad2(value) {
     return (value < 10 ? '0' : '') + value;
   }
 
-  /* ---------------- a small expression calculator ---------------- */
-
-  function exprTokens(text) {
-    var tokens = [];
-    var i = 0;
-
-    while (i < text.length) {
-      var ch = text[i];
-
-      if (/\s/.test(ch)) { i++; continue; }
-
-      if (ch === "'") {
-        var value = '';
-        var closed = false;
-        i++;
-        while (i < text.length) {
-          if (text[i] === "'" && text[i + 1] === "'") { value += "'"; i += 2; continue; }
-          if (text[i] === "'") { i++; closed = true; break; }
-          value += text[i];
-          i++;
-        }
-        if (!closed) { throw new Error('A text value has no closing quote.'); }
-        tokens.push({ type: 'string', value: value });
-        continue;
-      }
-
-      if (/[0-9]/.test(ch)) {
-        var start = i;
-        while (/[0-9]/.test(text[i] || '')) { i++; }
-        if (text[i] === '.' && /[0-9]/.test(text[i + 1] || '')) {
-          i++;
-          while (/[0-9]/.test(text[i] || '')) { i++; }
-        }
-        tokens.push({ type: 'number', value: Number(text.slice(start, i)) });
-        continue;
-      }
-
-      if (/[A-Za-z_]/.test(ch)) {
-        var wordStart = i;
-        while (/[A-Za-z0-9_]/.test(text[i] || '')) { i++; }
-        while (text[i] === '.' && /[A-Za-z_]/.test(text[i + 1] || '')) {
-          i++;
-          while (/[A-Za-z0-9_]/.test(text[i] || '')) { i++; }
-        }
-        tokens.push({ type: 'ident', value: text.slice(wordStart, i) });
-        continue;
-      }
-
-      tokens.push({ type: 'punct', value: ch });
-      i++;
-    }
-
-    return tokens;
-  }
-
-  function expressionValue(text, context) {
-    var tokens = exprTokens(String(text));
-    var pos = 0;
-
-    function peek() { return tokens[pos]; }
-    function take() { return tokens[pos++]; }
-
-    function expect(value) {
-      var token = take();
-      if (!token || token.value !== value) {
-        throw new Error('The part ' + text + ' is not clear.');
-      }
-    }
-
-    function callFunction(name, args) {
-      var upper = name.toUpperCase();
-      if (upper === 'ROUND') {
-        var digits = args.length > 1 ? Number(args[1]) : 0;
-        var times = Math.pow(10, digits);
-        return Math.round(Number(args[0]) * times) / times;
-      }
-      if (upper === 'ABS') { return Math.abs(Number(args[0])); }
-      if (upper === 'UPPER') { return String(args[0] === null ? '' : args[0]).toUpperCase(); }
-      if (upper === 'LOWER') { return String(args[0] === null ? '' : args[0]).toLowerCase(); }
-      if (upper === 'LENGTH') { return String(args[0] === null ? '' : args[0]).length; }
-      if (upper === 'SUBSTR' || upper === 'SUBSTRING') {
-        if (args[0] === null || args[0] === undefined) { return null; }
-        var text = String(args[0]);
-        var start = args.length > 1 ? Number(args[1]) : 1;
-        var len = args.length > 2 ? Number(args[2]) : (text.length - start + 1);
-        if (isNaN(start) || isNaN(len)) { return null; }
-        var from = start < 1 ? 0 : start - 1;
-        return text.substr(from, len);
-      }
-      if (upper === 'LEFT') {
-        if (args[0] === null || args[0] === undefined) { return null; }
-        var t = String(args[0]);
-        var n = args.length > 1 ? Number(args[1]) : 0;
-        if (isNaN(n)) { return null; }
-        return t.substr(0, n);
-      }
-      if (upper === 'RIGHT') {
-        if (args[0] === null || args[0] === undefined) { return null; }
-        var txt = String(args[0]);
-        var m = args.length > 1 ? Number(args[1]) : 0;
-        if (isNaN(m)) { return null; }
-        return m >= txt.length ? txt : txt.substr(txt.length - m);
-      }
-      if (upper === 'COALESCE') {
-        for (var i = 0; i < args.length; i++) {
-          if (args[i] !== null && args[i] !== undefined) { return args[i]; }
-        }
-        return null;
-      }
-      throw new Error('The function ' + name + ' is not supported here. Use ROUND, ABS, UPPER, LOWER, LENGTH or COALESCE.');
-    }
-
-    function primary() {
-      var token = take();
-
-      if (!token) { throw new Error('The part ' + text + ' is not clear.'); }
-
-      if (token.type === 'number' || token.type === 'string') { return token.value; }
-
-      if (token.type === 'punct' && token.value === '-') { return -primary(); }
-      if (token.type === 'punct' && token.value === '(') {
-        var value = sum();
-        expect(')');
-        return value;
-      }
-
-      if (token.type === 'ident' && String(token.value).toUpperCase() === 'CAST') {
-        if (!(peek() && peek().type === 'punct' && peek().value === '(')) {
-          throw new Error('CAST needs brackets, like CAST(value AS INTEGER).');
-        }
-        take();
-        var castExpr = sum();
-        if (!peek() || String(peek().value).toUpperCase() !== 'AS') {
-          throw new Error('CAST needs AS, like CAST(value AS INTEGER).');
-        }
-        take();
-        var typeToken = take();
-        if (!typeToken || typeToken.type !== 'ident') {
-          throw new Error('CAST needs a type, like INTEGER, REAL or TEXT.');
-        }
-        expect(')');
-        var castTarget = String(typeToken.value).toUpperCase();
-        if (castExpr === null || castExpr === undefined) { return null; }
-        if (/INT/.test(castTarget)) {
-          var n = Number(castExpr);
-          return isNaN(n) ? null : Math.trunc(n);
-        }
-        if (/REAL|FLOAT|DOUBLE|NUM|DEC/.test(castTarget)) {
-          var r = Number(castExpr);
-          return isNaN(r) ? null : r;
-        }
-        return String(castExpr);
-      }
-
-      if (token.type === 'ident') {
-        if (peek() && peek().type === 'punct' && peek().value === '(') {
-          take();
-          var args = [];
-          if (!(peek() && peek().value === ')')) {
-            args.push(sum());
-            while (peek() && peek().value === ',') { take(); args.push(sum()); }
-          }
-          expect(')');
-          return callFunction(token.value, args);
-        }
-
-        var key = token.value.toLowerCase();
-        if (Object.prototype.hasOwnProperty.call(context, key)) { return context[key]; }
-        throw new Error('The name ' + token.value + ' is not in the rows yet. Write it as a column of this query first.');
-      }
-
-      throw new Error('The part ' + text + ' is not clear.');
-    }
-
-    function product() {
-      var value = primary();
-      while (peek() && (peek().value === '*' || peek().value === '/')) {
-        var op = take().value;
-        var right = primary();
-        if (value === null || right === null) { value = null; continue; }
-        value = op === '*' ? Number(value) * Number(right) : Number(value) / Number(right);
-      }
-      return value;
-    }
-
-    function sum() {
-      var value = product();
-      while (peek() && (peek().value === '+' || peek().value === '-')) {
-        var op = take().value;
-        var right = product();
-        if (value === null || right === null) { value = null; continue; }
-        value = op === '+' ? Number(value) + Number(right) : Number(value) - Number(right);
-      }
-      return value;
-    }
-
-    var result = sum();
-    if (pos !== tokens.length) { throw new Error('The part ' + text + ' is not clear.'); }
-    return result;
-  }
-
-  /* ---------------- WITH parts (CTEs) ---------------- */
-
-  /* Remove -- comments, but never inside a text value. */
   function stripComments(sql) {
     var out = '';
     var quote = false;
@@ -312,6 +99,13 @@
 
       if (ch === "'") { quote = true; out += ch; continue; }
 
+      if (ch === '/' && sql[i + 1] === '*') {
+        var end = sql.indexOf('*/', i + 2);
+        if (end < 0) { throw new Error('Close the SQL comment with */.'); }
+        i = end + 1;
+        out += ' ';
+        continue;
+      }
       if (ch === '-' && sql[i + 1] === '-') {
         while (i < sql.length && sql[i] !== '\n') { i++; }
         out += '\n';
@@ -328,6 +122,7 @@
     var text = stripComments(String(sql)).replace(/;\s*$/, '');
     if (!/^\s*WITH\b/i.test(text)) { return { ctes: [], main: text }; }
 
+    if (/^\s*WITH\s+RECURSIVE\b/i.test(text)) { throw new Error('Recursive CTEs are not supported.'); }
     var rest = text.replace(/^\s*WITH\s+(?:RECURSIVE\s+)?/i, '');
     var ctes = [];
 
@@ -344,7 +139,9 @@
         throw new Error('The WITH part ' + name + ' has no closing bracket.');
       }
 
-      ctes.push({ name: name, body: rest.slice(open + 1, close).trim() });
+      var list = /\(([^)]*)\)\s+AS/i.exec(match[0]);
+      var columns = list ? list[1].split(',').map(function (c) { return c.trim(); }) : null;
+      ctes.push({ name: name, columns: columns, body: rest.slice(open + 1, close).trim() });
       rest = rest.slice(close + 1).trim();
 
       if (/^,/.test(rest)) { rest = rest.slice(1).trim(); continue; }
@@ -359,41 +156,6 @@
   }
 
   /* ---------------- SELECT list ---------------- */
-
-  /* Find a word group such as ORDER BY outside brackets and text values. */
-  function findPhrase(text, phrase, from) {
-    var words = phrase.split(' ');
-    var depth = 0;
-    var quote = false;
-
-    for (var i = from || 0; i < text.length; i++) {
-      var ch = text[i];
-
-      if (quote) {
-        if (ch === "'" && text[i + 1] === "'") { i++; continue; }
-        if (ch === "'") { quote = false; }
-        continue;
-      }
-      if (ch === "'") { quote = true; continue; }
-      if (ch === '(') { depth++; continue; }
-      if (ch === ')') { depth--; continue; }
-      if (depth !== 0) { continue; }
-      if (i > 0 && /[A-Za-z0-9_]/.test(text[i - 1])) { continue; }
-
-      var pattern = new RegExp('^' + words.join('\\s+') + '\\b', 'i');
-      if (pattern.test(text.slice(i))) { return i; }
-    }
-
-    return -1;
-  }
-
-  function orderTerms(text) {
-    return splitTop(text, ',').map(function (piece) {
-      var match = /^([\s\S]*?)\s+(ASC|DESC)$/i.exec(piece);
-      if (!match) { return { expr: piece, desc: false }; }
-      return { expr: match[1].trim(), desc: match[2].toUpperCase() === 'DESC' };
-    });
-  }
 
   function selectParts(sql) {
     var head = /^\s*SELECT\b/i.exec(sql);
@@ -461,14 +223,15 @@
     var pending = [];
     var i = 0;
 
+    var masked = text.replace(/'(?:''|[^'])*'/g, function (str) { return ' '.repeat(str.length); });
     while (i < text.length) {
       var overPattern = /\bOVER\s*\(/ig;
       var datePattern = /\bDATE_TRUNC\s*\(/ig;
       overPattern.lastIndex = i;
       datePattern.lastIndex = i;
 
-      var overMatch = overPattern.exec(text);
-      var dateMatch = datePattern.exec(text);
+      var overMatch = overPattern.exec(masked);
+      var dateMatch = datePattern.exec(masked);
 
       var next = null;
       var kind = null;
@@ -501,159 +264,92 @@
 
   /* ---------------- windows ---------------- */
 
-  function parseOver(text) {
-    var partition = [];
-    var order = [];
-    var rest = text.trim();
-    var partMatch = /PARTITION\s+BY\s+/i.exec(rest);
-    var orderMatch = /ORDER\s+BY\s+/i.exec(rest);
-
-    if (partMatch && orderMatch && partMatch.index < orderMatch.index) {
-      partition = splitTop(rest.slice(partMatch.index + partMatch[0].length, orderMatch.index), ',');
-      rest = rest.slice(orderMatch.index + orderMatch[0].length);
-      order = parseOrder(rest);
-    } else if (partMatch) {
-      partition = splitTop(rest.slice(partMatch.index + partMatch[0].length), ',');
-    } else if (orderMatch) {
-      order = parseOrder(rest.slice(orderMatch.index + orderMatch[0].length));
+  function windowValues(spec, contexts, SQL) {
+    var text = spec.over.trim();
+    if (/\b(ROWS|RANGE|GROUPS)\s+(BETWEEN|UNBOUNDED|CURRENT|\d)/i.test(text)) {
+      throw new Error('Explicit window frames are not supported. Remove the frame clause.');
+    }
+    var parts = /^(?:PARTITION\s+BY\s+(.+?))?(?:\s*ORDER\s+BY\s+(.+))?$/is.exec(text);
+    if (!parts) { throw new Error('Use PARTITION BY or ORDER BY inside OVER().'); }
+    var partition = parts[1] ? splitTop(parts[1], ',').map(SQL.parseExpression) : [];
+    var order = parts[2] ? SQL.parse('SELECT * FROM src ORDER BY ' + parts[2]).orderBy : [];
+    var groups = new Map();
+    var keys = contexts.map(function (ctx, i) {
+      var key = JSON.stringify(partition.map(function (expr) { return SQL.evaluate(expr, ctx); }));
+      if (!groups.has(key)) { groups.set(key, []); }
+      groups.get(key).push(i);
+      return order.map(function (term) { return SQL.evaluate(term.expr, ctx); });
+    });
+    function compare(a, b) {
+      for (var k = 0; k < order.length; k++) {
+        var diff = SQL.compareOrder(keys[a][k], keys[b][k], order[k]);
+        if (diff) { return diff; }
+      }
+      return 0;
     }
 
-    return { partition: partition, order: order };
-  }
-
-  function parseOrder(text) {
-    return splitTop(text, ',').map(function (piece) {
-      var match = /^([\s\S]*?)\s+(ASC|DESC)$/i.exec(piece);
-      if (!match) { return { expr: piece, desc: false }; }
-      return { expr: match[1].trim(), desc: match[2].toUpperCase() === 'DESC' };
-    });
-  }
-
-  function windowValues(spec, contexts) {
-    var over = parseOver(spec.over);
-    var groups = {};
-
-    contexts.forEach(function (context, index) {
-      var key = JSON.stringify(over.partition.map(function (expr) {
-        return expressionValue(expr, context);
-      }));
-      if (!groups[key]) { groups[key] = []; }
-      groups[key].push(index);
-    });
-
+    var fn = spec.fn;
+    var aggregate = WINDOW_AGGS.includes(fn);
+    var lag = fn === 'LAG' || fn === 'LEAD';
+    var tiles = Number(spec.args);
+    if (fn === 'NTILE' && (!Number.isInteger(tiles) || tiles < 1)) {
+      throw new Error('NTILE needs a positive integer.');
+    }
+    if (!aggregate && !lag && fn !== 'NTILE' && !WINDOW_RANKS.includes(fn)) {
+      throw new Error(fn + ' is not supported in a window.');
+    }
+    var args = splitTop(spec.args, ',');
+    var star = fn === 'COUNT' && spec.args === '*';
+    var arg = (aggregate || lag) && !star ? SQL.parseExpression(args[0] || '') : null;
+    var offset = args.length > 1 ? Number(args[1]) : 1;
+    if (lag && (!Number.isInteger(offset) || offset < 0)) { throw new Error('Use a nonnegative offset.'); }
+    var fallback = lag && args[2] ? SQL.parseExpression(args[2]) : null;
     var values = new Array(contexts.length);
-
-    Object.keys(groups).forEach(function (key) {
-      var indices = groups[key].slice();
-
-      if (over.order.length) {
-        indices.sort(function (a, b) {
-          for (var k = 0; k < over.order.length; k++) {
-            var piece = over.order[k];
-            var left = expressionValue(piece.expr, contexts[a]);
-            var right = expressionValue(piece.expr, contexts[b]);
-            var diff = compareValues(left, right);
-            if (diff !== 0) { return piece.desc ? -diff : diff; }
+    groups.forEach(function (indices) {
+      if (order.length) { indices.sort(compare); }
+      var dense = 0, count = 0, total = 0, best = null;
+      var size = indices.length;
+      var small = Math.floor(size / tiles);
+      var boundary = (size % tiles) * (small + 1);
+      for (var start = 0; start < size;) {
+        // Default RANGE includes the entire peer group, even on the first tie.
+        var end = start + 1;
+        while (end < size && compare(indices[start], indices[end]) === 0) { end++; }
+        dense++;
+        if (aggregate) {
+          for (var j = start; j < end; j++) {
+            var value = star ? 1 : SQL.evaluate(arg, contexts[indices[j]]);
+            if (value == null) { continue; }
+            count++;
+            if (fn === 'SUM' || fn === 'AVG') { total += Number(value); }
+            if (best === null || SQL.compareOrder(value, best, {dir: fn === 'MAX' ? 'desc' : 'asc'}) < 0) {
+              best = value;
+            }
           }
-          return a - b;
-        });
+        }
+        for (var pos = start; pos < end; pos++) {
+          var index = indices[pos];
+          if (lag) {
+            var target = indices[pos + (fn === 'LAG' ? -offset : offset)];
+            values[index] = target === undefined
+              ? (fallback ? SQL.evaluate(fallback, contexts[index]) : null)
+              : SQL.evaluate(arg, contexts[target]);
+          } else if (fn === 'NTILE') {
+            values[index] = 1 + (pos < boundary ? Math.floor(pos / (small + 1))
+              : size % tiles + Math.floor((pos - boundary) / small));
+          } else if (fn === 'ROW_NUMBER') { values[index] = pos + 1; }
+          else if (fn === 'DENSE_RANK') { values[index] = dense; }
+          else if (fn === 'RANK') { values[index] = start + 1; }
+          else if (fn === 'COUNT') { values[index] = count; }
+          else if (!count) { values[index] = null; }
+          else if (fn === 'AVG') { values[index] = total / count; }
+          else if (fn === 'SUM') { values[index] = total; }
+          else { values[index] = best; }
+        }
+        start = end;
       }
-
-      if (spec.fn === 'ROW_NUMBER') {
-        indices.forEach(function (index, position) { values[index] = position + 1; });
-        return;
-      }
-
-      if (spec.fn === 'NTILE') {
-        var ntileN = Number(String(spec.args).trim()) || 1;
-        if (ntileN < 1) { ntileN = 1; }
-        var size = indices.length;
-        indices.forEach(function (index, position) {
-          var bucket = Math.floor((position * ntileN) / size) + 1;
-          if (bucket > ntileN) { bucket = ntileN; }
-          values[index] = bucket;
-        });
-        return;
-      }
-
-      if (spec.fn === 'LAG' || spec.fn === 'LEAD') {
-        var lagArgs = splitTop(spec.args, ',');
-        var lagOffset = lagArgs.length > 1 ? Number(String(lagArgs[1]).trim()) : 1;
-        if (!isFinite(lagOffset) || lagOffset < 0) { lagOffset = 1; }
-        indices.forEach(function (index, position) {
-          var targetPosition = spec.fn === 'LAG' ? position - lagOffset : position + lagOffset;
-          if (targetPosition < 0 || targetPosition >= indices.length) {
-            values[index] = lagArgs.length > 2
-              ? expressionValue(String(lagArgs[2]).trim(), contexts[index])
-              : null;
-            return;
-          }
-          values[index] = expressionValue(String(lagArgs[0]).trim(), contexts[indices[targetPosition]]);
-        });
-        return;
-      }
-
-      if (spec.fn === 'RANK' || spec.fn === 'DENSE_RANK') {
-        var rank = 0;
-        var dense = 0;
-        var previous = null;
-
-        indices.forEach(function (index, position) {
-          var keyValues = over.order.map(function (piece) {
-            return expressionValue(piece.expr, contexts[index]);
-          });
-          var same = previous !== null && keyValues.every(function (value, k) {
-            return compareValues(value, previous[k]) === 0;
-          });
-          if (!same) {
-            rank = position + 1;
-            dense += 1;
-            previous = keyValues;
-          }
-          values[index] = spec.fn === 'RANK' ? rank : dense;
-        });
-        return;
-      }
-
-      if (WINDOW_AGGS.indexOf(spec.fn) === -1) {
-        throw new Error(spec.fn + ' is not supported in a window here. Use ' +
-          WINDOW_AGGS.concat(WINDOW_RANKS).concat(['LAG', 'LEAD', 'NTILE']).join(', ') + '.');
-      }
-
-      var running = over.order.length > 0;
-
-      indices.forEach(function (index, position) {
-        var slice = running ? indices.slice(0, position + 1) : indices;
-        values[index] = windowAggregate(spec.fn, spec.args, slice, contexts);
-      });
     });
-
     return values;
-  }
-
-  function windowAggregate(name, args, indices, contexts) {
-    var star = !args || args.trim() === '' || args.trim() === '*';
-
-    if (name === 'COUNT' && star) { return indices.length; }
-
-    var values = indices.map(function (index) {
-      return expressionValue(args, contexts[index]);
-    }).filter(function (value) {
-      return value !== null && value !== undefined;
-    });
-
-    if (name === 'COUNT') { return values.length; }
-    if (!values.length) { return null; }
-
-    if (name === 'SUM' || name === 'AVG') {
-      var total = values.reduce(function (sum, value) { return sum + Number(value); }, 0);
-      return name === 'SUM' ? total : total / values.length;
-    }
-
-    return values.reduce(function (best, value) {
-      if (name === 'MIN') { return compareValues(value, best) < 0 ? value : best; }
-      return compareValues(value, best) > 0 ? value : best;
-    });
   }
 
   /* ---------------- dates ---------------- */
@@ -691,147 +387,44 @@
 
   function runOne(sql, SQL) {
     var parts = selectParts(sql);
-    if (!parts) { return SQL.run(sql); }
-
-    var items = splitTop(parts.list, ',');
-    var plain = [];
+    if (!parts || !/\b(OVER|DATE_TRUNC)\s*\(/i.test(parts.list)) { return SQL.run(sql); }
     var computed = [];
-    var advanced = false;
     var counter = { n: 0 };
-
-    items.forEach(function (item) {
-      var aliasMatch = /^([\s\S]*?)\s+AS\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/i.exec(item);
-      var expression = aliasMatch ? aliasMatch[1] : item;
-      var alias = aliasMatch ? aliasMatch[2] : null;
+    var distinct = /^\s*DISTINCT\b/i.test(parts.list);
+    var list = splitTop(parts.list.replace(/^\s*DISTINCT\b/i, ''), ',').map(function (item) {
+      var match = /^([\s\S]*?)(?:\s+AS|\))\s+(\w+)$/i.exec(item);
+      var expression = match ? item.slice(0, -match[2].length).replace(/\s+AS\s+$/i, '').trim() : item;
       var scan = scanExpression(expression, counter);
-
-      if (!scan.pending.length) {
-        plain.push(item);
-        return;
-      }
-
-      advanced = true;
-      if (!alias) {
-        throw new Error('Give this part a name with AS, like total_revenue, so the result can use it.');
-      }
-      computed.push({ expression: scan.text, pending: scan.pending, alias: alias });
+      if (!scan.pending.length) { return item; }
+      var placeholder = '__advanced_' + computed.length;
+      computed.push({ alias: match ? match[2] : expression, placeholder: placeholder,
+        expression: SQL.parseExpression(scan.text), pending: scan.pending });
+      return 'NULL AS ' + placeholder;
     });
-
-    if (!advanced) { return SQL.run(sql); }
-
-    /* An ORDER BY or LIMIT that uses a new column must wait for the new column. */
-    var tail = parts.tail;
-    var orderIndex = findPhrase(tail, 'ORDER BY');
-    var limitIndex = findPhrase(tail, 'LIMIT');
-    var orderText = '';
-    var limitText = '';
-    var waitsForNewColumns = false;
-
-    if (orderIndex >= 0 || limitIndex >= 0) {
-      var cut = orderIndex >= 0 ? orderIndex : limitIndex;
-      orderText = orderIndex >= 0
-        ? tail.slice(orderIndex + 'ORDER BY'.length, limitIndex > orderIndex ? limitIndex : tail.length)
-        : '';
-      limitText = limitIndex >= 0 ? tail.slice(limitIndex + 'LIMIT'.length) : '';
-
-      var aliases = computed.map(function (item) { return item.alias.toLowerCase(); });
-      waitsForNewColumns = orderText !== '' && orderTerms(orderText).some(function (term) {
-        var name = /^([A-Za-z_][A-Za-z0-9_]*)$/.exec(term.expr);
-        return name !== null && aliases.indexOf(name[1].toLowerCase()) !== -1;
+    if (!computed.length) { return SQL.run(sql); }
+    var query = 'SELECT ' + (distinct ? 'DISTINCT ' : '') + list.join(', ') + ' ' + parts.tail;
+    return SQL.run(query, function (rows, columns) {
+      var contexts = rows.map(function (row) {
+        return Object.assign({}, row.ctx, {aliases: Object.create(null)});
       });
-
-      if (waitsForNewColumns) { tail = tail.slice(0, cut); }
-    }
-
-    var query = 'SELECT ' + (plain.length ? plain.join(', ') : '*') + ' ' + tail;
-    var out = SQL.run(query);
-
-    var columns = out.result.columns.slice();
-    var rows = out.result.rows.map(function (row) { return row.slice(); });
-    var pending = [];
-
-    computed.forEach(function (item) { pending = pending.concat(item.pending); });
-
-    var contexts = rows.map(function (row) {
-      var context = {};
-      columns.forEach(function (name, index) {
-        context[String(name).toLowerCase()] = row[index];
-      });
-      return context;
-    });
-
-    pending.forEach(function (spec) {
-      if (spec.kind === 'date') {
-        var args = splitTop(spec.args, ',');
-        contexts.forEach(function (context) {
-          context[spec.name] = dateTrunc(unquote(args[0]), expressionValue(args[1], context));
+      computed.forEach(function (item) {
+        var position = columns.indexOf(item.placeholder);
+        columns[position] = item.alias;
+        item.pending.forEach(function (spec) {
+          if (spec.kind === 'date') {
+            var args = splitTop(spec.args, ',');
+            var date = SQL.parseExpression(args[1]);
+            contexts.forEach(function (ctx) {
+              ctx.aliases[spec.name] = dateTrunc(unquote(args[0]), SQL.evaluate(date, ctx));
+            });
+          } else {
+            var values = windowValues(spec, contexts, SQL);
+            contexts.forEach(function (ctx, i) { ctx.aliases[spec.name] = values[i]; });
+          }
         });
-        return;
-      }
-
-      var values = windowValues(spec, contexts);
-      contexts.forEach(function (context, index) { context[spec.name] = values[index]; });
-    });
-
-    computed.forEach(function (item) {
-      var values = contexts.map(function (context) {
-        return expressionValue(item.expression, context);
+        rows.forEach(function (row, i) { row.values[position] = SQL.evaluate(item.expression, contexts[i]); });
       });
-      columns.push(item.alias);
-      rows.forEach(function (row, index) { row.push(values[index]); });
     });
-
-    if (waitsForNewColumns) {
-      var order = orderTerms(orderText);
-      var sortedRows = rows.map(function (row, index) { return { row: row, index: index }; });
-
-      sortedRows.sort(function (left, right) {
-        function valuesOf(entry) {
-          var context = {};
-          columns.forEach(function (name, position) {
-            context[String(name).toLowerCase()] = entry.row[position];
-          });
-          return order.map(function (term) { return expressionValue(term.expr, context); });
-        }
-
-        var leftValues = valuesOf(left);
-        var rightValues = valuesOf(right);
-
-        for (var k = 0; k < order.length; k++) {
-          var diff = compareValues(leftValues[k], rightValues[k]);
-          if (diff !== 0) { return order[k].desc ? -diff : diff; }
-        }
-
-        return left.index - right.index;
-      });
-
-      rows = sortedRows.map(function (entry) { return entry.row; });
-
-      var limitNumber = /^\s*(\d+)/.exec(limitText);
-      if (limitNumber) {
-        var offsetNumber = /OFFSET\s+(\d+)/i.exec(limitText);
-        var start = offsetNumber ? Number(offsetNumber[1]) : 0;
-        rows = rows.slice(start, start + Number(limitNumber[1]));
-      }
-    }
-
-    var steps = out.steps.slice();
-    for (var i = steps.length - 1; i >= 0; i--) {
-      if (steps[i].key === 'SELECT') {
-        steps[i] = {
-          key: steps[i].key,
-          title: steps[i].title,
-          explain: steps[i].explain,
-          columns: columns,
-          rows: rows.slice(),
-          count: rows.length,
-          countLabel: rows.length + ' row' + (rows.length === 1 ? '' : 's')
-        };
-        break;
-      }
-    }
-
-    return { result: { columns: columns, rows: rows }, steps: steps };
   }
 
   /* ---------------- the public entry ---------------- */
@@ -864,22 +457,29 @@
   }
 
   function run(sql, SQL) {
+    if (String(sql).length > 32000) { throw new Error('Use at most 32,000 characters per query.'); }
     var withParts = splitWith(sql);
     var steps = [];
     var saved = [];
 
-    withParts.ctes.forEach(function (cte) {
-      var out = runOne(cte.body, SQL);
-      saved.push({ name: cte.name, table: SQL.tables[cte.name] || null });
-      SQL.tables[cte.name] = makeTable(cte.name, out.result);
-      steps = steps.concat(prefixSteps(out.steps, 'WITH ' + cte.name));
-    });
-
     var final;
     try {
+      withParts.ctes.forEach(function (cte) {
+        if (saved.some(function (entry) { return entry.name === cte.name; })) {
+          throw new Error('Each CTE must have a different name.');
+        }
+        var out = runOne(cte.body, SQL);
+        if (cte.columns) {
+          if (cte.columns.length !== out.result.columns.length) { throw new Error('Check the CTE column count.'); }
+          out.result.columns = cte.columns;
+        }
+        saved.push({ name: cte.name, table: SQL.tables[cte.name] || null });
+        SQL.tables[cte.name] = makeTable(cte.name, out.result);
+        steps = steps.concat(prefixSteps(out.steps, 'WITH ' + cte.name));
+      });
       final = runOne(withParts.main, SQL);
     } finally {
-      saved.forEach(function (entry) {
+      saved.reverse().forEach(function (entry) {
         if (entry.table) { SQL.tables[entry.name] = entry.table; }
         else { delete SQL.tables[entry.name]; }
       });
@@ -891,5 +491,5 @@
     };
   }
 
-  global.SQLAdvanced = { run: run };
-})(window);
+  global.SQLAdvanced = { run: run, stripComments: stripComments };
+})(globalThis);

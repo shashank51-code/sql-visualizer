@@ -5,47 +5,46 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SQL Visualizer — run a query in your browser</title>
   <meta name="description" content="Write a SQL query and see the rows. Use the ready tables, create your own table, or change data with INSERT and UPDATE.">
-  <link rel="stylesheet" href="styles.css?v=74">
+  <link rel="stylesheet" href="styles.css?v=80">
 </head>
 <body>
+  <a href="#sql-input" class="skip">Skip to editor</a>
   <header class="site-header">
     <div class="header-inner">
-      <span class="brand">
-        <span class="brand-mark" aria-hidden="true">SQL</span>
-        <span>Visualizer</span>
-      </span>
+      <button class="brand" id="home">
+        <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="#345aee"/>
+          <g fill="none" stroke="white" stroke-linejoin="round" stroke-width="2.2">
+            <path d="m7 13 11-6 11 6-11 6z" fill="#97c2ff"/>
+            <path d="m7 18 11 6 11-6M7 23l11 6 11-6"/>
+          </g>
+        </svg>SQL Visualizer
+      </button>
+      <nav aria-label="Main">
+        <button id="playground" aria-current="page" data-icon="terminal">Playground</button>
+        <button id="btn-learn" aria-expanded="false" aria-controls="learn-panel" data-icon="book">Learn &amp; practice</button>
+        <button id="btn-daily-open" aria-expanded="false" aria-controls="daily-panel" data-icon="calendar">Daily</button>
+        <button id="btn-tables" aria-expanded="false" aria-controls="tables-panel" data-icon="table">Tables</button>
+      </nav>
       <div class="header-actions">
-        <button type="button" class="btn small" id="btn-tables" aria-expanded="false" aria-controls="tables-panel">Tables</button>
-        <button type="button" class="btn small" id="btn-daily-open" aria-expanded="false" aria-controls="daily-panel">Daily question</button>
-        <button type="button" class="btn small" id="btn-learn" aria-expanded="false" aria-controls="learn-panel">Learn &amp; practice</button>
-        <button type="button" class="btn small primary" id="btn-new-table" aria-expanded="false" aria-controls="new-table-panel">New table</button>
+        <span class="local"><i></i>Local database</span>
+        <button id="theme" aria-label="Toggle dark mode" title="Toggle dark mode" data-icon="moon"></button>
       </div>
     </div>
   </header>
-
+  <p id="storage-warning" role="alert" hidden>Browser storage is unavailable. Changes may only last this session. Export your progress before leaving.</p>
   <main id="main">
-    <div class="view-head">
-      <p class="hero-overline"><span class="hero-status-dot" aria-hidden="true"></span> A SQL learning studio that runs in your browser</p>
-      <h1>See every query <span>come to life.</span></h1>
-      <p class="hero-description">Write SQL, explore your data, and follow each step as it happens. Your tables and progress stay right here in your browser.</p>
-      <div class="hero-chips" aria-label="Playground features"><span>◉ &nbsp;Interactive query flow</span><span>⌘ &nbsp;No setup required</span><span>↗ &nbsp;Practice at your pace</span></div>
-      <div class="daily-quote-row">
-      <p class="view-note daily-quote" id="daily-quote" aria-live="polite">One query a day keeps the streak alive.</p>
-      <span class="streak-pill is-zero" title="Your daily question streak"><span class="streak-flame-wrap"><svg class="streak-flame" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 1.8s.7 2.6-.4 4.9c-.8 1.7-2.3 2.6-2.3 4.3 0 1.2.9 2 2 2 1.5 0 2.6-1.4 2.6-3.2 2 1.3 3.1 3.2 3.1 5.5 0 3.6-2.9 6.4-6.5 6.4S5.5 18.9 5.5 15.2c0-3 1.9-4.9 3.4-7C10.3 6 11.6 4 12.1 2.2c.1-.3.9-.6 1.4-.4z"/></svg></span><span class="streak-text">0 days streak</span></span>
-    </div>
-    </div>
-
     <div class="page">
       <!-- Tables: the ready tables and the user tables, with their data. -->
       <section class="panel subpage" id="tables-panel" aria-labelledby="tables-title" hidden>
         <div class="subpage-head">
           <h2 id="tables-title">Tables</h2>
           <div class="subpage-actions">
-            <button type="button" class="btn small ghost" id="btn-tables-back">Back to dashboard</button>
+            <button type="button" class="btn small ghost" id="btn-tables-back">Back to playground</button>
             <button type="button" class="btn small primary" id="btn-tables-new">New table</button>
           </div>
         </div>
-        <div id="tables-list"></div>
+        <input type="search" class="text-input" id="browse-filter" aria-label="Filter tables" placeholder="Find a table…"><div id="tables-list"></div>
       </section>
 
       <!-- New table: name, columns and rows, made by the user. -->
@@ -54,7 +53,7 @@
           <div class="subpage-head">
             <h2 id="new-table-title">New table</h2>
             <div class="subpage-actions">
-              <button type="button" class="btn small ghost" id="btn-new-back">Back to dashboard</button>
+              <button type="button" class="btn small ghost" id="btn-new-back">Back to playground</button>
               <button type="submit" class="btn small primary" id="btn-create-table">Create table</button>
             </div>
           </div>
@@ -62,7 +61,7 @@
           <label class="panel-label" for="new-table-name">Table name</label>
           <input type="text" class="text-input" id="new-table-name" autocomplete="off" spellcheck="false" placeholder="my_table">
 
-          <p class="hint">The query box below is empty for this new table. Use it to make the table with SQL, like CREATE TABLE notes (id INTEGER, body TEXT);</p>
+          <p class="hint">Define the columns and add optional rows here. You can also use CREATE TABLE in the playground.</p>
 
           <div class="section-head">
             <h3>Columns</h3>
@@ -101,12 +100,12 @@
             <p class="daily-source-line" id="daily-source"></p>
             <p class="daily-date-line"><span id="daily-date"></span></p>
             <div class="daily-hero-meta">
-              <span class="daily-countdown-pill" id="daily-countdown" aria-live="polite">New question at 12:00 am your time</span>
+              <span class="daily-countdown-pill" id="daily-countdown">New question at 12:00 am your time</span>
               <span class="streak-pill is-zero" title="Your daily question streak"><span class="streak-flame-wrap"><svg class="streak-flame" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 1.8s.7 2.6-.4 4.9c-.8 1.7-2.3 2.6-2.3 4.3 0 1.2.9 2 2 2 1.5 0 2.6-1.4 2.6-3.2 2 1.3 3.1 3.2 3.1 5.5 0 3.6-2.9 6.4-6.5 6.4S5.5 18.9 5.5 15.2c0-3 1.9-4.9 3.4-7C10.3 6 11.6 4 12.1 2.2c.1-.3.9-.6 1.4-.4z"/></svg></span><span class="streak-text">0 days streak</span></span>
               <span class="learn-done-badge daily-done-badge" id="daily-done-badge" hidden>Done today</span>
             </div>
           </div>
-          <button type="button" class="btn small ghost daily-back" id="btn-daily-back">Back to dashboard</button>
+          <button type="button" class="btn small ghost daily-back" id="btn-daily-back">Back to playground</button>
         </div>
 
         <div class="daily-grid">
@@ -160,69 +159,87 @@
               </div>
               <div id="daily-expected"></div>
             </div>
-            <div class="daily-side-card daily-side-note">
+            <div class="daily-side-card daily-side-note"><p class="hint" id="daily-quote"></p>
               <p class="panel-label">Good to know</p>
-              <p class="hint">New question at 12:00 am your device time. One question each day.</p>
-              <p class="hint">The table data for today is shown above your answer box. Read it first, then write the query.</p>
+              <p class="hint">The next question opens at midnight in your time zone.</p>
+              <p class="hint">Look at the source rows before you write your answer.</p>
             </div>
           </aside>
         </div>
       </section>
 
-      <section class="panel daily-teaser" id="daily-teaser" data-reveal aria-labelledby="daily-teaser-title">
-        <div class="daily-teaser-main">
-          <p class="daily-eyebrow">Daily question &middot; LeetCode Easy SQL</p>
-          <h2 id="daily-teaser-title">Today's question</h2>
-          <p class="muted" id="daily-teaser-date"></p>
-          <p class="daily-teaser-state" id="daily-teaser-state"></p>
-          <span class="streak-pill is-zero" title="Your daily question streak"><span class="streak-flame-wrap"><svg class="streak-flame" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 1.8s.7 2.6-.4 4.9c-.8 1.7-2.3 2.6-2.3 4.3 0 1.2.9 2 2 2 1.5 0 2.6-1.4 2.6-3.2 2 1.3 3.1 3.2 3.1 5.5 0 3.6-2.9 6.4-6.5 6.4S5.5 18.9 5.5 15.2c0-3 1.9-4.9 3.4-7C10.3 6 11.6 4 12.1 2.2c.1-.3.9-.6 1.4-.4z"/></svg></span><span class="streak-text">0 days streak</span></span>
-        </div>
-        <button type="button" class="btn small primary" id="btn-daily-teaser-open">Open today's question</button>
-      </section>
-
-      <section class="panel" id="query-panel" data-reveal>
-        <p class="query-intro">Write a query, run it, and see the result. Press <kbd>Ctrl+Enter</kbd> to run.</p>
-        <div class="panel-head">
-          <label class="panel-label" for="sql-input">Your query</label>
-          <span class="query-kind" id="query-kind">SELECT</span>
-        </div>
-        <textarea id="sql-input" class="sql-input" rows="6" spellcheck="false"
-          placeholder="SELECT * FROM students;"></textarea>
-        <div class="button-row">
-          <button type="button" class="btn primary" id="btn-run">Run query</button>
-          <button type="button" class="btn" id="btn-clear">Clear</button>
-          <button type="button" class="btn" id="btn-format">Format</button>
-          <button type="button" class="btn" id="btn-copy-query">Copy query</button>
-          <button type="button" class="btn" id="btn-share">Share link</button>
-        </div>
-        <div class="button-row secondary-row">
-          <label class="btn file-btn" for="csv-input">Import CSV</label>
+      <aside id="explorer">
+        <section class="panel schema">
+          <div class="panel-head">
+            <h2 data-icon="database">Explorer</h2>
+            <button class="btn icon" id="btn-new-table" aria-label="New table" title="New table" data-icon="plus" aria-expanded="false" aria-controls="new-table-panel"></button>
+          </div>
+          <label class="search" data-icon="search"><input type="search" id="table-filter" placeholder="Search tables" aria-label="Search tables"></label>
+          <div class="schema-meta">Tables <span id="table-total"></span></div>
+          <div id="tree"></div>
+          <button class="btn" data-icon="upload" id="import-csv">Import CSV</button>
           <input type="file" id="csv-input" accept=".csv,text/csv" hidden>
-          <button type="button" class="btn" id="btn-export-csv">Export result CSV</button>
-          <select class="text-input select-input" id="sample-select" aria-label="Sample queries">
-            <option value="">Sample queries...</option>
-          </select>
-          <select class="text-input select-input" id="history-select" aria-label="Query history">
-            <option value="">History...</option>
-          </select>
+        </section>
+        <section id="daily-teaser" class="panel">
+          <h2 data-icon="calendar">Daily challenge</h2>
+          <p id="daily-teaser-state"></p>
+          <button id="btn-daily-teaser-open">Start challenge</button>
+          <svg viewBox="0 0 300 108" preserveAspectRatio="none" aria-hidden="true">
+            <circle cx="239" cy="38" r="20" fill="#ffcb76"/>
+            <path fill="#bdceff" d="M0 76 53 54 98 65 166 34 195 47 260 20 300 42V108H0"/>
+            <path fill="#87acff" d="M0 62 73 80 123 52 160 62 211 37 278 69 300 59V108H0"/>
+            <path fill="#507bf0" d="M0 85 48 73 99 82 185 56 225 68 300 36V108H0"/>
+            <path fill="#2851d2" d="M0 100 82 81 146 94 238 72 300 80V108H0"/>
+            <path stroke="#213984" stroke-width="2" d="M210 39V12"/>
+            <path fill="#f16e52" d="M211 12l17 5-17 5z"/>
+          </svg>
+        </section>
+      </aside>
+
+      <section class="panel" id="query-panel">
+        <div class="panel-head">
+          <h1><label for="sql-input" data-icon="code">SQL editor</label></h1>
+          <div class="button-row">
+            <label class="picker" data-icon="layers">Examples<select id="sample-select" aria-label="Sample queries"></select></label>
+            <label class="picker" data-icon="clock">History<select id="history-select" aria-label="Query history"></select></label>
+          </div>
         </div>
-        <div class="message" id="message" role="status" aria-live="polite"></div>
+        <button class="btn accent" id="practice-data" hidden></button><div class="editor">
+          <pre id="numbers" aria-hidden="true"></pre>
+          <pre id="highlight" aria-hidden="true"></pre>
+          <textarea id="sql-input" class="sql-input" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="shortcut" placeholder="SELECT * FROM students;"></textarea>
+        </div>
+        <div class="editor-bottom">
+          <button class="btn primary" id="btn-run" data-icon="run">Run query <kbd id="shortcut">Ctrl ↵</kbd></button>
+          <button class="btn danger" id="cancel" hidden>Cancel</button>
+          <div class="button-row">
+            <button class="btn" id="btn-format" data-icon="align">Format</button>
+            <button class="btn" id="btn-copy-query" aria-label="Copy query" title="Copy query" data-icon="copy">Copy</button>
+            <button class="btn" id="btn-share" aria-label="Share link" data-icon="share">Share</button>
+            <button class="btn" id="btn-clear" aria-label="Clear query" title="Clear query" data-icon="trash"></button>
+          </div>
+          <span id="query-kind"></span>
+        </div>
+        <div class="message" id="message" role="status"></div>
       </section>
 
-      <section class="panel" id="result-panel" data-reveal>
+      <section class="panel" id="result-panel">
         <div class="panel-head">
-          <h2>Result</h2>
-          <div class="result-head-actions">
-            <button type="button" class="btn small" id="btn-copy-result">Copy result</button>
-            <span class="muted" id="result-count"></span>
+          <h2 data-icon="table">Results <span id="result-count" role="status"></span></h2>
+          <div class="button-row">
+            <button class="btn" id="btn-copy-result" aria-label="Copy result" title="Copy result" data-icon="copy">Copy</button>
+            <button class="btn" id="btn-export-csv" aria-label="Export result CSV" data-icon="download">Export CSV</button>
           </div>
         </div>
         <div id="result-box"></div>
-        <p class="empty-note" id="result-empty">Write a query and press Run query.</p>
-        <div class="result-foot" id="result-foot" hidden>
-          <button type="button" class="btn primary" id="btn-visualize">Visualize</button>
-          <span class="hint">See the whole query as a flow of steps.</span>
+        <p class="empty-note" id="result-empty">Run a query to see results.</p>
+      </section>
+      <section class="panel result-foot" id="result-foot" hidden>
+        <div class="panel-head">
+          <h2 data-icon="flow">Execution flow</h2>
+          <button class="btn accent" id="btn-visualize" data-icon="run">Visualize</button>
         </div>
+        <div id="pipeline"></div>
       </section>
 
       <!-- Query visualizer: the whole query as a flow of steps, in real order. -->
@@ -241,7 +258,7 @@
               <p class="viz-query" id="viz-query"></p>
             </div>
           </div>
-          <button type="button" class="btn small ghost" id="btn-viz-back">Back to dashboard</button>
+          <button type="button" class="btn small ghost" id="btn-viz-back">Back to playground</button>
         </div>
 
         <div class="viz-toolbar">
@@ -258,7 +275,7 @@
             <button type="button" class="viz-speed-btn" data-speed="2">2x</button>
             <button type="button" class="viz-speed-btn" data-speed="4">4x</button>
           </div>
-          <span class="viz-step-text" id="viz-step-text">Step 0 of 0</span>
+          <span class="viz-step-text" id="viz-step-text" role="status">Step 0 of 0</span>
         </div>
         <div class="viz-scrub-row">
           <label class="viz-speeds-label" for="viz-scrub">Step</label>
@@ -269,28 +286,28 @@
           <span class="viz-progress-fill" id="viz-progress-fill"></span>
         </div>
 
-        <p class="viz-map-label">The whole query, step by step. Press a step to look at it.</p>
+        <p class="viz-map-label">Select a step to inspect the rows.</p>
         <div class="viz-map" id="viz-map"></div>
 
         <div class="viz-track" id="viz-track"></div>
-        <p class="viz-tip">One step shows at a time in the middle. Press Play to move through the steps. Use Left/Right keys, Space to play or pause. The table is read first, so FROM runs before SELECT.</p>
+        <p class="viz-tip">Use the arrow keys to move between steps. Press Space to play or pause.</p>
       </section>
 
       <section class="panel subpage learn-page" id="learn-panel" aria-labelledby="learn-title" hidden>
         <div class="subpage-head learn-head">
           <div>
             <p class="learn-eyebrow">Learn &amp; practice</p>
-            <h2 id="learn-title">Build SQL step by step</h2>
-            <p class="learn-lead">Pick a topic. Read the lesson. Mark it done. Your progress stays on this device. Export it to keep it safe.</p>
+            <h2 id="learn-title">Learn SQL</h2>
+            <p class="learn-lead">Explore a topic, then test your query on sample data.</p>
           </div>
           <div class="subpage-actions learn-head-actions">
             <div class="learn-progress-pill" aria-live="polite">
               <span class="learn-progress-label">Progress</span>
               <strong id="learn-progress-text">0 / 0 done</strong>
             </div>
-            <button type="button" class="btn small ghost" id="btn-learn-back">Back to dashboard</button>
+            <button type="button" class="btn small ghost" id="btn-learn-back">Back to playground</button>
             <button type="button" class="btn small" id="btn-export-progress">Export progress</button>
-            <label class="btn small file-btn" for="import-progress-input">Import progress</label>
+            <button class="btn" id="import-progress">Import progress</button>
             <input type="file" id="import-progress-input" accept=".json,application/json" hidden>
             <button type="button" class="btn small" id="btn-copy-summary">Copy summary</button>
           </div>
@@ -317,31 +334,38 @@
               <p class="panel-label">Topics</p>
               <div class="learn-card-list learn-card-list--topics" id="lesson-list"></div>
             </div>
-            <article class="learn-detail" id="lesson-detail" aria-live="polite">
+            <article class="learn-detail" id="lesson-detail">
               <div class="learn-detail-top">
                 <span class="learn-kicker" id="lesson-kicker">Lesson 1</span>
                 <span class="learn-done-badge" id="lesson-done-badge" hidden>Done</span>
               </div>
-              <div class="learn-simple-box" aria-live="polite"><span class="learn-simple-title">In Simple Words</span><span id="lesson-simple-text"></span></div>
               <h3 class="learn-detail-title" id="lesson-title"></h3>
               <p class="learn-detail-text" id="lesson-text"></p>
-              <div class="simple-layers" data-simple-layers aria-live="polite"></div>
-              <div class="learn-points" id="lesson-points"></div>
-              <div class="learn-items" id="lesson-items" hidden></div>
-              <div id="lesson-main-example">
-              <div class="learn-block" id="lesson-where-wrap" hidden>
-                <p class="panel-label">Where to use</p>
-                <p class="learn-detail-text learn-block-text" id="lesson-where"></p>
+              <div class="op-cards" id="lesson-items"></div>
+              <h4 id="subtopic"></h4>
+              <p id="definition"></p>
+              <p class="hint" id="lesson-where"></p>
+              <div class="learn-example-head">
+                <h4>Worked example</h4>
+                <button class="btn" id="btn-item-load">Try in playground</button>
               </div>
-              <div class="learn-example">
-                <div class="learn-example-head">
-                  <span class="panel-label">Example query</span>
-                  <button type="button" class="btn small" id="btn-lesson-load">Try in playground</button>
-                </div>
-                <pre class="learn-code"><code id="lesson-code"></code></pre>
-                <p class="learn-example-note" id="lesson-example-note" hidden></p>
-              </div>
-              </div>
+              <pre class="learn-code"><code id="topic-code"></code></pre>
+              <p id="lesson-example-note"></p>
+              <h4>Follow the rows</h4>
+              <div class="button-row" id="lesson-trace"></div>
+              <p id="lesson-explanation" role="status"></p>
+              <div id="lesson-frame"></div>
+              <aside class="tip"><b>Common mistake</b><p id="mistake"></p></aside>
+              <details><summary>More examples &amp; a quick quiz</summary>
+                <p id="lesson-simple-text"></p>
+                <div data-simple-layers></div>
+                <div id="lesson-points"></div>
+                <button class="btn" id="btn-lesson-load">Load topic example</button>
+              </details>
+              <aside class="tip practice-link"><b>Try it yourself</b><p id="next-question"></p>
+                <button class="btn accent" id="start-question">Open practice question →</button>
+              </aside>
+              <button class="btn primary" id="btn-item-done">Mark as done</button>
               <div class="learn-detail-actions">
                 <button type="button" class="btn small" id="btn-lesson-prev">Previous topic</button>
                 <button type="button" class="btn small primary" id="btn-lesson-done">Mark as done</button>
@@ -358,7 +382,7 @@
               <div class="learn-card-list learn-card-list--topics" id="practice-list"></div>
               <div id="practice-sections" class="practice-sections"></div>
             </div>
-            <article class="learn-detail practice-detail" id="practice-detail" aria-live="polite">
+            <article class="learn-detail practice-detail" id="practice-detail">
               <div class="learn-detail-top">
                 <span class="learn-kicker" id="practice-kicker">Question 1</span>
                 <span class="learn-done-badge" id="practice-done-badge" hidden>Solved</span>
@@ -428,9 +452,10 @@
     </div>
   </main>
 
-  <script src="engine.js"></script>
-  <script src="sql-advanced.js?v=4"></script>
-  <script src="topics.js?v=67"></script>
-  <script src="app.js?v=72"></script>
+  <script src="engine.js?v=80"></script>
+  <script src="sql-advanced.js?v=80"></script>
+  <script src="topics.js?v=80"></script>
+  <script src="workspace.js?v=80"></script>
+  <script src="app.js?v=80"></script>
 </body>
 </html>

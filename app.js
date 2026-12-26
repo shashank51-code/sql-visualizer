@@ -10,6 +10,11 @@
 
   var els = {};
   var ready = false;
+  var lastResult = null;
+  var activeWorker = null;
+  var practiceData = null;
+  var workspace = window.workspace;
+  function storageWarning() { document.getElementById('storage-warning').hidden = false; }
   var myTables = [];
   var draft = null;
   var savedQuery = null;
@@ -20,7 +25,7 @@
     'AND', 'OR', 'NOT', 'INSERT', 'UPDATE', 'DELETE', 'CREATE', 'DROP', 'NULL', 'VALUES',
     'SET', 'INTO'];
 
-  var KINDS = ['SELECT', 'WITH', 'CREATE', 'INSERT', 'UPDATE', 'DELETE'];
+  var KINDS = ['EXPLAIN', 'SELECT', 'WITH', 'CREATE', 'INSERT', 'UPDATE', 'DELETE'];
 
   function init() {
     if (ready) { return; }
@@ -63,13 +68,11 @@
     els.lessonTitle = document.getElementById('lesson-title');
     els.lessonText = document.getElementById('lesson-text');
     els.lessonPoints = document.getElementById('lesson-points');
-    els.lessonCode = document.getElementById('lesson-code');
+    els.lessonCode = document.getElementById('topic-code');
     els.lessonDoneBadge = document.getElementById('lesson-done-badge');
-    els.lessonWhereWrap = document.getElementById('lesson-where-wrap');
     els.lessonWhere = document.getElementById('lesson-where');
     els.lessonExampleNote = document.getElementById('lesson-example-note');
     els.lessonItems = document.getElementById('lesson-items');
-    els.lessonMainExample = document.getElementById('lesson-main-example');
     els.practiceList = document.getElementById('practice-list');
     els.practiceKicker = document.getElementById('practice-kicker');
     els.practiceTitle = document.getElementById('practice-title');
@@ -172,9 +175,6 @@
     });
     els.sql.addEventListener('input', function () {
       syncKind();
-      els.kind.classList.remove('pop');
-      void els.kind.offsetWidth;
-      els.kind.classList.add('pop');
     });
 
     document.getElementById('btn-tables').addEventListener('click', openTables);
@@ -215,6 +215,15 @@
     });
 
     syncKind();
+    workspace.init({
+      home: goDashboard, insert: insertTableName, cancel: function () { cancelRead(true); },
+      inspect: function (index) { openViz(); vizShow(index); }
+    });
+    if (!els.sql.value && !location.hash) {
+      els.sql.value = 'SELECT name, city, gpa\nFROM students\nWHERE gpa >= 3.5\nORDER BY gpa DESC\nLIMIT 3;';
+      syncKind();
+      runSelect(els.sql.value, true);
+    }
     markReveals(document);
   }
 
@@ -226,11 +235,12 @@
       saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '[]');
     } catch (error) {
       saved = [];
+      storageWarning();
     }
     if (!Array.isArray(saved)) { return; }
 
     myTables = saved.filter(function (table) {
-      return table && typeof table.name === 'string' && Array.isArray(table.columns) && Array.isArray(table.rows);
+      return validTable(table);
     }).map(function (table) {
       return { name: table.name, columns: table.columns, rows: table.rows };
     });
@@ -238,11 +248,21 @@
     myTables.forEach(addToEngine);
   }
 
+  function validTable(table) {
+    return table && typeof table.name === 'string' && NAME_PATTERN.test(table.name) &&
+      !Object.hasOwn(Object.prototype, table.name) && Array.isArray(table.columns) && table.columns.length &&
+      table.columns.every(function (column) { return column && typeof column.name === 'string'; }) &&
+      Array.isArray(table.rows) && table.rows.every(function (row) {
+        return Array.isArray(row) && row.length === table.columns.length;
+      });
+  }
+
   function saveUserTables() {
+    workspace.schema();
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(myTables));
     } catch (error) {
-      /* A full or blocked storage must not stop the query page. */
+      storageWarning();
     }
   }
 
@@ -301,7 +321,7 @@
       }).join('') + '</tr>';
     }).join('');
 
-    return '<div class="table-wrap ' + (size || 'small') + '"><table class="rows-table"><thead>' + head +
+    return '<div tabindex="0" role="region" aria-label="Table data" class="table-wrap ' + (size || 'small') + '"><table class="rows-table"><thead>' + head +
       '</thead><tbody>' + body + '</tbody></table></div>';
   }
 
@@ -350,8 +370,9 @@
   }
 
   function showPanel(name) {
-    viz.fromDaily = false;
-    var wasHidden = els.learnPanel ? els.learnPanel.hidden : true;
+    cancelRead(false);
+    hideViz();
+    document.getElementById('playground').setAttribute('aria-current', name ? 'false' : 'page');
     els.tablesPanel.hidden = name !== 'tables';
     els.newPanel.hidden = name !== 'new';
     if (els.learnPanel) { els.learnPanel.hidden = name !== 'learn'; }
@@ -365,14 +386,13 @@
     var dailyBtn = document.getElementById('btn-daily-open');
     if (dailyBtn) { dailyBtn.setAttribute('aria-expanded', String(name === 'daily')); }
     if (name) {
-      var panel = document.getElementById(name + '-panel') || document.getElementById(name === 'learn' ? 'learn-panel' : name + '-panel');
+      var panel = name === 'new' ? els.newPanel : document.getElementById(name + '-panel');
       if (panel) { replayAnim(panel, 'panel-in'); markReveals(panel); }
     } else { replayAnim(els.queryPanel, 'panel-in'); replayAnim(els.resultPanel, 'panel-in'); }
-    void wasHidden;
   }
 
   function scrollToPanel(el) {
-    if (el.scrollIntoView) { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    if (el.scrollIntoView) { el.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' }); }
   }
 
   function goDashboard() {
@@ -382,13 +402,15 @@
       savedQuery = null;
       syncKind();
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     els.sql.focus();
   }
 
   /* ---------------- query kind chip ---------------- */
 
   function syncKind() {
+    cancelRead(false);
+    workspace.sync();
     var match = /^\s*([A-Za-z_]+)/.exec(els.sql.value);
     var word = match ? match[1].toUpperCase() : '';
     if (KINDS.indexOf(word) === -1) {
@@ -425,6 +447,7 @@
     els.resultEmpty.style.display = 'block';
     els.resultFoot.hidden = true;
     hideViz();
+    lastResult = null;
     viz.output = null;
   }
 
@@ -444,7 +467,7 @@
         return '<td>' + cellHTML(value) + '</td>';
       }).join('') + '</tr>';
     }).join('');
-    return '<div class="table-wrap xsmall"><table class="rows-table"><thead>' + head +
+    return '<div tabindex="0" role="region" aria-label="Table data" class="table-wrap xsmall"><table class="rows-table"><thead>' + head +
       '</thead><tbody>' + body + '</tbody></table></div>';
   }
 
@@ -659,17 +682,19 @@
   }
 
   function openViz() {
-    if (!viz.cards.length && viz.output) { buildViz(viz.output, viz.sql); }
+    if (lastResult && lastResult.output) { buildViz(lastResult.output, lastResult.sql); }
     if (!viz.cards.length) { return; }
     viz.fromPractice = false;
     viz.fromDaily = false;
     if (els.vizQuery) { els.vizQuery.textContent = viz.sql || ''; }
     var backBtn = document.getElementById('btn-viz-back');
-    if (backBtn) { backBtn.textContent = 'Back to dashboard'; }
+    if (backBtn) { backBtn.textContent = 'Back to playground'; }
     els.vizPanel.hidden = false;
-    document.body.classList.remove('has-viz');
+    document.body.classList.add('has-viz');
     vizStop();
     vizShow(0);
+    els.vizPanel.tabIndex = -1;
+    els.vizPanel.focus({preventScroll:true});
     scrollToPanel(els.vizPanel);
   }
   function openPracticeViz() {
@@ -691,7 +716,9 @@
       document.body.classList.add('has-viz');
       vizStop();
       vizShow(0);
-      scrollToPanel(els.vizPanel);
+      els.vizPanel.tabIndex = -1;
+    els.vizPanel.focus({preventScroll:true});
+    scrollToPanel(els.vizPanel);
     } catch (e) {
       setMessage(els.practiceMsg, 'That query has an error: ' + (e.message || String(e)), 'bad');
     }
@@ -703,7 +730,7 @@
     if (viz.fromDaily) {
       viz.fromDaily = false;
       if (!els.dailyPanel || els.dailyPanel.hidden) { showPanel('daily'); }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
       if (els.dailyAnswer) { els.dailyAnswer.focus(); }
       return;
     }
@@ -711,10 +738,10 @@
       viz.fromPractice = false;
       if (!els.learnPanel || els.learnPanel.hidden) { showPanel('learn'); setLearnTab('practice'); }
       else { setLearnTab('practice'); }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
       if (els.practiceAnswer) { els.practiceAnswer.focus(); }
     } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
       if (els.sql) { els.sql.focus(); }
     }
   }
@@ -734,6 +761,7 @@
       flow.classList.toggle('on', i < index);
     });
     viz.chips.forEach(function (chip, i) {
+      chip.setAttribute('aria-current', i === index ? 'step' : 'false');
       chip.classList.toggle('is-active', i === index);
       chip.classList.toggle('is-done', i < index);
     });
@@ -763,12 +791,9 @@
     var card = viz.cards[index];
     if (!card) { return; }
 
-    if (window.matchMedia && window.matchMedia('(max-width: 760px)').matches) {
-      /* On a phone the cards stack, so the page moves to the active card. */
-      if (card.scrollIntoView) { card.scrollIntoView({ block: 'start' }); }
-    } else if (els.vizTrack.scrollTo) {
+    if (els.vizTrack.scrollTo) {
       var left = card.offsetLeft - (els.vizTrack.clientWidth - card.offsetWidth) / 2;
-      els.vizTrack.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+      els.vizTrack.scrollTo({ left: Math.max(0, left), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     }
   }
 
@@ -813,7 +838,7 @@
     if (tag === 'TEXTAREA' || tag === 'INPUT' && event.target !== els.vizScrub || tag === 'SELECT') { return; }
     if (event.key === 'ArrowRight') { event.preventDefault(); vizStop(); vizShow(viz.index + 1); }
     else if (event.key === 'ArrowLeft') { event.preventDefault(); vizStop(); vizShow(viz.index - 1); }
-    else if (event.key === ' ') { event.preventDefault(); toggleVizPlay(); }
+    else if (event.key === ' ' && tag !== 'BUTTON') { event.preventDefault(); toggleVizPlay(); }
   }
 
   /* ---------------- editor tools, CSV, samples, history ---------------- */
@@ -870,22 +895,12 @@
   function formatSQL() {
     var value = els.sql.value.trim();
     if (!value) { return; }
-    var parts = value.split(/\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|HAVING|LIMIT|JOIN|LEFT JOIN|RIGHT JOIN|FULL OUTER JOIN|INNER JOIN|CROSS JOIN|ON|AND|OR|UNION|UNION ALL|INTERSECT|EXCEPT|WITH)\b/gi);
-    var out = '';
-    parts.forEach(function (part, i) {
-      if (i % 2 === 1) {
-        var kw = part.toUpperCase();
-        if (out && !/\n\s*$/.test(out)) { out += '\n'; }
-        if (kw === 'ON' || kw === 'AND' || kw === 'OR') { out += '  ' + kw + ' '; }
-        else if (kw.indexOf('JOIN') !== -1) { out += '\n' + kw + ' '; }
-        else { out += kw + ' '; }
-      } else {
-        out += part;
-      }
-    });
-    out = out.replace(/, /g, ',\n  ').replace(/\n{3,}/g, '\n\n').trim();
-    // collapse extra newlines inside simple select lists is fine for readability
-    els.sql.value = out;
+    // Keep quoted strings and comments intact, including spaces and commas.
+    var pattern = /'(?:''|[^'])*'|--[^\n]*|\/\*[\s\S]*?\*\/|\b(?:SELECT|FROM|WHERE|GROUP\s+BY|ORDER\s+BY|HAVING|LIMIT|JOIN|LEFT JOIN|RIGHT JOIN|FULL OUTER JOIN|INNER JOIN|CROSS JOIN|ON|AND|OR|UNION ALL|UNION|INTERSECT|EXCEPT|WITH)\b/gi;
+    els.sql.value = value.replace(pattern, function (part) {
+      if (/^['\/-]/.test(part)) { return part; }
+      return '\n' + (/^(ON|AND|OR)$/i.test(part) ? '  ' : '') + part.toUpperCase();
+    }).trim();
     syncKind();
     els.sql.focus();
   }
@@ -908,11 +923,8 @@
   }
   function copyQuery() { copyText(els.sql.value, 'Query copied.'); }
   function copyResult() {
-    if (!viz.output || !viz.output.result) { setMessage(els.message, 'Run a query first.', 'bad'); return; }
-    var cols = viz.output.result.columns;
-    var lines = [cols.join(',')];
-    viz.output.result.rows.forEach(function (r) { lines.push(r.map(function (v) { return v === null ? '' : String(v); }).join(',')); });
-    copyText(lines.join('\n'), 'Result copied.');
+    if (!lastResult) { setMessage(els.message, 'Run a query first.', 'bad'); return; }
+    copyText(toCSV(lastResult.result.columns, lastResult.result.rows), 'Result copied.');
   }
   function shareLink() {
     var q = els.sql.value.trim();
@@ -933,16 +945,8 @@
   }
 
   function exportCSV() {
-    var data = null;
-    if (viz.output && viz.output.result) { data = viz.output.result; }
-    else {
-      var box = els.resultBox;
-      if (!box || !box.querySelector('table')) { setMessage(els.message, 'Run a query first.', 'bad'); return; }
-      data = null;
-    }
-    if (!data) { setMessage(els.message, 'Run a query first.', 'bad'); return; }
-    var csv = toCSV(data.columns, data.rows);
-    download('result.csv', csv, 'text/csv');
+    if (!lastResult) { setMessage(els.message, 'Run a query first.', 'bad'); return; }
+    download('result.csv', toCSV(lastResult.result.columns, lastResult.result.rows), 'text/csv');
   }
   function toCSV(cols, rows) {
     function esc(v) {
@@ -971,13 +975,19 @@
     var row = [];
     var cell = '';
     var inQ = false;
+    var closedQuote = false;
     for (var i = 0; i < text.length; i++) {
       var ch = text[i];
+      if (closedQuote && !/[,\r\n]/.test(ch)) { throw new Error('Unexpected text after a CSV quote.'); }
+      closedQuote = false;
       if (inQ) {
         if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
-        else if (ch === '"') { inQ = false; }
+        else if (ch === '"') { inQ = false; closedQuote = true; }
         else { cell += ch; }
-      } else if (ch === '"') { inQ = true; }
+      } else if (ch === '"') {
+        if (cell) { throw new Error('Unexpected quote within a CSV value.'); }
+        inQ = true;
+      }
       else if (ch === ',') { row.push(cell); cell = ''; }
       else if (ch === '\n' || ch === '\r') {
         if (ch === '\r' && text[i + 1] === '\n') { i++; }
@@ -994,12 +1004,16 @@
   function importCSV() {
     var file = els.csvInput && els.csvInput.files && els.csvInput.files[0];
     if (!file) { return; }
+    if (file.size > 2000000) { setMessage(els.message, 'Import a CSV file under 2 MB.', 'bad'); return; }
     var reader = new FileReader();
     reader.onload = function () {
       try {
         var text = String(reader.result || '');
         var rows = parseCSV(text);
         if (rows.length < 1) { setMessage(els.message, 'The CSV file looks empty.', 'bad'); return; }
+        if (rows.length > 10001 || rows[0].length > 100 || rows.length * rows[0].length > 100000) {
+          throw new Error('Import up to 10,000 rows, 100 columns and 100,000 cells.');
+        }
         var usedHeaders = Object.create(null);
         var headers = rows[0].map(function (h, i) {
           var clean = String(h).trim().toLowerCase().replace(/[^A-Za-z0-9_]/g, '_').replace(/^(?=\d)/, 'col_');
@@ -1055,7 +1069,7 @@
     if (!els.sampleSelect || els.sampleSelect.value === '') { return; }
     var i = Number(els.sampleSelect.value);
     var s = SAMPLES[i];
-    if (s) { els.sql.value = s.sql; syncKind(); els.sql.focus(); }
+    if (s) { setPracticeData(null); els.sql.value = s.sql; syncKind(); els.sql.focus(); }
     els.sampleSelect.value = '';
   }
 
@@ -1115,18 +1129,22 @@
     reader.onload = function () {
       try {
         var data = JSON.parse(String(reader.result || ''));
-        if (!data || data.app !== 'sql-visualizer') { setMessage(els.message, 'That file is not a progress file.', 'bad'); return; }
+        if (!data || data.app !== 'sql-visualizer' || !Array.isArray(data.userTables) || !data.learn || !data.daily || !data.daily.doneDates || !Array.isArray(data.history)) { setMessage(els.message, 'That file is not a progress file.', 'bad'); return; }
         if (Array.isArray(data.userTables)) {
-          myTables = data.userTables.filter(function (t) { return t && typeof t.name === 'string' && Array.isArray(t.columns) && Array.isArray(t.rows); });
-          saveUserTables();
-          var oldNames = Object.keys(SQL.tables);
-          oldNames.forEach(function (n) { if (!myTables.some(function (t) { return t.name === n; }) && !SQL.tables[n].name) { /* keep ready tables */ } });
+          if (!data.userTables.every(validTable) || data.userTables.some(function (t) {
+            return SQL.tables[t.name] && !isMine(t.name);
+          })) { throw new Error('Invalid table in backup.'); }
+          if (!window.confirm('Restore this backup? It will replace your local tables and progress.')) { return; }
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data.userTables));
+          myTables.forEach(function (t) { delete SQL.tables[t.name]; });
+          myTables = data.userTables;
           myTables.forEach(addToEngine);
+          workspace.schema();
         }
         if (data.learn && typeof data.learn === 'object') { learnState.lessonsDone = data.learn.lessonsDone || {}; learnState.tasksDone = data.learn.tasksDone || {}; learnState.answers = data.learn.answers || {}; learnState.itemsDone = data.learn.itemsDone || {}; saveLearnState(); }
         if (data.daily && typeof data.daily === 'object') { dailyState = data.daily; try { window.localStorage.setItem(DAILY_KEY, JSON.stringify(dailyState)); } catch (e) { /* ignore */ } }
-        if (Array.isArray(data.history)) { try { window.localStorage.setItem(HISTORY_KEY, JSON.stringify(data.history.slice(0, 20))); } catch (e) { /* ignore */ } refreshHistory(); }
-        renderTables(); renderLearnProgress(); renderLearnLists(); renderDaily(); renderDailyStreak();
+        if (Array.isArray(data.history)) { try { window.localStorage.setItem(HISTORY_KEY, JSON.stringify(data.history.slice(0, 20))); } catch (e) { storageWarning(); } refreshHistory(); }
+        renderTables(); renderLearnProgress(); renderLearnLists(); showLesson(); showTask(); renderDaily(); renderDailyStreak();
         setMessage(els.message, 'Progress restored. Your lessons, answers, tables and streak are back.', 'ok');
       } catch (e) { setMessage(els.message, 'Could not read that file. Pick the progress file you exported.', 'bad'); }
     };
@@ -1140,7 +1158,6 @@
   }
   function unsupportedHint(sql) {
     var t = String(sql || '');
-    if (/COUNT\s*\(\s*DISTINCT/i.test(t)) { return ' This is not supported yet. Use GROUP BY, then COUNT(*) on the groups.'; }
     if (/\bUSING\s*\(/i.test(t)) { return ' This is not supported yet. Use ON with equal ids, like ON a.id = b.id.'; }
     return '';
   }
@@ -1169,14 +1186,14 @@
     } catch (e) { /* ignore */ }
   }
   function saveLearnState() {
-    try { window.localStorage.setItem(LEARN_KEY, JSON.stringify(learnState)); } catch (e) { /* ignore */ }
+    try { window.localStorage.setItem(LEARN_KEY, JSON.stringify(learnState)); } catch (e) { storageWarning(); }
   }
   function clampLearnIndex(value, total) {
     value = Number(value || 0);
     if (!isFinite(value)) { return 0; }
     return Math.max(0, Math.min(Math.floor(value), Math.max(0, total - 1)));
   }
-  function isLessonDone(i) { return !!learnState.lessonsDone[String(i)]; }
+  function isLessonDone(i) { return !!learnState.lessonsDone[String(i)] || !!(LESSONS[i] && LESSONS[i].items.length && LESSONS[i].items.every(function (_, j) { return isItemDone(i,j); })); }
   function isTaskDone(i) { return !!learnState.tasksDone[String(i)]; }
   function itemDoneKey(topicIdx, itemIdx){ return topicIdx + ':' + itemIdx; }
   function isItemDone(topicIdx, itemIdx){ return !!(learnState.itemsDone && learnState.itemsDone[itemDoneKey(topicIdx,itemIdx)]); }
@@ -3169,17 +3186,6 @@
       .replace(/\bpredicate\b/gi, 'test')
       .replace(/\boperand\b/gi, 'value');
   }
-  function shorten10(text, fallback) {
-    var sents = simpleSentences(cleanForQuiz(text));
-    var picked = [];
-    for (var i = 0; i < sents.length; i++) {
-      var w = sents[i].split(/\s+/).filter(Boolean);
-      if (w.length > 10) { w = w.slice(0, 10); if (w[w.length - 1].slice(-1) !== '.') { w[w.length - 1] += '.'; } picked.push(w.join(' ')); }
-      else { picked.push(sents[i]); }
-    }
-    var joined = picked.join(' ').trim();
-    return joined || String(fallback || '').trim();
-  }
   function quizOptionsHTML(d) {
     if (!d) { return ''; }
     return '<button type="button" class="btn small ghost simple-quiz-opt" data-quiz-opt="a">' + escapeHTML(d.a) + '</button>' +
@@ -3212,7 +3218,7 @@
       '<div class="simple-layer simple-layer--real"><p class="panel-label">Real Life Example</p>' + simpleHTML(data.real) + '</div>' +
       '<div class="simple-layer simple-layer--happens"><p class="panel-label">What Happens in Query</p>' + simpleHTML(data.happens) + '</div>' +
       '<button type="button" class="btn small ghost simple-confused-btn" id="btn-simple-confused" aria-expanded="' + String(open) + '" aria-controls="simple-confused-box">' +
-        (open ? 'Got it! Hide Example' : 'Still Confused? Click for Easiest Example \u{1F914}') +
+        (open ? 'Hide example' : 'Show a simpler example') +
       '</button>' +
       '<div class="simple-confused-box" id="simple-confused-box" data-open="' + String(open) + '"' + (open ? '' : ' hidden') + '>' +
         '<div class="simple-layer"><p class="panel-label">Small Story</p>' + simpleHTML(data.story) + '</div>' +
@@ -3228,7 +3234,7 @@
         quizMsg +
       '</div>';
     var btn = host.querySelector('#btn-simple-confused');
-    if (btn) { btn.addEventListener('click', function () { simpleConfusedOpen = !simpleConfusedOpen; renderSimpleLayers(detailEl, data); }); }
+    if (btn) { btn.addEventListener('click', function () { simpleConfusedOpen = !simpleConfusedOpen; renderSimpleLayers(detailEl, data); document.getElementById('btn-simple-confused').focus(); }); }
     host.querySelectorAll('[data-quiz-opt]').forEach(function (opt) {
       opt.addEventListener('click', function () { simpleQuizPicked = opt.getAttribute('data-quiz-opt'); renderSimpleLayers(detailEl, data); });
     });
@@ -3274,7 +3280,7 @@
     var title = ids.item ? ids.item.title : (ids.les.name || ids.topic.title || 'Topic');
     var fallbackReal = "Think of a shop. You pick only what you need. SQL picks rows the same way.";
     var note = ids.item ? (ids.item.exampleNote || ids.item.short || '') : (ids.les.exampleNote || ids.les.text || '');
-    return { simple: title + ' checks rows and picks needed rows.', real: fallbackReal, happens: shorten10(note, 'This query shows only needed rows. Others are hidden.'), story: 'Ravi has 5 mangoes. Rani has 5 mangoes. Both counts are same.', line: 'So, same value = Keep. Different value = Remove.', before: [['Ravi','keep'],['Rani','remove']], after: [['Ravi','keep']], q: "If city = 'Hyderabad', who is shown?", a: 'A) Ravi from Hyderabad', b: 'B) Priya from Chennai', ans: 'a', why: 'Ravi city is same. Priya city is not same.' };
+    return { simple: title + ' checks rows and picks needed rows.', real: fallbackReal, happens: note, story: 'Ravi has 5 mangoes. Rani has 5 mangoes. Both counts are same.', line: 'So, same value = Keep. Different value = Remove.', before: [['Ravi','keep'],['Rani','remove']], after: [['Ravi','keep']], q: "If city = 'Hyderabad', who is shown?", a: 'A) Ravi from Hyderabad', b: 'B) Priya from Chennai', ans: 'a', why: 'Ravi city is same. Priya city is not same.' };
   }
   function ensureSimpleLayers(detailEl) {
     if (!detailEl) { return null; }
@@ -3446,7 +3452,7 @@
     renderLearnLists();
     showLesson();
     showTask();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }
   function onLearnClick(event) {
     var tab = event.target.closest('[data-learn-tab]');
@@ -3456,6 +3462,7 @@
       lessonItemIndex = Number(itemCard.getAttribute('data-item-index')) || 0;
       itemCard.classList.remove('pop'); void itemCard.offsetWidth; itemCard.classList.add('pop');
       showLesson();
+      els.lessonItems.children[lessonItemIndex].focus({ preventScroll: true });
       return;
     }
     var practiceQCard = event.target.closest('[data-practice-q]');
@@ -3532,7 +3539,16 @@
     renderLearnLists();
     showLesson();
   }
+  function setPracticeData(data) {
+    practiceData = data && Object.keys(data).length ? data : null;
+    var badge = document.getElementById('practice-data');
+    badge.hidden = !practiceData;
+    badge.textContent = practiceData ? 'Practice data · ' + Object.keys(data).join(', ') + ' ×' : '';
+    badge.onclick = function () { setPracticeData(null); };
+  }
+
   function goToPlayground(sql, btn) {
+    if (!btn || btn.id !== 'btn-practice-load') { setPracticeData(null); }
     if (!sql) { return; }
     var oldText = btn ? btn.textContent : '';
     if (btn) { btn.textContent = 'Loading...'; btn.disabled = true; }
@@ -3542,7 +3558,7 @@
     syncKind();
     savedQuery = null;
     showPanel(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     els.sql.focus();
     setMessage(els.message, 'Loaded from Learn & practice. Press Run query to see the result.', 'info');
     }, 300);
@@ -3578,9 +3594,6 @@
     lessonIndex = clampLearnIndex(lessonIndex, LESSONS.length);
     taskIndex = clampLearnIndex(taskIndex, TASKS.length);
     setLearnTab('lessons');
-    renderLearnLists();
-    showLesson();
-    showTask();
     if (els.practiceAnswer) {
       els.practiceAnswer.addEventListener('input', function () {
         learnState.answers[String(taskIndex)] = els.practiceAnswer.value;
@@ -3601,156 +3614,72 @@
     }
     refreshHistory();
   }
-  function renderLessonItems(les) {
-    if (!els.lessonItems) return;
-    var items = les.items || [];
-    if (!items.length) { els.lessonItems.hidden = true; els.lessonItems.innerHTML = ''; if (els.lessonMainExample) els.lessonMainExample.hidden = false; return; }
-    els.lessonItems.hidden = false;
-    if (els.lessonMainExample) els.lessonMainExample.hidden = true;
-    if (lessonItemIndex >= items.length) lessonItemIndex = 0;
-    var active = items[lessonItemIndex] || items[0];
-    var cards = items.map(function(it, i){
-      var done = isItemDone(lessonIndex, i);
-      return '<button type="button" class="op-card' + (i===lessonItemIndex?' is-on':'') + (done?' is-done':'') + '" data-item-index="'+i+'">' +
-        '<span class="op-card-top"><span class="op-card-title"><span class="op-emoji" aria-hidden="true">'+escapeHTML(conceptIcon(it.title))+'</span>'+escapeHTML(it.title)+'</span>' +
-        '<span class="op-card-state'+(done?' is-done':'')+'">'+(done?'Done':'Learn')+'</span></span>' +
-        '<span class="op-card-short">'+escapeHTML(shorten10(it.short||'', ''))+'</span></button>';
-    }).join('');
-    var done = isItemDone(lessonIndex, lessonItemIndex);
-    els.lessonItems.innerHTML =
-      '<div class="op-cards">'+cards+'</div>' +
-      '<div class="op-detail">' +
-        '<div class="learn-detail-top"><span class="learn-kicker">'+escapeHTML(active.title)+'</span>' +
-        '<span class="learn-done-badge"'+(done?'':' hidden')+'>Done</span></div>' +
-        '<p class="learn-detail-text">'+escapeHTML(shorten10(active.explanation||'', ''))+'</p>' +
-        '<div class="learn-block"><p class="panel-label">Where to use</p><p class="learn-detail-text learn-block-text">'+escapeHTML(shorten10(active.whereToUse||'', ''))+'</p></div>' +
-        '<div class="learn-example"><div class="learn-example-head"><span class="panel-label">Example query</span>' +
-        '<button type="button" class="btn small" id="btn-item-load">Try in playground</button></div>' +
-        '<pre class="learn-code"><code id="lesson-code">'+escapeHTML(active.exampleQuery||'')+'</code></pre>' +
-        (active.exampleNote?'<p class="learn-example-note">'+escapeHTML(shorten10(active.exampleNote, ''))+'</p>':'') +
-        '</div>' +
-        '<div class="learn-detail-actions">' +
-          '<button type="button" class="btn small primary" id="btn-item-done">'+(done?'Done - tap to undo':'Mark as done')+'</button>' +
-        '</div>' +
-      '</div>';
-    els.lessonCode = document.getElementById('lesson-code');
-    var detailHost = document.getElementById('lesson-detail');
-    if (detailHost) {
-      var ids = currentLessonIds();
-      var data = simpleDataFor(ids);
-      var st = detailHost.querySelector('#lesson-simple-text');
-      if (st) { st.textContent = conceptIcon(data.simple) + data.simple; }
-      ensureSimpleLayers(detailHost);
-      renderSimpleLayers(detailHost, data);
-    }
-  }
-
-  function renderLessonItems(les) {
-    if (!els.lessonItems) return;
-    var items = les.items || [];
-    var detailHost = document.getElementById('lesson-detail');
-    var simpleBox = detailHost ? detailHost.querySelector('.learn-simple-box') : null;
-    var simpleLayers = detailHost ? detailHost.querySelector('[data-simple-layers]') : null;
-    if (!items.length) {
-      els.lessonItems.hidden = true; els.lessonItems.innerHTML = '';
-      if (els.lessonMainExample) els.lessonMainExample.hidden = false;
-      if (detailHost && simpleBox && els.lessonItems) { detailHost.insertBefore(simpleBox, els.lessonItems); }
-      if (detailHost && simpleLayers && els.lessonItems) { detailHost.insertBefore(simpleLayers, els.lessonItems); }
-      return;
-    }
-    els.lessonItems.hidden = false;
-    if (els.lessonMainExample) els.lessonMainExample.hidden = true;
-    if (lessonItemIndex >= items.length) lessonItemIndex = 0;
-    var active = items[lessonItemIndex] || items[0];
-    var cards = items.map(function(it, i){
-      var done = isItemDone(lessonIndex, i);
-      return '<button type="button" class="op-card' + (i===lessonItemIndex?' is-on':'') + (done?' is-done':'') + '" data-item-index="'+i+'">' +
-        '<span class="op-card-top"><span class="op-card-title">'+escapeHTML(it.title)+'</span>' +
-        '<span class="op-card-state'+(done?' is-done':'')+'">'+(done?'Done':'Learn')+'</span></span>' +
-        '<span class="op-card-short">'+escapeHTML(shorten10(it.short||'', ''))+'</span></button>';
-    }).join('');
-    var done = isItemDone(lessonIndex, lessonItemIndex);
-    els.lessonItems.innerHTML =
-      '<p class="panel-label op-cards-label">Subtopics</p>' +
-      '<div class="op-cards">'+cards+'</div>' +
-      '<div class="op-detail">' +
-        '<div class="learn-detail-top"><span class="learn-kicker">'+escapeHTML(active.title)+'</span>' +
-        '<span class="learn-done-badge"'+(done?'':' hidden')+'>Done</span></div>' +
-        '<div class="op-simple-slot" data-op-simple-slot></div>' +
-        '<p class="learn-detail-text">'+escapeHTML(shorten10(active.explanation||'', ''))+'</p>' +
-        '<div class="learn-block"><p class="panel-label">Where to use</p><p class="learn-detail-text learn-block-text">'+escapeHTML(shorten10(active.whereToUse||'', ''))+'</p></div>' +
-        '<div class="learn-example"><div class="learn-example-head"><span class="panel-label">Example query</span>' +
-        '<button type="button" class="btn small" id="btn-item-load">Try in playground</button></div>' +
-        '<pre class="learn-code"><code id="lesson-code">'+escapeHTML(active.exampleQuery||'')+'</code></pre>' +
-        (active.exampleNote?'<p class="learn-example-note">'+escapeHTML(shorten10(active.exampleNote, ''))+'</p>':'') +
-        '</div>' +
-        '<div class="learn-detail-actions">' +
-          '<button type="button" class="btn small primary" id="btn-item-done">'+(done?'Done - tap to undo':'Mark as done')+'</button>' +
-        '</div>' +
-      '</div>';
-    els.lessonCode = document.getElementById('lesson-code');
-    if (detailHost) {
-      var ids = currentLessonIds();
-      var data = simpleDataFor(ids);
-      var slot = els.lessonItems.querySelector('[data-op-simple-slot]');
-      if (simpleBox) {
-        if (slot) { slot.appendChild(simpleBox); }
-        else { els.lessonItems.insertBefore(simpleBox, els.lessonItems.querySelector('.op-detail')); }
-      }
-      if (simpleLayers) {
-        if (slot) { slot.appendChild(simpleLayers); }
-        else if (simpleBox && simpleBox.parentNode) { simpleBox.parentNode.insertBefore(simpleLayers, simpleBox.nextSibling); }
-      }
-      var st = (simpleBox || detailHost).querySelector('#lesson-simple-text');
-      if (st) { st.textContent = conceptIcon(data.simple) + data.simple; }
-      renderSimpleLayers(detailHost, data);
-    }
-  }
-
+  // A lesson uses the same execution trace as the playground. Only the
+  // selected subtopic is evaluated, so no examples are precomputed at load.
   function showLesson() {
     resetSimpleState();
     lessonIndex = clampLearnIndex(lessonIndex, LESSONS.length);
     var les = LESSONS[lessonIndex];
+    var topic = TOPICS[lessonIndex];
     if (!les) { return; }
-    if (els.lessonKicker) { els.lessonKicker.textContent = 'Topic ' + (lessonIndex + 1) + ' of ' + TOPICS.length; }
-    if (els.lessonTitle) { els.lessonTitle.textContent = les.name; }
-    if (els.lessonText) { els.lessonText.textContent = shorten10(les.text, les.name + ' checks rows and shows needed rows.'); }
-    if (els.lessonPoints) {
-      els.lessonPoints.innerHTML = (les.points || []).map(function (p) {
-        return '<p class="learn-point"><span class="learn-point-dot" aria-hidden="true"></span><span>' + escapeHTML(shorten10(p, '')) + '</span></p>';
+    var hasItems = les.items.length > 0;
+    lessonItemIndex = clampLearnIndex(lessonItemIndex, les.items.length);
+    var active = les.items[lessonItemIndex] || {};
+    var done = isItemDone(lessonIndex, lessonItemIndex);
+    els.lessonKicker.textContent = 'Topic ' + (lessonIndex + 1) + ' of ' + TOPICS.length;
+    els.lessonTitle.textContent = les.name;
+    els.lessonText.textContent = topic.definition || les.text;
+    els.lessonPoints.innerHTML = les.points.map(function (p) { return '<p>' + escapeHTML(p) + '</p>'; }).join('');
+    els.lessonItems.innerHTML = les.items.map(function (it, i) {
+      return '<button class="op-card" aria-pressed="'+(i === lessonItemIndex)+'" data-item-index="'+i+'">'+
+        (isItemDone(lessonIndex, i) ? '✓ ' : '') + escapeHTML(it.title) + '</button>';
+    }).join('');
+    document.getElementById('subtopic').textContent = active.title || les.name;
+    document.getElementById('definition').textContent = active.explanation || les.text;
+    els.lessonWhere.textContent = active.whereToUse || les.whereToUse;
+    els.lessonExampleNote.textContent = active.exampleNote || les.exampleNote;
+    var example = active.exampleQuery || les.sql;
+    els.lessonCode.innerHTML = workspace.highlightSQL(example);
+    document.getElementById('mistake').textContent = topic.mistake;
+    document.getElementById('btn-item-done').textContent = done ? 'Undo completion' : 'Mark as done';
+    var data = simpleDataFor(currentLessonIds());
+    document.getElementById('lesson-simple-text').textContent = data.simple;
+    renderSimpleLayers(document.getElementById('lesson-detail'), data);
+    var trace = document.getElementById('lesson-trace');
+    var frame = document.getElementById('lesson-frame');
+    var explanation = document.getElementById('lesson-explanation');
+    try {
+      var steps = ADV.run(example, SQL).steps;
+      trace.innerHTML = steps.map(function (step, i) {
+        return '<button class="btn" data-frame="'+i+'">'+escapeHTML(step.key)+' · '+step.count+'</button>';
       }).join('');
-    }
-    var hasItems = les.items && les.items.length;
-    if (els.lessonWhereWrap) { els.lessonWhereWrap.hidden = !!hasItems || !les.whereToUse; }
-    if (els.lessonWhere) { els.lessonWhere.textContent = shorten10(les.whereToUse || '', ''); }
-    if (els.lessonExampleNote) { els.lessonExampleNote.hidden = !!hasItems || !les.exampleNote; els.lessonExampleNote.textContent = shorten10(les.exampleNote || '', ''); }
-    if (els.lessonCode) { els.lessonCode.textContent = les.sql; }
-    if (els.lessonMainExample) { els.lessonMainExample.hidden = !!hasItems; }
-    var detailEl = document.getElementById('lesson-detail');
-    if (detailEl) {
-      var simpleHost = detailEl.querySelector('.learn-simple-box');
-      var simpleTextEl = detailEl.querySelector('#lesson-simple-text');
-      if (simpleTextEl && simpleTextEl.parentNode) { simpleHost = simpleTextEl.parentNode; }
-      if (!simpleHost) {
-        simpleHost = document.createElement('div');
-        simpleHost.className = 'learn-simple-box';
-        var afterTop = detailEl.querySelector('.learn-detail-top');
-        if (afterTop && afterTop.nextSibling) { detailEl.insertBefore(simpleHost, afterTop.nextSibling); }
-        else if (afterTop) { detailEl.appendChild(simpleHost); }
-        else { detailEl.insertBefore(simpleHost, detailEl.firstChild); }
+      function selectStep(index) {
+        var step = steps[index];
+        Array.from(trace.children).forEach(function (btn,i) { btn.setAttribute('aria-pressed', String(index === i)); });
+        explanation.textContent = (index === steps.length - 1 ? 'Expected output. ' : '') + step.explain;
+        frame.innerHTML = tableHTML(step.columns, step.rows);
+        replayAnim(frame, 'fresh');
       }
-      var ids0 = currentLessonIds();
-      var simpleData0 = simpleDataFor(ids0);
-      if (simpleTextEl) { simpleTextEl.textContent = conceptIcon(simpleData0.simple) + simpleData0.simple; }
-      else { simpleHost.innerHTML = '<span class="learn-simple-title">In Simple Words</span>' + escapeHTML(conceptIcon(simpleData0.simple) + simpleData0.simple); }
-      var oldRl = detailEl.querySelector('.lesson-real-life');
-      if (oldRl && oldRl.parentNode) { oldRl.parentNode.removeChild(oldRl); }
-      ensureSimpleLayers(detailEl);
-      renderSimpleLayers(detailEl, simpleData0);
+      trace.onclick = function (e) {
+        var target = e.target.closest('button');
+        if (target) { selectStep(Number(target.dataset.frame)); }
+      };
+      selectStep(steps.length - 1);
+    } catch (error) {
+      trace.textContent = '';
+      explanation.textContent = error.message;
+      frame.textContent = '';
     }
-    replayAnim(detailEl, 'detail-in');
-    if (detailEl && !prefersReducedMotion()) { detailEl.classList.remove('lesson-fade'); void detailEl.offsetWidth; detailEl.classList.add('lesson-fade'); }
-    renderLessonItems(les);
+    var practice = practiceIdxForTopic(lessonIndex);
+    document.getElementById('next-question').textContent = TASKS[practice].task;
+    document.getElementById('start-question').onclick = function () {
+      taskIndex = practice;
+      setLearnTab('practice');
+      showTask();
+      els.practiceTitle.tabIndex = -1;
+      els.practiceTitle.focus();
+    };
+    document.querySelector('#lesson-detail details').open = false;
     if (els.lessonDoneBadge) { els.lessonDoneBadge.hidden = hasItems ? !(topicDoneFor(les, lessonIndex) >= topicTotalFor(les)) : !isLessonDone(lessonIndex); }
     var doneBtn = document.getElementById('btn-lesson-done');
     if (doneBtn) { doneBtn.style.display = hasItems ? 'none' : ''; doneBtn.textContent = isLessonDone(lessonIndex) ? 'Done - tap to undo' : 'Mark as done'; }
@@ -3907,6 +3836,7 @@
       if (els.practiceAnswer) { els.practiceAnswer.focus(); }
       return;
     }
+    setPracticeData(t.visible);
     goToPlayground(current, document.getElementById('btn-practice-load'));
   }
   function resetTaskAnswer() {
@@ -3986,10 +3916,17 @@
     if (!userSql) { setMessage(els.practiceMsg, 'Write a query first.', 'bad'); if (els.practiceAnswer) { els.practiceAnswer.focus(); } return; }
     if (t.hiddenKey && !hiddenCache) {
       if (els.practiceMsg) { setMessage(els.practiceMsg, 'Checking…', 'info'); }
-      loadHiddenData().then(function () { checkTask(); });
+      loadHiddenData().then(function () {
+        if (t === TASKS[taskIndex] && userSql === els.practiceAnswer.value.trim()) { checkTask(); }
+      });
       return;
     }
     try {
+      if (t.hiddenKey && !hiddenFor(t).length) {
+        hiddenCache = hiddenPromise = null;
+        setMessage(els.practiceMsg, 'Hidden checks could not load. Try again to verify your solution.', 'bad');
+        return;
+      }
       var expected = runWithData(t.check, t.visible || {});
       var got = runWithData(userSql, t.visible || {});
       var a = normalizeRows(expected.result.rows);
@@ -3998,7 +3935,7 @@
       var sameOrdered = rowsEqualOrdered(a, b);
       var sameUnordered = rowsEqualUnordered(a, b);
       var needsOrder = /ORDER\s+BY/i.test(t.check || '');
-      var visibleOk = sameOrdered || (!needsOrder && sameUnordered && sameCols);
+      var visibleOk = sameCols && (sameOrdered || (!needsOrder && sameUnordered));
       var hiddenScore = renderHiddenTests(t, userSql);
       var hiddenTotal = hiddenFor(t).length;
       var hiddenPassed = hiddenTotal ? parseInt(hiddenScore.split('/')[0], 10) : 0;
@@ -4118,7 +4055,7 @@
     } catch (e) { /* ignore */ }
   }
   function saveDailyState() {
-    try { window.localStorage.setItem(DAILY_KEY, JSON.stringify(dailyState)); } catch (e) { /* ignore */ }
+    try { window.localStorage.setItem(DAILY_KEY, JSON.stringify(dailyState)); } catch (e) { storageWarning(); }
   }
   function dailyDaysNumber(key) {
     var parts = String(key || '').split('-');
@@ -4147,7 +4084,7 @@
   }
   function renderDailyStreak() {
     var count = computeDailyStreak();
-    var label = count + (count === 1 ? ' day streak' : ' days streak');
+    var label = count + '-day streak';
     var pills = document.querySelectorAll('.streak-pill');
     Array.prototype.forEach.call(pills, function (pill) {
       pill.classList.toggle('is-zero', count === 0);
@@ -4183,7 +4120,7 @@
         return '<td' + cls + '>' + cellHTML(value) + '</td>';
       }).join('') + '</tr>';
     }).join('');
-    return '<div class="table-wrap small"><table class="rows-table"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
+    return '<div tabindex="0" role="region" aria-label="Table data" class="table-wrap small"><table class="rows-table"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
       '<p class="muted">' + gRows.length + ' row' + plural(gRows.length) + '</p>';
   }
   function hideDailyOutput() {
@@ -4269,7 +4206,7 @@
     showPanel('daily');
     renderDaily();
     if (els.dailyTitle) { els.dailyTitle.focus(); }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }
 
   function renderDaily() {
@@ -4287,14 +4224,14 @@
       doneToday = false;
     }
     if (els.dailyTitle) { els.dailyTitle.textContent = item.name; }
-    if (els.dailySource) { els.dailySource.textContent = (item.topic ? 'Topic: ' + item.topic + ' \u00b7 ' : '') + (item.source || ''); }
+    if (els.dailySource) { els.dailySource.textContent = item.source || ''; }
     if (els.dailyDate) { els.dailyDate.textContent = dailyDateLabel(cur.key); }
     if (els.dailyTeaserDate) { els.dailyTeaserDate.textContent = dailyDateLabel(cur.key); }
     if (els.dailyTeaserState) {
-      els.dailyTeaserState.textContent = doneToday ? 'Done for today. Come back at 12:00 am for a new one.' : 'A new question is ready. Open it and try to solve it.';
+      els.dailyTeaserState.textContent = doneToday ? 'Completed today' : item.name;
     }
     var teaserOpen = document.getElementById('btn-daily-teaser-open');
-    if (teaserOpen) { teaserOpen.textContent = doneToday ? 'Open today\'s question' : 'Solve today\'s question'; }
+    if (teaserOpen) { teaserOpen.textContent = doneToday ? 'Review answer →' : 'Start challenge →'; }
     if (els.dailyTask) { els.dailyTask.textContent = item.task; }
     if (els.dailyHint) { els.dailyHint.textContent = item.hint || ''; els.dailyHint.hidden = true; }
     var hintBtn = document.getElementById('btn-daily-hint');
@@ -4345,7 +4282,9 @@
       document.body.classList.add('has-viz');
       vizStop();
       vizShow(0);
-      scrollToPanel(els.vizPanel);
+      els.vizPanel.tabIndex = -1;
+    els.vizPanel.focus({preventScroll:true});
+    scrollToPanel(els.vizPanel);
     } catch (e) {
       setMessage(els.dailyMsg, 'That query has an error: ' + (e.message || String(e)), 'bad');
     }
@@ -4398,13 +4337,14 @@
     var item = currentDaily().item;
     if (!item) { return; }
     saveDailyAnswer();
+    setPracticeData(item.visible);
     var sql = els.dailyAnswer && els.dailyAnswer.value.trim() ? els.dailyAnswer.value : item.answer;
     if (!sql) { return; }
     els.sql.value = sql;
     syncKind();
     savedQuery = null;
     showPanel(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     els.sql.focus();
     setMessage(els.message, 'Loaded your daily answer. Press Run query to see the result.', 'info');
   }
@@ -4453,7 +4393,11 @@
   /* ---------------- run a query ---------------- */
 
   function runQuery() {
-    var sql = els.sql.value.trim();
+    cancelRead(false);
+    var sql = els.sql.value;
+    if (sql.length > 32000) { clearOutput(); setMessage(els.message, 'Use at most 32,000 characters per query.', 'bad'); return; }
+    try { sql = ADV.stripComments(sql).trim(); }
+    catch (error) { clearOutput(); setMessage(els.message, error.message, 'bad'); return; }
     syncKind();
 
     /* A query always shows its result on the dashboard, not on a sub-page. */
@@ -4473,50 +4417,83 @@
 
     if (KINDS.indexOf(word) === -1) {
       clearOutput();
-      setMessage(els.message, 'This page runs SELECT, WITH, CREATE TABLE, INSERT, UPDATE and DELETE. Check the first word of the query.', 'bad');
+      setMessage(els.message, 'This page runs SELECT, WITH, EXPLAIN, CREATE TABLE, INSERT, UPDATE and DELETE. Check the first word of the query.', 'bad');
       return;
     }
 
-    if (word === 'SELECT' || word === 'WITH') {
+    if (word === 'SELECT' || word === 'WITH' || word === 'EXPLAIN') {
       runSelect(sql);
+    } else if (practiceData) {
+      setMessage(els.message, 'Close the practice dataset before editing your own tables.', 'bad');
     } else {
       runChange(word, sql);
     }
   }
 
-  function runSelect(sql) {
-    try {
-      /* WITH parts, window functions and DATE_TRUNC go through the extra layer. */
-      var output = ADV ? ADV.run(sql, SQL) : SQL.run(sql);
-      var rows = output.result.rows;
+  function cancelRead(notify) {
+    if (!activeWorker) { return; }
+    clearTimeout(activeWorker.timeout);
+    activeWorker.terminate();
+    activeWorker = null;
+    document.getElementById('cancel').hidden = true;
+    els.run.disabled = false;
+    setMessage(els.message, notify ? 'Query cancelled.' : '', 'info');
+  }
 
-      els.resultEmpty.style.display = rows.length ? 'none' : 'block';
-      els.resultEmpty.textContent = rows.length ? '' : 'The query ran and returned no rows.';
-      els.resultBox.innerHTML = rows.length ? tableHTML(output.result.columns, rows, '') : '';
-      els.resultCount.textContent = rows.length + ' row' + plural(rows.length);
-      els.resultBox.classList.remove('fresh');
-      void els.resultBox.offsetWidth;
-      els.resultBox.classList.add('fresh');
-      setMessage(els.message, '', 'info');
-
-      pushHistory(sql);
-
-      hideViz();
-      if (output.steps.length) {
-        buildViz(output, sql);
-        els.resultFoot.hidden = false;
-      } else {
-        els.resultFoot.hidden = true;
-      }
-    } catch (error) {
+  function runSelect(sql, initial) {
+    function fail(message) {
       clearOutput();
-      setMessage(els.message, (error && error.message ? error.message : 'The query did not run. Check the SQL and try again.') + unsupportedHint(sql), 'bad');
+      setMessage(els.message, message + unsupportedHint(sql), 'bad');
     }
+    function display(output) {
+      var rows = output.result.rows;
+      hideViz();
+      lastResult = {result: output.result, output: output, sql: sql};
+      showResult(output.result.columns, rows, rows.length + ' row' + plural(rows.length));
+      replayAnim(els.resultBox, 'fresh');
+      setMessage(els.message, '', 'info');
+      if (!initial) { pushHistory(sql); }
+      workspace.flow(output.steps);
+      els.resultFoot.hidden = !output.steps.length;
+    }
+    try {
+      if (initial || location.protocol === 'file:' || !window.Worker) {
+        display(runWithData(sql, practiceData || {}));
+        return;
+      }
+      var worker = new Worker('runner.js?v=80');
+      activeWorker = worker;
+      document.getElementById('cancel').hidden = false;
+      els.run.disabled = true;
+      setMessage(els.message, 'Running query…', 'info');
+      worker.onmessage = function (event) {
+        if (worker !== activeWorker) { return; }
+        cancelRead(false);
+        if (event.data.error) { fail(event.data.error); }
+        else { display(event.data.output); }
+      };
+      worker.onerror = function () {
+        if (worker !== activeWorker) { return; }
+        cancelRead(false);
+        fail('The query runner could not start. Reload the page and try again.');
+      };
+      worker.timeout = setTimeout(function () {
+        if (worker !== activeWorker) { return; }
+        cancelRead(false);
+        fail('Query stopped after 8 seconds. Try a smaller input or fewer joins.');
+      }, 8000);
+      var saved = applyPracticeTables(practiceData || {});
+      try { worker.postMessage({sql: sql, tables: SQL.tables}); }
+      finally { restorePracticeTables(saved); }
+    } catch (error) { cancelRead(false); fail(error.message); }
   }
 
   function runChange(word, sql) {
     try {
       var text = sql.replace(/;\s*$/, '');
+      if (text.replace(/'(?:''|[^'])*'/g, '').includes(';')) {
+        throw new Error('Run one statement at a time. No rows changed.');
+      }
       var report;
 
       if (word === 'CREATE') { report = createTableByQuery(text); }
@@ -4526,6 +4503,8 @@
 
       hideViz();
       els.resultFoot.hidden = true;
+      lastResult = {result: report};
+      workspace.schema();
       showResult(report.columns, report.rows, report.countText);
       els.resultBox.classList.remove('fresh');
       void els.resultBox.offsetWidth;
@@ -4538,6 +4517,8 @@
   }
 
   function clearAll() {
+    cancelRead(false);
+    setPracticeData(null);
     els.sql.value = '';
     clearOutput();
     els.resultEmpty.textContent = 'Write a query and press Run query.';
@@ -4839,276 +4820,6 @@
     return isMine(name) ? '' : ' Reload the page to go back to the first data of this table.';
   }
 
-  /* ---------------- WHERE part ---------------- */
-
-  function conditionTokens(text) {
-    var tokens = [];
-    var i = 0;
-
-    while (i < text.length) {
-      var ch = text[i];
-
-      if (/\s/.test(ch)) { i++; continue; }
-
-      if (ch === "'") {
-        var textValue = '';
-        var closed = false;
-        i++;
-        while (i < text.length) {
-          if (text[i] === "'" && text[i + 1] === "'") { textValue += "'"; i += 2; continue; }
-          if (text[i] === "'") { i++; closed = true; break; }
-          textValue += text[i];
-          i++;
-        }
-        if (!closed) { throw new Error('A text value has no closing quote in the WHERE part.'); }
-        tokens.push({ kind: 'value', value: textValue });
-        continue;
-      }
-
-      if (/[0-9]/.test(ch) || (ch === '-' && /[0-9]/.test(text[i + 1] || ''))) {
-        var start = i;
-        if (text[i] === '-') { i++; }
-        while (/[0-9]/.test(text[i] || '')) { i++; }
-        if (text[i] === '.' && /[0-9]/.test(text[i + 1] || '')) {
-          i++;
-          while (/[0-9]/.test(text[i] || '')) { i++; }
-        }
-        tokens.push({ kind: 'value', value: Number(text.slice(start, i)) });
-        continue;
-      }
-
-      if (/[A-Za-z_]/.test(ch)) {
-        var wordStart = i;
-        while (/[A-Za-z0-9_]/.test(text[i] || '')) { i++; }
-        var word = text.slice(wordStart, i);
-        tokens.push({ kind: 'word', value: word, upper: word.toUpperCase() });
-        continue;
-      }
-
-      var two = text.substr(i, 2);
-      if (two === '<=' || two === '>=' || two === '<>' || two === '!=') {
-        tokens.push({ kind: 'op', value: two === '!=' ? '<>' : two });
-        i += 2;
-        continue;
-      }
-
-      if ('=<>'.indexOf(ch) !== -1) { tokens.push({ kind: 'op', value: ch }); i++; continue; }
-      if ('(),.'.indexOf(ch) !== -1) { tokens.push({ kind: 'punct', value: ch }); i++; continue; }
-
-      throw new Error('The part "' + ch + '" is not clear in the WHERE part.');
-    }
-
-    tokens.push({ kind: 'end' });
-    return tokens;
-  }
-
-  function likeMatches(value, pattern) {
-    if (value === null || pattern === null) { return false; }
-    var source = '^';
-    var text = String(pattern);
-    for (var i = 0; i < text.length; i++) {
-      var ch = text[i];
-      if (ch === '%') { source += '.*'; }
-      else if (ch === '_') { source += '.'; }
-      else { source += ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
-    }
-    source += '$';
-    return new RegExp(source, 'i').test(String(value));
-  }
-
-  function sameValue(a, b) {
-    if (a === null || b === null) { return false; }
-    if (typeof a === 'number' && typeof b === 'number') { return Math.abs(a - b) < 1e-9; }
-    if (typeof a === 'number' || typeof b === 'number') {
-      var na = Number(a);
-      var nb = Number(b);
-      if (!isNaN(na) && !isNaN(nb)) { return Math.abs(na - nb) < 1e-9; }
-    }
-    return String(a).toLowerCase() === String(b).toLowerCase();
-  }
-
-  function orderValues(a, b) {
-    if (typeof a === 'number' && typeof b === 'number') { return a - b; }
-    if (typeof a === 'number' || typeof b === 'number') {
-      var na = Number(a);
-      var nb = Number(b);
-      if (!isNaN(na) && !isNaN(nb)) { return na - nb; }
-    }
-    var sa = String(a).toLowerCase();
-    var sb = String(b).toLowerCase();
-    if (sa < sb) { return -1; }
-    if (sa > sb) { return 1; }
-    return 0;
-  }
-
-  /* Build a test for one row from a WHERE part. */
-  function makeFilter(text, table) {
-    var tokens = conditionTokens(text);
-    var pos = 0;
-
-    function peek(offset) { return tokens[Math.min(pos + (offset || 0), tokens.length - 1)]; }
-    function next() { var tok = peek(); if (tok.kind !== 'end') { pos++; } return tok; }
-    function isWord(word, offset) {
-      var tok = peek(offset);
-      return tok.kind === 'word' && tok.upper === word;
-    }
-    function isPunct(ch, offset) {
-      var tok = peek(offset);
-      return tok.kind === 'punct' && tok.value === ch;
-    }
-
-    function columnIndex(name) {
-      var lower = String(name).toLowerCase();
-      var index = -1;
-      table.columns.forEach(function (col, position) {
-        if (col.name.toLowerCase() === lower) { index = position; }
-      });
-      if (index === -1) {
-        throw new Error('There is no column called ' + name + ' in ' + table.name + '.');
-      }
-      return index;
-    }
-
-    function parseValue() {
-      var tok = peek();
-      if (tok.kind === 'value') { next(); return { literal: true, value: tok.value }; }
-      if (tok.kind === 'word') {
-        if (tok.upper === 'NULL') { next(); return { literal: true, value: null }; }
-        next();
-        var name = tok.value;
-        if (isPunct('.')) {
-          next();
-          var col = next();
-          if (col.kind !== 'word') { throw new Error('After a dot, write a column name.'); }
-          name = col.value;
-        }
-        return { literal: false, index: columnIndex(name) };
-      }
-      throw new Error('A value is missing in the WHERE part.');
-    }
-
-    function readValue(getter) {
-      return function (row) {
-        var parsed = getter;
-        return parsed.literal ? parsed.value : row[parsed.index];
-      };
-    }
-
-    function parseOr() {
-      var left = parseAnd();
-      while (isWord('OR')) {
-        next();
-        (function (a, b) {
-          left = function (row) { return a(row) || b(row); };
-        })(left, parseAnd());
-      }
-      return left;
-    }
-
-    function parseAnd() {
-      var left = parseNot();
-      while (isWord('AND')) {
-        next();
-        (function (a, b) {
-          left = function (row) { return a(row) && b(row); };
-        })(left, parseNot());
-      }
-      return left;
-    }
-
-    function parseNot() {
-      if (isWord('NOT')) {
-        next();
-        var inner = parseNot();
-        return function (row) { return !inner(row); };
-      }
-      return parseComparison();
-    }
-
-    function parseComparison() {
-      if (isPunct('(')) {
-        next();
-        var inner = parseOr();
-        if (!isPunct(')')) { throw new Error('A bracket in the WHERE part is not closed.'); }
-        next();
-        return inner;
-      }
-
-      var getLeft = readValue(parseValue());
-
-      if (isWord('IS')) {
-        next();
-        var negated = false;
-        if (isWord('NOT')) { next(); negated = true; }
-        if (!isWord('NULL')) { throw new Error('After IS, write NULL, like email IS NULL.'); }
-        next();
-        return function (row) {
-          var value = getLeft(row);
-          var isNull = value === null || value === undefined;
-          return negated ? !isNull : isNull;
-        };
-      }
-
-      if (isWord('IN') || (isWord('NOT', 0) && isWord('IN', 1))) {
-        var notIn = false;
-        if (isWord('NOT')) { next(); notIn = true; }
-        next();
-        if (!isPunct('(')) { throw new Error('After IN, write the values in brackets, like IN (1, 2, 3).'); }
-        next();
-        var choices = [];
-        if (!isPunct(')')) {
-          choices.push(readValue(parseValue()));
-          while (isPunct(',')) { next(); choices.push(readValue(parseValue())); }
-        }
-        if (!isPunct(')')) { throw new Error('The list after IN needs a closing bracket.'); }
-        next();
-
-        return function (row) {
-          var value = getLeft(row);
-          if (value === null || value === undefined) { return false; }
-          var hit = choices.some(function (read) { return sameValue(value, read(row)); });
-          return notIn ? !hit : hit;
-        };
-      }
-
-      if (isWord('LIKE') || (isWord('NOT', 0) && isWord('LIKE', 1))) {
-        var notLike = false;
-        if (isWord('NOT')) { next(); notLike = true; }
-        next();
-        var getLike = readValue(parseValue());
-        return function (row) {
-          var hit = likeMatches(getLeft(row), getLike(row));
-          return notLike ? !hit : hit;
-        };
-      }
-
-      if (isPunct('=') || peek().kind === 'op') {
-        var op = next().value;
-        var getRight = readValue(parseValue());
-
-        return function (row) {
-          var a = getLeft(row);
-          var b = getRight(row);
-          if (a === null || b === null) { return false; }
-          if (op === '=') { return sameValue(a, b); }
-          if (op === '<>') { return !sameValue(a, b); }
-          if (op === '<') { return orderValues(a, b) < 0; }
-          if (op === '>') { return orderValues(a, b) > 0; }
-          if (op === '<=') { return orderValues(a, b) <= 0; }
-          return orderValues(a, b) >= 0;
-        };
-      }
-
-      throw new Error('This part of WHERE is not complete. Write a comparison like id = 1.');
-    }
-
-    var test = parseOr();
-    if (peek().kind !== 'end') {
-      throw new Error('The WHERE part is not complete. Check the words and the operators.');
-    }
-    return test;
-  }
-
   /* ---------------- UPDATE ---------------- */
 
   function updateByQuery(sql) {
@@ -5121,6 +4832,7 @@
     var wherePart = splitTopKeyword(match[2], 'WHERE');
     var setPart = wherePart ? wherePart.before : match[2];
     var where = wherePart ? wherePart.after : null;
+    if (wherePart && !where) { throw new Error('Write a condition after WHERE.'); }
 
     var changes = splitTop(setPart, ',').map(function (piece) {
       var parts = piece.split('=');
@@ -5139,13 +4851,15 @@
 
     if (!changes.length) { throw new Error('Write at least one column to change.'); }
 
-    var test = where ? makeFilter(where, table) : function () { return true; };
-    var changed = 0;
-
-    table.rows.forEach(function (row) {
-      if (!test(row)) { return; }
+    if (!where && table.rows.length && !window.confirm('Apply this change to all rows in ' + table.name + '?')) {
+      throw new Error('Cancelled. No rows changed.');
+    }
+    var test = where ? SQL.makeFilter(where, table) : function () { return true; };
+    // Evaluate the whole filter first. A later error must leave all rows intact.
+    var matching = table.rows.filter(test);
+    var changed = matching.length;
+    matching.forEach(function (row) {
       changes.forEach(function (change) { row[change.index] = change.value; });
-      changed++;
     });
 
     rememberIfMine(table.name);
@@ -5168,8 +4882,14 @@
 
     var table = findTable(from[1]);
     var parts = splitTopKeyword(from[2], 'WHERE');
+    if (from[2].trim() && (!parts || parts.before || !parts.after)) {
+      throw new Error('Use DELETE FROM table WHERE condition. No rows were changed.');
+    }
     var where = parts ? parts.after : null;
-    var test = where ? makeFilter(where, table) : function () { return true; };
+    if (!where && table.rows.length && !window.confirm('Apply this change to all rows in ' + table.name + '?')) {
+      throw new Error('Cancelled. No rows changed.');
+    }
+    var test = where ? SQL.makeFilter(where, table) : function () { return true; };
 
     var before = table.rows.length;
     table.rows = table.rows.filter(function (row) { return !test(row); });
@@ -5191,6 +4911,7 @@
   /* ---------------- tables panel ---------------- */
 
   function openTables() {
+    document.getElementById('browse-filter').value = '';
     renderTables();
     showPanel('tables');
     scrollToPanel(els.tablesPanel);
@@ -5231,6 +4952,7 @@
   function onTablesClick(event) {
     var use = event.target.closest('[data-insert]');
     if (use) {
+      setPracticeData(null);
       goDashboard();
       insertTableName(use.getAttribute('data-insert'));
       return;
@@ -5241,6 +4963,7 @@
     var name = drop.getAttribute('data-drop');
     if (!isMine(name)) { return; }
 
+    if (!window.confirm('Delete ' + name + ' and all its rows?')) { return; }
     delete SQL.tables[name];
     myTables = myTables.filter(function (table) { return table.name !== name; });
     saveUserTables();
@@ -5251,10 +4974,6 @@
 
   function openNewTable() {
     /* This page starts clean: the old query and the old result stay on the dashboard. */
-    if (els.sql.value.trim()) { savedQuery = els.sql.value; }
-    els.sql.value = '';
-    syncKind();
-
     draft = {
       columns: [{ name: 'id', type: 'INTEGER' }, { name: 'name', type: 'TEXT' }],
       rows: [[null, null], [null, null], [null, null]]
@@ -5270,10 +4989,10 @@
   function renderForm() {
     els.columnRows.innerHTML = draft.columns.map(function (col, index) {
       return '<tr>' +
-        '<td><input type="text" class="cell-input" data-col-name="' + index + '" value="' + escapeHTML(col.name) + '"' +
+        '<td><input type="text" class="cell-input" aria-label="Column name ' + (index+1) + '" data-col-name="' + index + '" value="' + escapeHTML(col.name) + '"' +
         ' autocomplete="off" spellcheck="false" placeholder="column"></td>' +
         '<td>' +
-        '<select class="cell-select" data-col-type="' + index + '">' +
+        '<select class="cell-select" aria-label="Column type ' + (index+1) + '" data-col-type="' + index + '">' +
         ['INTEGER', 'REAL', 'TEXT'].map(function (type) {
           return '<option value="' + type + '"' + (col.type === type ? ' selected' : '') + '>' + type + '</option>';
         }).join('') +
@@ -5294,7 +5013,7 @@
 
     els.dataRows.innerHTML = draft.rows.map(function (row, r) {
       return '<tr>' + draft.columns.map(function (col, c) {
-        return '<td><input type="text" class="cell-input" data-row="' + r + '" data-col="' + c + '" value="' +
+        return '<td><input type="text" class="cell-input" aria-label="Row ' + (r+1) + ' ' + escapeHTML(col.name) + '" data-row="' + r + '" data-col="' + c + '" value="' +
           escapeHTML(row[c] === null || row[c] === undefined ? '' : row[c]) + '"' +
           ' autocomplete="off" spellcheck="false" placeholder="' + (col.type === 'TEXT' ? 'text' : 'number') + '"></td>';
       }).join('') +
@@ -5439,7 +5158,7 @@
     saveUserTables();
 
     showPanel(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     setMessage(els.message, 'Table ' + name + ' is ready with ' + rows.length + ' row' + plural(rows.length) +
       '. Write a query on it and press Run query.', 'info');
     els.sql.focus();

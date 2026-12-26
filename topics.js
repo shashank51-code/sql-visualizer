@@ -3,6 +3,8 @@
   var topics = [
   {
     "id": "operators",
+    "definition": "Operators compare values or combine tests. A WHERE clause keeps each row whose test is true.",
+    "mistake": "Use IS NULL to find missing values. Comparing a column to NULL with = gives an unknown answer.",
     "title": "Operators",
     "description": "Compare, filter and combine conditions",
     "totalCoding": 9,
@@ -471,6 +473,8 @@
   },
   {
     "id": "aggregate",
+    "definition": "An aggregate turns a set of rows into one value. For example, AVG(gpa) gives the mean GPA of students with a recorded grade.",
+    "mistake": "COUNT(*) counts every row. COUNT(gpa) skips rows where gpa is NULL.",
     "title": "Aggregate",
     "description": "COUNT, SUM, AVG, MIN, MAX",
     "totalCoding": 8,
@@ -811,6 +815,8 @@
   },
   {
     "id": "order-by",
+    "definition": "ORDER BY sorts the result. ASC puts smaller values first and DESC puts larger values first. Each extra key breaks a tie in the keys before it.",
+    "mistake": "LIMIT alone cannot guarantee the top three. Sort first, then add a unique key such as id to break ties.",
     "title": "Order By",
     "description": "Sort results the right way",
     "totalCoding": 4,
@@ -1112,6 +1118,8 @@
   },
   {
     "id": "group-by",
+    "definition": "GROUP BY gathers rows with the same key. Grouping by city gives one result row for each city, so you can compare student counts.",
+    "mistake": "WHERE filters individual rows before grouping. Use HAVING to filter groups by COUNT(*) or another aggregate.",
     "title": "Group By",
     "description": "Group rows and filter groups",
     "totalCoding": 8,
@@ -1487,6 +1495,8 @@
   },
   {
     "id": "case",
+    "definition": "CASE assigns a value to each row. SQL tests the WHEN conditions in order and uses the first one that matches.",
+    "mistake": "Check the highest threshold first when awarding grades. Otherwise a score of 95 can match the 70-point band too early.",
     "title": "Case",
     "description": "If-else logic inside SQL",
     "totalCoding": 6,
@@ -1711,6 +1721,8 @@
   },
   {
     "id": "window",
+    "definition": "A window function calculates across related rows while keeping each row visible. PARTITION BY restarts the calculation for each group.",
+    "mistake": "ORDER BY inside OVER controls the calculation. Add an outer ORDER BY to display the final rows in that order.",
     "title": "Window",
     "description": "OVER, PARTITION BY, running totals",
     "totalCoding": 7,
@@ -1805,8 +1817,8 @@
         "lc": "Practice",
         "difficulty": "Medium",
         "task": "Show name, dept, salary and rank. Rank is dense rank inside each dept by salary descending, using DENSE_RANK() OVER (PARTITION BY dept ...). Include salary in SELECT.",
-        "hint": "DENSE_RANK() OVER (PARTITION BY dept ORDER BY name) — order inside partition by a column you select, for example name.",
-        "check": "SELECT name, dept, salary, DENSE_RANK() OVER (PARTITION BY dept ORDER BY name) AS rank FROM deptpay;",
+        "hint": "Use DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC). Equal salaries share a rank.",
+        "check": "SELECT name, dept, salary, DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS rank FROM deptpay;",
         "tables": [
           "deptpay"
         ],
@@ -1854,8 +1866,8 @@
         "lc": "Practice",
         "difficulty": "Medium",
         "task": "Show name, dept, salary and rn. rn is row number inside each dept, ordered by name.",
-        "hint": "ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC) AS rn.",
-        "check": "SELECT name, dept, ROW_NUMBER() OVER (PARTITION BY dept ORDER BY name) AS rn FROM wemp;",
+        "hint": "ROW_NUMBER() OVER (PARTITION BY dept ORDER BY name) AS rn.",
+        "check": "SELECT name, dept, salary, ROW_NUMBER() OVER (PARTITION BY dept ORDER BY name) AS rn FROM wemp;",
         "tables": [
           "wemp"
         ],
@@ -1896,6 +1908,8 @@
   },
   {
     "id": "ranking",
+    "definition": "Ranking assigns positions in a sorted group. For scores of 90, 90 and 80, RANK gives 1, 1 and 3. DENSE_RANK gives 1, 1 and 2.",
+    "mistake": "Adding a unique id to a RANK window breaks ties. Use it in the outer sort when tied scores should share a rank.",
     "title": "Ranking",
     "description": "ROW_NUMBER, RANK, DENSE_RANK",
     "totalCoding": 7,
@@ -2139,6 +2153,8 @@
   },
   {
     "id": "joins",
+    "definition": "A JOIN pairs rows from two tables using a condition. Each enrollment can link a student to a course using their IDs.",
+    "mistake": "One student can have many enrollments. Count distinct student IDs when you need a headcount after the join.",
     "title": "Joins",
     "description": "Link two tables with a shared id",
     "totalCoding": 8,
@@ -2540,6 +2556,8 @@
   },
   {
     "id": "set-operators",
+    "definition": "Set operators combine complete query results. UNION keeps distinct rows from either result, INTERSECT keeps shared rows, and EXCEPT keeps rows only in the first result.",
+    "mistake": "Columns line up by position. Select the same number of columns in the same order. Use UNION ALL to keep duplicates.",
     "title": "Set Operators",
     "description": "UNION, INTERSECT, EXCEPT",
     "totalCoding": 4,
@@ -2730,6 +2748,8 @@
   },
   {
     "id": "subqueries",
+    "definition": "A subquery is a query inside another query. The inner query can supply a single comparison value, a list of matches, or an entire table.",
+    "mistake": "Use IN when the inner query can return several matching values. For a single comparison, return one value such as AVG(gpa).",
     "title": "Subqueries",
     "description": "Query inside a query",
     "totalCoding": 5,
@@ -2949,6 +2969,8 @@
   },
   {
     "id": "single-row-functions",
+    "definition": "A single-row function changes one value at a time. UPPER(name) capitalizes each name while keeping the same number of result rows.",
+    "mistake": "Rounding before sorting may create ties. Sort by the original value and round only the displayed column.",
     "title": "Single Row Functions",
     "description": "UPPER, LOWER, LENGTH, ROUND",
     "totalCoding": 4,

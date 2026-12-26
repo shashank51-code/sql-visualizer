@@ -25,7 +25,7 @@ A single-page SQL playground in the browser. Write a query, run it, and watch ho
 ## Run locally
 
 ```bash
-python -m http.server 8000
+python -m http.server 8000 --bind 127.0.0.1
 ```
 
 Then open `http://127.0.0.1:8000`.
@@ -52,4 +52,51 @@ ORDER BY n DESC;
 ## Notes
 
 - Data is stored in your browser (localStorage). Nothing is sent to a server.
-- Sample tables: `students`, `courses`, `enrollments`, and `notes`.
+- The explorer lists 19 sample tables, including `students`, `courses` and `enrollments`.
+
+## Sorting and SQL scope
+
+This teaching engine implements a subset of SQL. For a reproducible order, use a
+final `ORDER BY` with a unique last key. `ORDER BY 2` means the second output
+column. Names can reference a projected alias or a source column. Within a
+larger expression, source columns take precedence over matching aliases.
+
+- NULL sorts first for ASC and last for DESC, as in SQLite. Override this per key
+  with `NULLS FIRST` or `NULLS LAST`. Numbers sort numerically before strings in
+  ascending order. Strings sort case-sensitively by JavaScript code units.
+  Use `CAST(value AS REAL)` for numeric sorting of text.
+- The ordering in `OVER (...)` determines window values. An outer `ORDER BY`
+  determines display order. Ordered aggregates include tied peers. Projection
+  precedes DISTINCT, final ordering and LIMIT/OFFSET. Compound result ordering
+  applies to the combined rows. For computed sort keys after a set operation,
+  use a CTE with column names.
+- Use a FROM source. Recursive CTEs, explicit window frames, JOIN USING, quoted
+  identifiers and vendor-specific functions are outside the supported subset.
+  Put window expressions in the SELECT list and give them aliases. Use a CTE
+  to filter their values. Subtotal dimensions should be column names.
+  EXPLAIN is a teaching trace, not a database optimizer plan.
+- On HTTP(S), playground reads run in a worker with Cancel, Escape and an
+  eight-second timeout. Direct file mode and practice checks run synchronously.
+  SQL is limited to 32,000 characters, individual joins to 250,000 input pairs
+  and 20,000 output rows, and CSV imports to 2 MB, 10,000 data rows, 100 columns
+  and 100,000 cells including headers. These limits suit classroom datasets.
+- The initial GPA example is read-only and is excluded from history. A shared
+  query opens for inspection without running. Sample-table edits reset on
+  reload. Local tables, progress, daily state and history use the original
+  `sqlvis.*.v1` keys. Back up via Learn & practice before switching origins.
+  Practice tables temporarily replace matching names only for that read.
+
+## Development checks
+
+The website has no build step or runtime libraries. Serve `index.html`,
+`styles.css`, `engine.js`, `sql-advanced.js`, `runner.js`, `workspace.js`,
+`topics.js`, `hidden-data.js` and `app.js` together.
+
+- Run `node --test` with Node 24. The ordering tests use the bundled SQLite
+  reference with identical input values and assert the engine and last step.
+  Curriculum checks execute topic and subtopic examples, visible practice
+  queries and every available hidden fixture.
+- Run `python browser_test.py` with Python Playwright and Chromium installed.
+  Set `CHROMIUM` to an alternate Chromium executable if needed. The script
+  starts its own loopback HTTP server, creates an isolated browser context and
+  checks the actual controls, including write failures and responsive layouts.

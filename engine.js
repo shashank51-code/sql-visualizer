@@ -629,6 +629,13 @@
         throw new SQLError('LIMIT needs a whole number of rows, like LIMIT 3. Write the number right after LIMIT.');
       }
       query.limit = tok.value;
+      if (this.matchKeyword('OFFSET')) {
+        var offset = this.next();
+        if (offset.type !== 'number' || !Number.isSafeInteger(offset.value)) {
+          throw new SQLError('OFFSET needs a nonnegative whole number.');
+        }
+        query.offset = offset.value;
+      }
     }
 
     return query;
@@ -673,12 +680,13 @@
         var tok = this.peek();
         if (tok.type === 'punct' && tok.value === '(') { depth++; }
         if (tok.type === 'punct' && tok.value === ')') {
-          if (depth === 1) { this.next(); break; }
+          if (depth === 1) { this.next(); depth = 0; break; }
           depth--;
         }
         parts.push(this.tokenText(tok));
         this.next();
       }
+      if (depth) { this.fail('Close the subquery in FROM with a bracket.'); }
       ref.subquery = parts.join(' ').trim();
       if (!ref.subquery) { throw new SQLError('The subquery in FROM is empty.'); }
       if (this.matchKeyword('AS')) {
@@ -718,6 +726,10 @@
       var item = { expr: this.parseExpr(), dir: 'asc' };
       if (this.matchKeyword('DESC')) { item.dir = 'desc'; }
       else { this.matchKeyword('ASC'); }
+      if (this.matchKeyword('NULLS')) {
+        if (this.matchKeyword('FIRST')) { item.nulls = 'first'; }
+        else { this.expectKeyword('LAST'); item.nulls = 'last'; }
+      }
       list.push(item);
     } while (this.matchPunct(','));
     return list;
@@ -834,6 +846,7 @@
       while (this.matchPunct(',')) { list.push(this.parseExpr()); }
     }
     this.expectPunct(')', 'The list after IN needs a closing bracket.');
+    if (!list.length) { throw new SQLError('Write at least one value in the IN list.'); }
     return list;
   };
 
@@ -871,7 +884,7 @@
 
   Parser.prototype.tokenText = function (tok) {
     if (!tok) { return ''; }
-    if (tok.type === 'string') { return "'" + tok.value + "'"; }
+    if (tok.type === 'string') { return "'" + tok.value.replace(/'/g, "''") + "'"; }
     if (tok.type === 'number') { return String(tok.value); }
     return String(tok.value);
   };
@@ -888,13 +901,13 @@
       var tok = this.peek();
       if (tok.type === 'punct' && tok.value === '(') { depth++; }
       if (tok.type === 'punct' && tok.value === ')') {
-        if (depth === 1) { this.next(); break; }
+        if (depth === 1) { this.next(); return parts.join(' '); }
         depth--;
       }
       parts.push(this.tokenText(tok));
       this.next();
     }
-    return parts.join(' ');
+    this.fail('Close the subquery with a bracket.');
   };
 
   Parser.prototype.parsePrimary = function () {
@@ -947,6 +960,7 @@
           throw new SQLError('There is no function called ' + name + ' in this version. You can use COUNT, SUM, AVG, MIN, MAX, ROUND, UPPER, LOWER and LENGTH.');
         }
         var args = [];
+        var distinct = isAggregate(fnName) && this.matchKeyword('DISTINCT');
         if (!this.isPunct(')')) {
           if (this.isPunct('*')) {
             if (fnName !== 'COUNT') {
@@ -960,7 +974,10 @@
           }
         }
         this.expectPunct(')', 'The function ' + fnName + ' needs a closing bracket.');
-        return { type: 'func', name: fnName, args: args };
+        if (distinct && (args.length !== 1 || args[0].type === 'star')) {
+          throw new SQLError('DISTINCT requires one expression.');
+        }
+        return { type: 'func', name: fnName, args: args, distinct: distinct };
       }
 
       this.next();
@@ -1016,7 +1033,7 @@
       case 'null': return 'NULL';
       case 'column': return (node.table ? node.table + '.' : '') + node.name;
       case 'star': return '*';
-      case 'func': return node.name + '(' + node.args.map(exprText).join(', ') + ')';
+      case 'func': return node.name + '(' + (node.distinct ? 'DISTINCT ' : '') + node.args.map(exprText).join(', ') + ')';
       case 'binary': return exprText(node.left) + ' ' + node.op + ' ' + exprText(node.right);
       case 'not': return 'NOT ' + exprText(node.expr);
       case 'neg': return '-' + exprText(node.expr);
@@ -1165,6 +1182,22 @@
     return hits[0];
   }
 
+  // Bind names even when a filter leaves no rows for the evaluator.
+  function checkColumns(node, schema, labels) {
+    if (!node || typeof node !== 'object') { return; }
+    if (node.type === 'column') {
+      var name = node.name.toLowerCase();
+      if (!node.table && labels && labels.some(function (c) { return c.toLowerCase() === name; })) { return; }
+      if (schema.outer && !schema.some(function (c) {
+        return c.name.toLowerCase() === name && (!node.table ||
+          [c.qualifier.toLowerCase(), c.table.toLowerCase()].includes(node.table.toLowerCase()));
+      })) { return checkColumns(node, schema.outer.schema); }
+      findColumn(node, schema);
+      return;
+    }
+    Object.keys(node).forEach(function (k) { checkColumns(node[k], schema, labels); });
+  }
+
   function evalExpr(node, ctx) {
     switch (node.type) {
       case 'number':
@@ -1178,6 +1211,14 @@
         throw new SQLError('The star * only works in the SELECT list or in COUNT(*).');
 
       case 'column':
+        if (ctx.aliases && !node.table && Object.hasOwn(ctx.aliases, node.name.toLowerCase()) &&
+            !ctx.schema.some(function (c) { return c.name.toLowerCase() === node.name.toLowerCase(); })) {
+          return ctx.aliases[node.name.toLowerCase()];
+        }
+        if (ctx.schema.outer && !ctx.schema.some(function (c) {
+          return c.name.toLowerCase() === node.name.toLowerCase() &&
+            (!node.table || c.qualifier.toLowerCase() === node.table.toLowerCase() || c.table.toLowerCase() === node.table.toLowerCase());
+        })) { return evalExpr(node, ctx.schema.outer); }
         return ctx.values[findColumn(node, ctx.schema).index];
 
       case 'neg': {
@@ -1208,10 +1249,13 @@
       case 'in': {
         var leftVal = evalExpr(node.expr, ctx);
         if (leftVal === null || leftVal === undefined) { return null; }
-        var found = false;
+        var found = false, unknown = false;
         for (var i = 0; i < node.list.length; i++) {
-          if (looseEqual(leftVal, evalExpr(node.list[i], ctx))) { found = true; break; }
+          var candidate = evalExpr(node.list[i], ctx);
+          if (candidate == null) { unknown = true; continue; }
+          if (looseEqual(leftVal, candidate)) { found = true; break; }
         }
+        if (!found && unknown) { return null; }
         return node.neg ? !found : found;
       }
 
@@ -1286,13 +1330,13 @@
       }
 
       case 'subquery': {
-        var subOut = run(node.subquery);
+        var subOut = run(node.subquery, null, ctx);
         if (!subOut.result.rows.length) { return null; }
         return subOut.result.rows[0][0];
       }
 
       case 'exists': {
-        var exOut = run(node.subquery);
+        var exOut = run(node.subquery, null, ctx);
         var found = exOut.result.rows.length > 0;
         return node.neg ? !found : found;
       }
@@ -1300,10 +1344,11 @@
       case 'inSubquery': {
         var val = evalExpr(node.expr, ctx);
         if (val === null || val === undefined) { return null; }
-        var inOut = run(node.subquery);
+        var inOut = run(node.subquery, null, ctx);
         var hit = inOut.result.rows.some(function (r) {
           return looseEqual(val, r.length ? r[0] : null);
         });
+        if (!hit && inOut.result.rows.some(function (r) { return r[0] == null; })) { return null; }
         return node.neg ? !hit : hit;
       }
 
@@ -1354,6 +1399,7 @@
         if (v !== null && v !== undefined) { values.push(v); }
       }
 
+      if (node.distinct) { values = Array.from(new Set(values)); }
       if (name === 'COUNT') { return values.length; }
 
       if (values.length === 0) { return null; }
@@ -1479,9 +1525,7 @@
   }
 
   function rowKey(values) {
-    return JSON.stringify(values.map(function (value) {
-      return typeof value === 'number' ? Math.round(value * 1e6) / 1e6 : value;
-    }));
+    return JSON.stringify(values);
   }
 
   function groupRows(groups) {
@@ -1541,6 +1585,9 @@
           index: schema.length + index
         };
       });
+      if (rows.length * table.rows.length > 250000) {
+        throw new SQLError('This join exceeds 250,000 row pairs. Filter the source tables first.');
+      }
       var combinedSchema = schema.concat(rightSchema);
       var out = [];
       var leftWidth = schema.length;
@@ -1579,6 +1626,7 @@
         }
       }
 
+      if (out.length > 20000) { throw new SQLError('This join exceeds 20,000 rows. Filter the source tables first.'); }
       rows = out;
       schema = combinedSchema;
       tables.push(table.name);
@@ -1657,11 +1705,12 @@
 
   /* ---------------- set operations (UNION, INTERSECT, EXCEPT) ---------------- */
 
-  function findTopSetOp(sql) {
+  function findTopSetOp(sql, tailOnly) {
     var depth = 0;
     var quote = false;
     var i = 0;
     var len = sql.length;
+    var lastOp = null;
     var keywords = ['UNION', 'INTERSECT', 'EXCEPT'];
 
     while (i < len) {
@@ -1681,6 +1730,10 @@
         var start = i;
         while (i < len && /[A-Za-z0-9_]/.test(sql[i])) { i++; }
         var word = sql.slice(start, i).toUpperCase();
+        if (tailOnly) {
+          if (word === 'ORDER' || word === 'LIMIT') { return start; }
+          continue;
+        }
         if (keywords.indexOf(word) !== -1) {
           var op = word;
           if (word === 'UNION' && /^\s+ALL\b/i.test(sql.slice(i))) {
@@ -1688,7 +1741,7 @@
             var allMatch = /^\s+ALL\b/i.exec(sql.slice(i));
             i += allMatch[0].length;
           }
-          return { left: sql.slice(0, start).trim(), right: sql.slice(i).trim(), op: op };
+          lastOp = { left: sql.slice(0, start).trim(), right: sql.slice(i).trim(), op: op };
         }
         continue;
       }
@@ -1696,7 +1749,7 @@
       i++;
     }
 
-    return null;
+    return lastOp;
   }
 
   function combineSetRows(leftRows, rightRows, op) {
@@ -1738,11 +1791,34 @@
 
   /* ---------------- main entry ---------------- */
 
-  function run(sql) {
+  // Shared by final result ordering and window frames. Sort storage values,
+  // never formatted table strings. A zero comparison defers to the next key.
+  function compareOrder(a, b, term) {
+    if (a == null || b == null) {
+      if (a == null && b == null) { return 0; }
+      var first = term.nulls ? term.nulls === 'first' : term.dir !== 'desc';
+      return (a == null) === first ? -1 : 1;
+    }
+    var cmp;
+    if (typeof a === 'number' && typeof b !== 'number') { cmp = -1; }
+    else if (typeof b === 'number' && typeof a !== 'number') { cmp = 1; }
+    else { cmp = a < b ? -1 : a > b ? 1 : 0; }
+    return term.dir === 'desc' ? -cmp : cmp;
+  }
+
+  function parseExpression(text) {
+    var parser = new Parser(tokenize(text));
+    var expr = parser.parseExpr();
+    if (!parser.atEnd()) { parser.fail(); }
+    return expr;
+  }
+
+  function run(sql, project, outer) {
     if (!String(sql || '').trim()) {
       throw new SQLError('Write a query first. For example: SELECT * FROM students;');
     }
 
+    if (sql.length > 32000) { throw new SQLError('Use at most 32,000 characters per query.'); }
     var raw = String(sql || '').trim().replace(/;+\s*$/, '');
     var explainMatch = raw.match(/^\s*EXPLAIN(?:\s+QUERY\s+PLAN)?\s+([\s\S]+)$/i);
     if (explainMatch) {
@@ -1761,21 +1837,29 @@
       };
     }
 
-    var setOp = findTopSetOp(sql);
+    var setOp = findTopSetOp(raw);
     if (setOp) {
+      if (project) { throw new SQLError('Put window calculations in a WITH query before combining results.'); }
+      var cut = findTopSetOp(setOp.right, true);
+      var tail = cut === null ? '' : setOp.right.slice(cut);
+      if (tail) { setOp.right = setOp.right.slice(0, cut); }
       var leftOut = run(setOp.left);
       var rightOut = run(setOp.right);
+      if (leftOut.result.columns.length !== rightOut.result.columns.length) {
+        throw new SQLError('Both queries must return the same number of columns.');
+      }
       var combined = combineSetRows(leftOut.result.rows, rightOut.result.rows, setOp.op);
       var cols = leftOut.result.columns;
       var step = makeStep('UNION', setOp.op + ': combine the two results',
         setOp.op + ' combines ' + leftOut.result.rows.length + ' and ' + rightOut.result.rows.length +
         ' rows into ' + combined.length + ' row' + (combined.length === 1 ? '' : 's') + '.',
         cols, combined, combined.length + ' row' + (combined.length === 1 ? '' : 's'));
-      return {
-        steps: leftOut.steps.concat(rightOut.steps).concat([step]),
-        used: ['UNION'],
-        result: { columns: cols, rows: combined }
-      };
+      var combinedSteps = leftOut.steps.concat(rightOut.steps, step);
+      var finalQuery = parseSQL('SELECT * FROM combined ' + tail);
+      var combinedRows = combined.map(function (values) {
+        return { values: values, ctx: { values: [], schema: [] } };
+      });
+      return finish(finalQuery, combinedRows, cols, combinedSteps);
     }
 
     var query = parseSQL(sql);
@@ -1800,6 +1884,8 @@
 
     var source = buildSource(query);
     var schema = source.schema;
+    if (outer) { schema.outer = outer; }
+    checkColumns([query.where, query.groupBy, query.having, query.items], schema);
     var rows = source.rows;
     var labels = displayLabels(schema);
     var steps = [];
@@ -1827,56 +1913,44 @@
     if (query.groupBy) {
       groupLabels = query.groupBy.map(exprText).concat(['rows']);
       var beforeGroups = rows.length;
-      var map = {};
-      var ordered = [];
-
-      rows.forEach(function (row) {
-        var keyValues = query.groupBy.map(function (expr) {
-          return evalExpr(expr, { values: row, schema: schema, group: null });
-        });
-        var key = rowKey(keyValues);
-        if (!map[key]) {
-          map[key] = { key: keyValues, rows: [] };
-          ordered.push(map[key]);
-        }
-        map[key].rows.push(row);
-      });
-
-      groups = ordered;
-
+      var dimensions = query.groupBy;
+      var sets = [dimensions];
       if (query.rollup) {
-        var groupBySchemaIndices = query.groupBy.map(function (expr) {
-          if (expr && expr.type === 'column' && !expr.table) {
-            for (var i = 0; i < schema.length; i++) {
-              if (schema[i].name.toLowerCase() === String(expr.name).toLowerCase()) { return i; }
-            }
-          }
-          return -1;
-        });
-
-        for (var level = query.groupBy.length - 1; level >= 0; level--) {
-          var rollupMap = {};
-          var rollupOrdered = [];
-          rows.forEach(function (row) {
-            var keyValues = query.groupBy.map(function (expr, idx) {
-              if (idx < level) { return evalExpr(expr, { values: row, schema: schema, group: null }); }
-              return null;
-            });
-            var key = rowKey(keyValues);
-            if (!rollupMap[key]) {
-              var representative = row.slice();
-              for (var r = level; r < query.groupBy.length; r++) {
-                var schemaIndex = groupBySchemaIndices[r];
-                if (schemaIndex >= 0) { representative[schemaIndex] = null; }
-              }
-              rollupMap[key] = { key: keyValues, rows: [], representative: representative };
-              rollupOrdered.push(rollupMap[key]);
-            }
-            rollupMap[key].rows.push(row);
-          });
-          groups = groups.concat(rollupOrdered);
+        for (var level = dimensions.length - 1; level >= 0; level--) {
+          sets.push(dimensions.slice(0, level));
         }
-      }
+      } else if (query.cube) {
+        if (dimensions.length > 8) { throw new SQLError('CUBE supports up to eight columns here.'); }
+        sets = [[]];
+        dimensions.forEach(function (expr) {
+          sets = sets.map(function (set) { return set.concat(expr); }).concat(sets);
+        });
+      } else if (query.groupingSets) { sets = query.groupingSets; }
+      groups = [];
+      sets.forEach(function (set) {
+        var active = set.map(function (expr) { return exprText(expr).toLowerCase(); });
+        var omitted = dimensions.map(function (expr) {
+          if (active.includes(exprText(expr).toLowerCase())) { return -1; }
+          if (expr.type !== 'column') { throw new SQLError('Use column names for subtotal dimensions.'); }
+          return findColumn(expr, schema).index;
+        });
+        var map = new Map();
+        rows.forEach(function (row) {
+          var keyValues = dimensions.map(function (expr, idx) {
+            return omitted[idx] >= 0 ? null : evalExpr(expr, { values: row, schema: schema, group: null });
+          });
+          var key = rowKey(keyValues);
+          if (!map.has(key)) {
+            var representative = row.slice();
+            omitted.forEach(function (idx) { if (idx >= 0) { representative[idx] = null; } });
+            var group = { key: keyValues, rows: [], representative: representative };
+            map.set(key, group);
+            groups.push(group);
+          }
+          map.get(key).rows.push(row);
+        });
+        if (!set.length && !rows.length) { groups.push({ key: nullRow(dimensions.length), rows: [] }); }
+      });
 
       steps.push(makeStep('GROUP BY', 'GROUP BY: make groups',
         'GROUP BY ' + query.groupBy.map(exprText).join(', ') + ' puts ' + beforeGroups + ' row' + plural(beforeGroups) +
@@ -1934,6 +2008,10 @@
       });
     }
 
+    // Calculate all window values while row/group contexts are available,
+    // before DISTINCT, the final ORDER BY and LIMIT.
+    if (project) { project(outRows, outLabels); }
+    checkColumns(query.orderBy, schema, outLabels);
     var selectSource = groups
       ? groups.length + ' group' + plural(groups.length)
       : rows.length + ' row' + plural(rows.length);
@@ -1960,13 +2038,27 @@
         outRows.length + ' row' + plural(outRows.length)));
     }
 
+    return finish(query, outRows, outLabels, steps);
+  }
+
+  function finish(query, outRows, outLabels, steps) {
     if (query.orderBy.length) {
       var orderList = query.orderBy.map(function (item) {
-        return exprText(item.expr) + (item.dir === 'desc' ? ' (DESC)' : '');
+        if (item.expr.type === 'number' && Number.isInteger(item.expr.value) &&
+            (item.expr.value < 1 || item.expr.value > outLabels.length)) {
+          throw new SQLError('ORDER BY position must be between 1 and ' + outLabels.length + '.');
+        }
+        return exprText(item.expr) + ' ' + item.dir.toUpperCase() +
+          (item.nulls ? ' NULLS ' + item.nulls.toUpperCase() : '');
       }).join(', ');
 
       outRows.forEach(function (row) {
+        row.ctx.aliases = Object.create(null);
+        outLabels.forEach(function (label, i) { row.ctx.aliases[label.toLowerCase()] = row.values[i]; });
         row.sortKeys = query.orderBy.map(function (item) {
+          if (item.expr.type === 'number' && Number.isInteger(item.expr.value)) {
+            return row.values[item.expr.value - 1];
+          }
           var node = item.expr;
           if (node.type === 'column' && !node.table) {
             for (var i = 0; i < outLabels.length; i++) {
@@ -1979,16 +2071,8 @@
 
       outRows.sort(function (a, b) {
         for (var i = 0; i < query.orderBy.length; i++) {
-          var av = a.sortKeys[i];
-          var bv = b.sortKeys[i];
-          var aNull = av === null || av === undefined;
-          var bNull = bv === null || bv === undefined;
-          if (aNull || bNull) {
-            if (aNull && bNull) { continue; }
-            return aNull ? 1 : -1;
-          }
-          var cmp = compareValues(av, bv);
-          if (cmp !== 0) { return query.orderBy[i].dir === 'desc' ? -cmp : cmp; }
+          var cmp = compareOrder(a.sortKeys[i], b.sortKeys[i], query.orderBy[i]);
+          if (cmp !== 0) { return cmp; }
         }
         return 0;
       });
@@ -2001,10 +2085,12 @@
 
     if (query.limit !== null) {
       var beforeLimit = outRows.length;
-      outRows = outRows.slice(0, query.limit);
+      var offset = query.offset || 0;
+      outRows = outRows.slice(offset, offset + query.limit);
       var limitExplain = beforeLimit <= query.limit
         ? 'LIMIT asks for the first ' + query.limit + ' row' + plural(query.limit) + '. Only ' + beforeLimit + ' exist, so all stay.'
         : 'LIMIT keeps the first ' + outRows.length + ' of ' + beforeLimit + ' rows.';
+      if (offset) { limitExplain = 'Skip ' + offset + ' rows, then keep up to ' + query.limit + '.'; }
       steps.push(makeStep('LIMIT', 'LIMIT: cut to ' + query.limit + ' row' + plural(query.limit), limitExplain,
         outLabels, outRows.map(function (row) { return row.values; }),
         outRows.length + ' row' + plural(outRows.length)));
@@ -2022,10 +2108,27 @@
     };
   }
 
+  function makeFilter(text, table) {
+    var predicate = parseExpression(text);
+    if (!['binary','in','isnull','like','between','not'].includes(predicate.type) ||
+        (predicate.type === 'binary' && ['+','-','*','/','%'].includes(predicate.op))) {
+      throw new SQLError('Write a comparison after WHERE, such as id = 1.');
+    }
+    var schema = table.columns.map(function (col, index) {
+      return { name: col.name, table: table.name, qualifier: table.name, index: index };
+    });
+    checkColumns(predicate, schema);
+    return function (row) { return isTrue(evalExpr(predicate, {schema: schema, values: row, group: null})); };
+  }
+
   global.SQLVisualizer = {
+    makeFilter: makeFilter,
     tables: TABLES,
     run: run,
     parse: parseSQL,
+    parseExpression: parseExpression,
+    evaluate: evalExpr,
+    compareOrder: compareOrder,
     steps: ['FROM', 'WHERE', 'GROUP BY', 'HAVING', 'SELECT', 'DISTINCT', 'ORDER BY', 'LIMIT']
   };
 
