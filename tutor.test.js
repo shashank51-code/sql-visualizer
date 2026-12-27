@@ -19,8 +19,24 @@ test('uses real counts without cells, comments or strings', () => {
 test('explains window calculation separately from the final sort', () => {
   const sql = 'SELECT name, ROW_NUMBER() OVER (ORDER BY gpa DESC) AS rn FROM students ORDER BY name LIMIT 3';
   const prompt = promptFor(sql, run(sql, SQLVisualizer));
-  assert.match(prompt,/outer ORDER BY/);
+  assert.match(prompt,/ROW_NUMBER assigned numbers to 8 rows in gpa descending order/);
+  assert.match(prompt,/outer ORDER BY rearranged the rows in name ascending order/);
+  assert.match(prompt,/LIMIT kept the first 3 rows in name ascending order/);
   assert.doesNotMatch(prompt,/Ada|Ben|Cara/);
+});
+test('distinguishes rows kept from rows removed', () => {
+  const sql = "SELECT name FROM students WHERE name <> 'Private' ORDER BY gpa DESC LIMIT 3";
+  const prompt = promptFor(sql,run(sql,SQLVisualizer));
+  assert.match(prompt,/WHERE kept 8 of 8 rows and removed 0/);
+  assert.match(prompt,/LIMIT takes rows in gpa descending order/);
+  assert.doesNotMatch(prompt,/Private/);
+});
+test('preserves full trace for partitioned windows', () => {
+  const sql = 'SELECT name, RANK() OVER (PARTITION BY city ORDER BY gpa) AS rn FROM students ORDER BY name LIMIT 1';
+  const prompt = promptFor(sql,run(sql,SQLVisualizer));
+  assert.match(prompt,/PARTITION BY city/);
+  assert.match(prompt,/Verified final order: name ascending/);
+  assert.match(prompt,/Returned rows: 1/);
 });
 test('handles an empty result', () => {
   const sql = 'SELECT * FROM students WHERE id < 0';
