@@ -14,6 +14,7 @@
   var activeWorker = null;
   var practiceData = null;
   var workspace = window.workspace;
+  var tutor = window.sqlTutor || {ready: function () {}, reset: function () {}, close: function () {}};
   function storageWarning() { document.getElementById('storage-warning').hidden = false; }
   var myTables = [];
   var draft = null;
@@ -370,6 +371,7 @@
   }
 
   function showPanel(name) {
+    tutor.close();
     cancelRead(false);
     hideViz();
     document.getElementById('playground').setAttribute('aria-current', name ? 'false' : 'page');
@@ -409,6 +411,7 @@
   /* ---------------- query kind chip ---------------- */
 
   function syncKind() {
+    tutor.reset();
     cancelRead(false);
     workspace.sync();
     var match = /^\s*([A-Za-z_]+)/.exec(els.sql.value);
@@ -442,6 +445,7 @@
   }
 
   function clearOutput() {
+    tutor.reset();
     els.resultBox.innerHTML = '';
     els.resultCount.textContent = '';
     els.resultEmpty.style.display = 'block';
@@ -682,6 +686,7 @@
   }
 
   function openViz() {
+    tutor.close();
     if (lastResult && lastResult.output) { buildViz(lastResult.output, lastResult.sql); }
     if (!viz.cards.length) { return; }
     viz.fromPractice = false;
@@ -4454,6 +4459,7 @@
       setMessage(els.message, '', 'info');
       if (!initial) { pushHistory(sql); }
       workspace.flow(output.steps);
+      tutor.ready(sql, output);
       els.resultFoot.hidden = !output.steps.length;
     }
     try {

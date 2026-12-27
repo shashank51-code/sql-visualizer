@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SQL Visualizer — run a query in your browser</title>
   <meta name="description" content="Write a SQL query and see the rows. Use the ready tables, create your own table, or change data with INSERT and UPDATE.">
-  <link rel="stylesheet" href="styles.css?v=80">
+  <link rel="stylesheet" href="styles.css?v=81">
 </head>
 <body>
   <a href="#sql-input" class="skip">Skip to editor</a>
@@ -237,9 +237,35 @@
       <section class="panel result-foot" id="result-foot" hidden>
         <div class="panel-head">
           <h2 data-icon="flow">Execution flow</h2>
-          <button class="btn accent" id="btn-visualize" data-icon="run">Visualize</button>
+          <div class="button-row">
+            <button class="btn" id="ai-toggle" aria-expanded="false" aria-controls="ai-panel" hidden>Explain with AI</button>
+            <button class="btn accent" id="btn-visualize" data-icon="run">Visualize</button>
+          </div>
         </div>
         <div id="pipeline"></div>
+        <div id="ai-panel" aria-label="Local SQL tutor" role="region" hidden>
+          <h3>Explain this result</h3>
+          <p>Use Ollama on this device. Generate sends your SQL and step counts to the selected local model. Quoted text is masked. Table names and numbers stay visible. Result cells are excluded.</p>
+          <div id="ai-controls" class="button-row">
+            <label id="ai-choice" hidden>Local model <select id="ai-model"></select></label>
+            <button class="btn primary" id="ai-generate" hidden>Generate explanation</button>
+            <button class="btn" id="ai-connect">Connect to Ollama</button>
+            <button class="btn danger" id="ai-cancel" hidden>Cancel</button>
+          </div>
+          <div id="ai-status" role="status" aria-live="polite"></div>
+          <p id="ai-answer" aria-live="polite" hidden></p>
+          <details id="ai-preview">
+            <summary>Review or copy the prompt</summary>
+            <pre id="ai-prompt" tabindex="0"></pre>
+            <button id="ai-copy" class="btn">Copy prompt</button>
+          </details>
+          <details id="ai-setup">
+            <summary>Set up Ollama</summary>
+            <p>Start Ollama on this device with a downloaded chat model. The app connects only to <code>127.0.0.1:11434</code>. Allow local network access in your browser if prompted.</p>
+            <p>Ollama may block the hosted site by default. To trust just this site, include <code>https://sql-visualizer-ochre.vercel.app</code> in <code>OLLAMA_ORIGINS</code>, then restart Ollama. Keep its server on loopback.</p>
+            <p>Prefer to leave your settings alone? Copy the prompt above into Ollama, or run SQL Visualizer on localhost. SQL and visualization work without AI.</p>
+          </details>
+        </div>
       </section>
 
       <!-- Query visualizer: the whole query as a flow of steps, in real order. -->
@@ -456,6 +482,7 @@
   <script src="sql-advanced.js?v=80"></script>
   <script src="topics.js?v=80"></script>
   <script src="workspace.js?v=80"></script>
-  <script src="app.js?v=80"></script>
+  <script src="tutor.js?v=81"></script>
+  <script src="app.js?v=81"></script>
 </body>
 </html>
