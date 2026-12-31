@@ -442,10 +442,11 @@
     els.vizBar.setAttribute('aria-valuenow', '0');
   }
 
-  function clearOutput() {
+  function clearOutput(prompt) {
     els.resultBox.innerHTML = '';
     els.resultCount.textContent = '';
-    els.resultEmpty.style.display = 'block';
+    els.resultEmpty.textContent = prompt || '';
+    els.resultEmpty.style.display = prompt ? 'block' : 'none';
     els.resultFoot.hidden = true;
     hideViz();
     lastResult = null;
@@ -1120,8 +1121,7 @@
     setPracticeData(data);
     els.sql.value = sql;
     syncKind();
-    clearOutput();
-    els.resultEmpty.textContent = 'Press Run query to see this result.';
+    clearOutput('Press Run query to see this result.');
     setMessage(els.message, '', 'info');
     els.sql.focus();
   }
@@ -4177,19 +4177,6 @@
     var key = dailyKey();
     return { key: key, item: DAILY[dailyIndexFor(key)] };
   }
-  function dailyAnswerMatches(item, userSql) {
-    if (!item || !userSql) { return false; }
-    try {
-      var expected = item.visible && Object.keys(item.visible).length ? runWithData(item.check, item.visible) : (ADV ? ADV.run(item.check, SQL) : SQL.run(item.check));
-      var got = item.visible && Object.keys(item.visible).length ? runWithData(userSql, item.visible) : (ADV ? ADV.run(userSql, SQL) : SQL.run(userSql));
-      if (!expected || !got) { return false; }
-      var sameCols = JSON.stringify(expected.result.columns) === JSON.stringify(got.result.columns);
-      var expectedRows = normalizeRows(expected.result.rows);
-      var actualRows = normalizeRows(got.result.rows);
-      var needsOrder = /ORDER\s+BY/i.test(item.check || '');
-      return sameCols && (rowsEqualOrdered(expectedRows, actualRows) || (!needsOrder && rowsEqualUnordered(expectedRows, actualRows)));
-    } catch (e) { return false; }
-  }
   function loadDailyState() {
     try {
       var saved = JSON.parse(window.localStorage.getItem(DAILY_KEY) || 'null');
@@ -4362,15 +4349,9 @@
     dailyCurrentKey = cur.key;
     var item = cur.item;
     if (!item) { return; }
-    var doneToday = dailyState.date === cur.key && dailyState.done;
-    // Recheck saved completions so answers accepted by an older, looser checker
-    // (which did not compare output columns) do not remain marked as complete.
-    if (doneToday && !dailyAnswerMatches(item, dailyState.answer)) {
-      dailyState.done = false;
-      if (dailyState.doneDates) { delete dailyState.doneDates[cur.key]; }
-      saveDailyState();
-      doneToday = false;
-    }
+    // Checking earns a completion. Editing a draft must never revoke it.
+    var doneToday = !!(dailyState.doneDates && dailyState.doneDates[cur.key]) ||
+      (dailyState.date === cur.key && dailyState.done);
     if (els.dailyTitle) { els.dailyTitle.textContent = item.name; }
     if (els.dailySource) { els.dailySource.textContent = item.source || ''; }
     if (els.dailyDate) { els.dailyDate.textContent = dailyDateLabel(cur.key); }
@@ -4387,7 +4368,7 @@
     if (els.dailyAnswer) { els.dailyAnswer.value = dailyState.date === cur.key ? (dailyState.answer || '') : ''; }
     if (els.dailyDoneBadge) { els.dailyDoneBadge.hidden = !doneToday; }
     if (els.dailyMsg) {
-      if (doneToday) { setMessage(els.dailyMsg, 'Correct. You finished today\'s question. Come back at 12:00 am for a new question.', 'ok'); }
+      if (doneToday) { setMessage(els.dailyMsg, 'Completed today. You can keep experimenting without losing your streak.', 'ok'); }
       else { setMessage(els.dailyMsg, '', 'info'); }
     }
     updateDailyCountdown();
@@ -4399,7 +4380,11 @@
   }
   function saveDailyAnswer() {
     if (!els.dailyAnswer) { return; }
-    dailyState.date = dailyCurrentKey || dailyKey();
+    var date = dailyCurrentKey || dailyKey();
+    if (dailyState.date !== date) {
+      dailyState.date = date;
+      dailyState.done = !!(dailyState.doneDates && dailyState.doneDates[date]);
+    }
     dailyState.answer = els.dailyAnswer.value;
     saveDailyState();
   }
@@ -4578,6 +4563,7 @@
     } else if (visualize === true) {
       setMessage(els.message, 'Visualize a SELECT or WITH query. Use Run query for changes.', 'info');
     } else if (practiceData) {
+      clearOutput();
       setMessage(els.message, 'Close the practice dataset before editing your own tables.', 'bad');
     } else {
       runChange(word, sql);
@@ -4675,8 +4661,7 @@
     cancelRead(false);
     setPracticeData(null);
     els.sql.value = '';
-    clearOutput();
-    els.resultEmpty.textContent = 'Write a query and press Run query.';
+    clearOutput('Write a query and press Run query.');
     setMessage(els.message, '');
     syncKind();
     els.sql.focus();

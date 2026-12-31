@@ -34,6 +34,9 @@ def suite(browser, base):
         if error:
             expect(at('#message.bad')).to_contain_text(error)
             expect(at('#result-box tr')).to_have_count(0)
+            expect(at('#result-empty')).to_be_hidden()
+            expect(at('#result-count')).to_have_text('')
+            expect(at('#result-foot')).to_be_hidden()
         else:
             assert not at('#message.bad').count(), (sql, at('#message').inner_text())
         return [row.locator("td").all_text_contents() for row in at('#result-box tbody tr').all()]
@@ -78,6 +81,9 @@ def suite(browser, base):
     assert query('EXPLAIN SELECT name FROM students')[0][0]=='scan'
     assert query('-- Query\n SELECT city FROM students ORDER BY city LIMIT 1')==[['Bristol']]
     assert query('SELECT name FROM students WHERE id=999')==[]
+    expect(at('#result-empty')).to_have_text('The query ran and returned no rows.')
+    expect(at('#result-empty')).to_be_visible()
+    query('SELECT * FROM nonexistent_test_table', 'no table called nonexistent_test_table')
     query('', 'Write a query')
     query('SELECT missing FROM students','no column')
     query('WITH RECURSIVE t AS (SELECT id FROM students) SELECT * FROM t','Recursive')
@@ -207,9 +213,12 @@ def suite(browser, base):
     at('#daily-answer').fill('SELECT user_id, CONCAT(UPPER(SUBSTR(name,1,1)), LOWER(SUBSTR(name,2))) AS name FROM users ORDER BY user_id')
     click('#btn-check-daily')
     expect(at('#daily-message')).to_contain_text('Correct')
+    at('#daily-answer').fill('unfinished experiment')
     page.reload()
     click('#btn-daily-open')
     expect(at('#daily-done-badge')).to_be_visible()
+    expect(at('#daily-answer')).to_have_value('unfinished experiment')
+    expect(at('#daily-message')).to_contain_text('Completed today')
     assert page.evaluate("document.documentElement.dataset.theme") == 'light'
     print('PASS Daily 1667, SQLite operator guidance, persisted completion and theme')
     page.add_init_script("Storage.prototype.setItem = function(){throw new Error('full')}")
