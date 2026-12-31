@@ -168,6 +168,7 @@
     loadFromHash();
     initLearn();
     initDaily();
+    initGuide();
     els.sql.addEventListener('keydown', function (event) {
       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
         event.preventDefault();
@@ -558,32 +559,72 @@
     return JSON.stringify(row.map(function (v) { return v === undefined ? null : v; }));
   }
 
-  function miniTableDiff(columns, rows, other, isAfter) {
+  function miniTableDiff(columns, rows, other, isAfter, showPositions) {
     if (!rows || !rows.length) { return '<p class="viz-none">No rows here.</p>'; }
-    var otherKeys = {};
+    var otherKeys = Object.create(null);
+    var occurrences = Object.create(null);
+    var positions = Object.create(null);
     if (other && other.rows) {
-      other.rows.forEach(function (r) { otherKeys[rowKeyOf(r)] = true; });
+      other.rows.forEach(function (r, i) {
+        var key = rowKeyOf(r);
+        otherKeys[key] = (otherKeys[key] || 0) + 1;
+        if (showPositions) {
+          if (!positions[key]) { positions[key] = []; }
+          positions[key].push(i + 1);
+        }
+      });
     }
     var hasOther = other && other.rows;
-    var head = '<tr>' + columns.map(function (name) { return '<th>' + escapeHTML(name) + '</th>'; }).join('') + '</tr>';
-    var body = rows.slice(0, 8).map(function (row) {
+    var posHeading = showPositions ? '<th scope="col" class="viz-pos-head">' + (isAfter ? 'Position' : '#') + '</th>' : '';
+    var head = '<tr>' + posHeading + columns.map(function (name) { return '<th scope="col">' + escapeHTML(name) + '</th>'; }).join('') + '</tr>';
+    var showRows = 40;
+    var body = rows.slice(0, showRows).map(function (row, i) {
       var k = rowKeyOf(row);
       var cls = '';
-      if (hasOther) {
-        if (isAfter && !otherKeys[k]) { cls = ' class="row-added"'; }
-        if (!isAfter && !otherKeys[k]) { cls = ' class="row-removed"'; }
+      var marker = '';
+      if (otherKeys[k]) { otherKeys[k]--; }
+      else if (hasOther) {
+        cls = isAfter ? ' class="row-added"' : ' class="row-removed"';
+        marker = isAfter ? '+ Added' : '− Removed';
       }
-      return '<tr' + cls + '>' + row.map(function (value) { return '<td>' + cellHTML(value) + '</td>'; }).join('') + '</tr>';
+      var posCell = '';
+      if (showPositions) {
+        var n = i + 1;
+        var seen = occurrences[k] || 0;
+        occurrences[k] = seen + 1;
+        var prior = positions[k] && positions[k][seen];
+        if (isAfter && prior && prior !== n) {
+          cls = ' class="row-moved"';
+          posCell = '<td class="viz-pos"><span class="viz-move" title="Moved from position ' + prior + ' to ' + n + '">' + prior + ' &rarr; ' + n + '</span></td>';
+        } else {
+          posCell = '<td class="viz-pos">' + n + '</td>';
+        }
+      }
+      return '<tr' + cls + '>' + posCell + row.map(function (value, column) {
+        var label = marker && !column ? '<strong class="change-label">' + marker + '</strong> ' : '';
+        return '<td>' + label + cellHTML(value) + '</td>';
+      }).join('') + '</tr>';
     }).join('');
-    var html = '<div class="table-wrap xsmall"><table class="rows-table mini-table"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
-    if (rows.length > 8) {
-      html += '<p class="viz-none">... and ' + (rows.length - 8) + ' more row' + plural(rows.length - 8) + '</p>';
+    var html = '<div class="table-wrap xsmall" tabindex="0" aria-label="' + (isAfter ? 'Result rows' : 'Input rows') + '"><table class="rows-table mini-table"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
+    if (rows.length > showRows) {
+      html += '<p class="viz-none">Showing ' + showRows + ' of ' + rows.length + ' rows</p>';
     }
     return html;
   }
 
   function vizCardHTML(step, index, total, prev, maxCount) {
     var info = OP_INFO[step.key] || { name: step.key, icon: 'scan', why: '' };
+    // Compare row values only within the same query block and schema.
+    if (step.key === 'FROM' || step.key === 'UNION') { prev = null; }
+    var comparable = prev && JSON.stringify(prev.columns) === JSON.stringify(step.columns);
+    var showPositions = step.key === 'ORDER BY' && comparable;
+    var explanation = step.explain;
+    if (step.key === 'WHERE' || step.key === 'HAVING') {
+      explanation += ' Only TRUE passes. FALSE and UNKNOWN are filtered out.';
+    }
+    if (prev && !comparable) { explanation += ' Output columns: ' + step.columns.join(', ') + '.'; }
+    var legend = comparable && !showPositions
+      ? '<p class="change-key"><span>− Red means removed</span> · <span>+ Green means added</span> · Unmarked rows are retained.</p>' : '';
     var width = maxCount > 0 ? Math.max(6, Math.round((step.count / maxCount) * 100)) : 0;
 
     var flow = prev
@@ -599,7 +640,7 @@
 
     return '<article class="viz-card" data-step="' + index + '" data-cat="' +
       (CATS[step.key] || 'source') + '">' +
-      '<div class="viz-card-top">' +
+      '<div class="viz-insights"><div class="viz-card-top">' +
         '<span class="viz-badge">' + iconSVG(info.icon) + '</span>' +
         '<span class="viz-op">' + escapeHTML(info.name) + '</span>' +
         '<span class="viz-of">' + (index + 1) + '/' + total + '</span>' +
@@ -609,24 +650,26 @@
       '<h4>' + escapeHTML(step.title) + '</h4>' +
       '<dl class="viz-facts">' +
         '<dt>What happened?</dt>' +
-        '<dd>' + escapeHTML(step.explain) + '</dd>' +
+        '<dd>' + escapeHTML(explanation) + '</dd>' +
         '<dt>Why?</dt>' +
         '<dd>' + escapeHTML(info.why) + '</dd>' +
       '</dl>' +
-      '<div class="viz-example">' +
+      '</div><div class="viz-data"><div class="viz-data-heading"><h3>Row comparison</h3><small>Scroll each table independently</small></div>' +
+        (step.clause ? '<code class="active-clause">' + escapeHTML(step.clause) + '</code>' : '') +
+        legend + (showPositions ? '<p class="viz-legend"><span class="viz-move">3 &rarr; 1</span> Orange marks a moved row, here from position 3 to 1.</p>' : '') + '<div class="viz-example">' +
         (prev ?
           '<div class="viz-example-row">' +
             '<span class="viz-mini-label">Table before: ' + prev.rows.length + ' row' + plural(prev.rows.length) +
             ', ' + prev.columns.length + ' column' + plural(prev.columns.length) + '</span>' +
-            miniTableDiff(prev.columns, prev.rows, step, false) +
+            miniTableDiff(prev.columns, prev.rows, comparable && step, false, showPositions) +
           '</div>' : '') +
         '<div class="viz-example-row">' +
           '<span class="viz-mini-label">' + (prev ? 'Table after' : 'Table') + ': ' + step.rows.length + ' row' + plural(step.rows.length) +
           ', ' + step.columns.length + ' column' + plural(step.columns.length) + '</span>' +
-          miniTableDiff(step.columns, step.rows, prev, true) +
+          miniTableDiff(step.columns, step.rows, comparable && prev, true, showPositions) +
         '</div>' +
       '</div>' +
-      '</article>';
+      '</div></article>';
   }
 
   function stepInfo(step) {
@@ -843,20 +886,20 @@
     if (tag === 'TEXTAREA' || tag === 'INPUT' && event.target !== els.vizScrub || tag === 'SELECT') { return; }
     if (event.key === 'ArrowRight') { event.preventDefault(); vizStop(); vizShow(viz.index + 1); }
     else if (event.key === 'ArrowLeft') { event.preventDefault(); vizStop(); vizShow(viz.index - 1); }
-    else if (event.key === ' ' && tag !== 'BUTTON') { event.preventDefault(); toggleVizPlay(); }
+    else if (event.key === ' ' && tag !== 'BUTTON' && tag !== 'SUMMARY') { event.preventDefault(); toggleVizPlay(); }
   }
 
   /* ---------------- editor tools, CSV, samples, history ---------------- */
 
   var SAMPLES = [
-    { name: 'Top students by GPA', sql: "SELECT name, gpa FROM students WHERE gpa >= 3.5 ORDER BY gpa DESC LIMIT 3;" },
-    { name: 'Average grade by course', sql: "SELECT c.title, AVG(e.grade) AS avg_grade FROM enrollments e JOIN courses c ON e.course_id = c.id GROUP BY c.title ORDER BY avg_grade DESC;" },
-    { name: 'Students from Bristol', sql: "SELECT * FROM students WHERE city = 'Bristol';" },
-    { name: 'Count by city', sql: "SELECT city, COUNT(*) AS n FROM students GROUP BY city ORDER BY n DESC;" },
-    { name: 'Subquery in FROM', sql: "SELECT city, n FROM (SELECT city, COUNT(*) AS n FROM students GROUP BY city) GROUP BY city;" },
-    { name: 'EXISTS example', sql: "SELECT name FROM students s WHERE EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = s.id);" },
-    { name: 'CASE example', sql: "SELECT name, CASE WHEN gpa >= 3.5 THEN 'Excellent' ELSE 'Okay' END AS band FROM students;" },
-    { name: 'ROLLUP example', sql: "SELECT city, COUNT(*) AS n FROM students GROUP BY ROLLUP (city);" }
+    { level: 'Easy', name: 'Top students by GPA', sql: "SELECT name, gpa FROM students WHERE gpa >= 3.5 ORDER BY gpa DESC LIMIT 3;" },
+    { level: 'Intermediate', name: 'Average grade by course', sql: "SELECT c.title, AVG(e.grade) AS avg_grade FROM enrollments e JOIN courses c ON e.course_id = c.id GROUP BY c.title ORDER BY avg_grade DESC;" },
+    { level: 'Easy', name: 'Students from Bristol', sql: "SELECT * FROM students WHERE city = 'Bristol';" },
+    { level: 'Easy', name: 'Count by city', sql: "SELECT city, COUNT(*) AS n FROM students GROUP BY city ORDER BY n DESC;" },
+    { level: 'Advanced', name: 'Subquery in FROM', sql: "SELECT city, n FROM (SELECT city, COUNT(*) AS n FROM students GROUP BY city) GROUP BY city;" },
+    { level: 'Advanced', name: 'EXISTS example', sql: "SELECT name FROM students s WHERE EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = s.id);" },
+    { level: 'Intermediate', name: 'CASE example', sql: "SELECT name, CASE WHEN gpa >= 3.5 THEN 'Excellent' ELSE 'Okay' END AS band FROM students;" },
+    { level: 'Advanced', name: 'ROLLUP example', sql: "SELECT city, COUNT(*) AS n FROM students GROUP BY ROLLUP (city);" }
   ];
 
   var TOPICS = (window.SQLTopics && window.SQLTopics.topics) || [];
@@ -886,6 +929,7 @@
         difficulty: q.difficulty || 'Easy',
         lc: q.lc || '',
         task: q.task || '',
+        moreHint: q.moreHint,
         hint: q.hint || '',
         check: check,
         answer: q.answer || q.exampleQuery || check,
@@ -1030,8 +1074,8 @@
           usedHeaders[clean] = true;
           return clean;
         });
-        var dataRows = rows.slice(1).map(function (r) {
-          if (r.length > headers.length) { throw new Error('A CSV row has more values than the header row.'); }
+        var dataRows = rows.slice(1).map(function (r, index) {
+          if (r.length > headers.length) { throw new Error('Data row ' + (index + 1) + ' has more values than the header row. Quote fields containing commas.'); }
           var out = [];
           for (var c = 0; c < headers.length; c++) {
             var v = r[c] === undefined ? '' : String(r[c]).trim();
@@ -1049,12 +1093,13 @@
         var table = { name: name, columns: headers.map(function (h) { return { name: h, type: 'TEXT' }; }), rows: dataRows };
         SQL.tables[name] = table;
         if (!isMine(name)) { myTables.push(table); saveUserTables(); }
-        setMessage(els.message, 'Imported as table ' + name + ' with ' + dataRows.length + ' rows.', 'ok');
+        setMessage(els.message, 'Imported as table ' + name + ' with ' + dataRows.length + ' rows. Inspect it in Tables.', 'ok');
         renderTables();
       } catch (e) {
         setMessage(els.message, e && e.message ? e.message : 'Could not read that CSV file.', 'bad');
       }
     };
+    reader.onerror = function () { setMessage(els.message, 'Could not read this CSV. Choose a readable file.', 'bad'); };
     reader.readAsText(file);
     els.csvInput.value = '';
   }
@@ -1070,12 +1115,106 @@
     });
   }
 
+  var previousDraft = null;
+
+  function replaceDraft(sql, data) {
+    if (els.sql.value !== sql || practiceData !== (data || null)) {
+      previousDraft = { sql: els.sql.value, data: practiceData };
+      document.getElementById('undo-load').hidden = false;
+    }
+    setPracticeData(data);
+    els.sql.value = sql;
+    syncKind();
+    clearOutput();
+    els.resultEmpty.textContent = 'Press Run query to see this result.';
+    setMessage(els.message, '', 'info');
+    els.sql.focus();
+  }
+
+  function previewQuery(label, sql, source) {
+    var panel = document.getElementById('preview');
+    var other = source === els.sampleSelect ? els.historySelect : els.sampleSelect;
+    other.value = '';
+    panel.hidden = false;
+    document.getElementById('preview-name').textContent = label;
+    document.getElementById('preview-query').textContent = sql;
+    document.getElementById('use-preview').onclick = function () {
+      panel.hidden = true;
+      source.value = '';
+      replaceDraft(sql, source === els.historySelect ? practiceData : null);
+    };
+    document.getElementById('cancel-preview').onclick = function () {
+      panel.hidden = true;
+      source.value = '';
+      source.focus();
+    };
+    if (source.matches(':focus-visible')) { return; }
+    document.getElementById('use-preview').focus();
+  }
+
+  function initGuide() {
+    var guide = document.getElementById('guide');
+    var key = 'sqlvis.guide.v1';
+    guide.open = !location.hash && !readLS(key, false);
+    guide.ontoggle = function () {
+      if (!guide.open) {
+        try { window.localStorage.setItem(key, 'true'); } catch (e) { /* session only */ }
+      }
+    };
+    document.getElementById('dismiss-guide').onclick = function () {
+      guide.open = false;
+      guide.querySelector('summary').focus();
+    };
+    document.getElementById('load-starter').onclick = function () {
+      var starter = document.getElementById('starter');
+      replaceDraft(starter.value === 'students'
+        ? 'SELECT name, gpa FROM students WHERE gpa >= 3.5;'
+        : 'SELECT title, credits FROM courses WHERE credits >= 3;');
+    };
+    function tryLesson() {
+      setLearnTab('lessons');
+      openLearn();
+      document.getElementById('tab-lessons').focus();
+    }
+    document.getElementById('guide-lesson').onclick = tryLesson;
+    document.getElementById('undo-load').onclick = function () {
+      var draft = previousDraft;
+      replaceDraft(draft.sql, draft.data);
+      previousDraft = null;
+      this.hidden = true;
+    };
+    document.getElementById('visualize-editor').onclick = function () { runQuery(true); };
+    document.querySelectorAll('[data-review]').forEach(function (button) {
+      button.onclick = function () {
+        var id = button.dataset.review;
+        if (id === 'practice-expected' && document.getElementById('practice-expected-wrap').hidden) {
+          togglePracticeExpected();
+        }
+        var target = document.getElementById(id);
+        var back = document.getElementById('return-editor');
+        if (!back) {
+          back = document.createElement('button');
+          back.className = 'btn small';
+          back.id = 'return-editor';
+          back.textContent = 'Back to editor';
+        }
+        back.onclick = function () {
+          document.getElementById(id.split('-')[0] + '-answer').focus();
+          back.remove();
+        };
+        target.after(back);
+        target.tabIndex = -1;
+        target.focus();
+        target.scrollIntoView({ block: 'center' });
+      };
+    });
+  }
+
   function loadSample() {
-    if (!els.sampleSelect || els.sampleSelect.value === '') { return; }
+    if (els.sampleSelect.value === '') { document.getElementById('preview').hidden = true; return; }
     var i = Number(els.sampleSelect.value);
     var s = SAMPLES[i];
-    if (s) { setPracticeData(null); els.sql.value = s.sql; syncKind(); els.sql.focus(); }
-    els.sampleSelect.value = '';
+    if (s) { previewQuery(s.name, s.sql, els.sampleSelect); }
   }
 
   var HISTORY_KEY = 'sqlvis.history.v1';
@@ -1093,20 +1232,21 @@
   function refreshHistory() {
     if (!els.historySelect) { return; }
     var h = getHistory();
-    els.historySelect.innerHTML = '<option value="">History...</option>';
+    els.historySelect.disabled = !h.length;
+    els.historySelect.innerHTML = '<option value="">' + (h.length ? 'History · newest first' : 'History · no queries yet') + '</option>';
     h.forEach(function (q, i) {
       var opt = document.createElement('option');
       opt.value = String(i);
-      opt.textContent = q.length > 60 ? q.slice(0, 60) + '...' : q;
+      var line = String(q).replace(/\s+/g, ' ').trim();
+      opt.textContent = (i + 1) + ' · ' + (line.length > 70 ? line.slice(0, 70) + '…' : line);
       els.historySelect.appendChild(opt);
     });
   }
   function loadHistory() {
-    if (!els.historySelect || els.historySelect.value === '') { return; }
+    if (els.historySelect.value === '') { document.getElementById('preview').hidden = true; return; }
     var h = getHistory();
     var q = h[Number(els.historySelect.value)];
-    if (q) { els.sql.value = q; syncKind(); els.sql.focus(); }
-    els.historySelect.value = '';
+    if (q) { previewQuery('History', q, els.historySelect); }
   }
 
   /* ---------------- progress backup + summary (v67) ---------------- */
@@ -3613,7 +3753,7 @@
       SAMPLES.forEach(function (s, i) {
         var opt = document.createElement('option');
         opt.value = String(i);
-        opt.textContent = s.name;
+        opt.textContent = s.level + ' · ' + s.name;
         els.sampleSelect.appendChild(opt);
       });
     }
@@ -3805,6 +3945,11 @@
     if (els.practiceDoneBadge) { els.practiceDoneBadge.hidden = !isTaskDone(taskIndex); }
     if (els.practiceHint) {
       els.practiceHint.textContent = t.hint || '';
+      if (t.moreHint) {
+        var more = document.createElement('details');
+        more.innerHTML = '<summary>Why does NULL need a separate test?</summary>' + escapeHTML(t.moreHint);
+        els.practiceHint.appendChild(more);
+      }
       els.practiceHint.hidden = true;
       var hintBtn = document.getElementById('btn-practice-hint');
       if (hintBtn) { hintBtn.textContent = 'Show hint'; hintBtn.setAttribute('aria-expanded', 'false'); }
@@ -3968,7 +4113,10 @@
       } else if (sameUnordered && !sameOrdered && needsOrder) {
         setMessage(els.practiceMsg, 'Close. The rows match, but the order is wrong. Check ORDER BY.', 'bad');
       } else if (!visibleOk) {
-        setMessage(els.practiceMsg, 'Not quite. Expected ' + expected.result.rows.length + ' rows, you got ' + got.result.rows.length + '. Check your WHERE or ORDER BY.', 'bad');
+        var advice = t.moreHint
+          ? ' Compare the referee_id values in the sample. Expand the hint to see how NULL affects the filter.'
+          : ' Compare your rows with Expected result, then check your filters.';
+        setMessage(els.practiceMsg, 'Expected ' + expected.result.rows.length + ' rows, you got ' + got.result.rows.length + '.' + advice, 'bad');
       } else {
         setMessage(els.practiceMsg, 'Visible test passed, but a hidden test failed. Your query works on the shown table, but not on new data.' + hiddenTestHint(t), 'bad');
       }
@@ -3986,7 +4134,7 @@
   var dailyTimer = null;
 
   var DAILY = [
-    { source: "LeetCode 1667 · Fix Names in a Table (Easy)", topic: "single-row-functions", tables: ["users"], name: "Fix Names in a Table", task: "Fix the names in the users table: show each name with the first letter upper case and the rest lower case, and show users sorted by user_id. Use UPPER and LOWER.", hint: "Combine UPPER(LEFT(name, 1)) with LOWER(SUBSTRING(name, 2)). This engine starts SUBSTRING at 2 for the rest of the name.", check: "SELECT user_id, CONCAT(UPPER(LEFT(name, 1)), LOWER(SUBSTRING(name, 2))) AS name FROM users ORDER BY user_id;", answer: "SELECT user_id, CONCAT(UPPER(LEFT(name, 1)), LOWER(SUBSTRING(name, 2))) AS name\nFROM users\nORDER BY user_id;" },
+    { source: "LeetCode 1667 · Fix Names in a Table (Easy)", topic: "single-row-functions", tables: ["users"], name: "Fix Names in a Table", task: "Fix the names in the users table: show each name with the first letter upper case and the rest lower case, and show users sorted by user_id. Use UPPER and LOWER.", hint: "Use CONCAT to join the uppercase first letter and the lowercase rest. SUBSTR(name, 2) starts at the second character. SQLite also supports || for joining text. This engine uses CONCAT.", check: "SELECT user_id, CONCAT(UPPER(LEFT(name, 1)), LOWER(SUBSTRING(name, 2))) AS name FROM users ORDER BY user_id;", answer: "SELECT user_id, CONCAT(UPPER(LEFT(name, 1)), LOWER(SUBSTRING(name, 2))) AS name\nFROM users\nORDER BY user_id;" },
     { source: "LeetCode 196 · Delete Duplicate Emails (Easy)", topic: "subqueries", tables: ["person"], name: "Delete Duplicate Emails", task: "Remove every duplicate email, keeping only the smallest id for each email. Show the person table after the delete. In this app, write the SELECT that shows the final table.", hint: "LeetCode answer is DELETE FROM person WHERE id NOT IN (SELECT MIN(id) FROM person GROUP BY email). In this app, return the rows that stay after that delete.", check: "SELECT id, email FROM person WHERE id IN (SELECT MIN(id) FROM person GROUP BY email) ORDER BY id;", answer: "SELECT * FROM person WHERE id IN (SELECT MIN(id) FROM person GROUP BY email) ORDER BY id;" },
     { source: "LeetCode 197 · Rising Temperature (Easy)", topic: "joins", tables: ["weather"], name: "Rising Temperature", task: "Find ids of rows where the temperature is higher than the previous day. The weather table has id, recordDate and temperature.", hint: "This is the LeetCode self-join pattern: join each row to the previous day row and test temperature > yesterday temperature. In this app, compare each row with the row whose date is one day earlier.", check: "SELECT w1.id FROM weather w1 JOIN weather w2 ON w2.id = w1.id - 1 WHERE w1.temperature > w2.temperature;", answer: "SELECT w1.id\nFROM weather w1\nJOIN weather w2 ON w2.id = w1.id - 1\nWHERE w1.temperature > w2.temperature;" },
     { source: "LeetCode 1683 · Invalid Tweets (Easy)", topic: "single-row-functions", tables: ["tweets"], name: "Invalid Tweets", task: "Find the IDs of tweets that are invalid. A tweet is invalid if it has more than 15 characters.", hint: "Compare LENGTH(content) > 15. Return tweet_id.", check: "SELECT tweet_id FROM tweets WHERE LENGTH(content) > 15;", answer: "SELECT tweet_id\nFROM tweets\nWHERE LENGTH(content) > 15;" },
@@ -4342,9 +4490,13 @@
     var item = currentDaily().item;
     if (!item) { return; }
     saveDailyAnswer();
+    var sql = els.dailyAnswer.value.trim();
+    if (!sql) {
+      setMessage(els.dailyMsg, 'Write a query first to try it in Playground.', 'info');
+      els.dailyAnswer.focus();
+      return;
+    }
     setPracticeData(item.visible);
-    var sql = els.dailyAnswer && els.dailyAnswer.value.trim() ? els.dailyAnswer.value : item.answer;
-    if (!sql) { return; }
     els.sql.value = sql;
     syncKind();
     savedQuery = null;
@@ -4397,7 +4549,7 @@
 
   /* ---------------- run a query ---------------- */
 
-  function runQuery() {
+  function runQuery(visualize) {
     cancelRead(false);
     var sql = els.sql.value;
     if (sql.length > 32000) { clearOutput(); setMessage(els.message, 'Use at most 32,000 characters per query.', 'bad'); return; }
@@ -4427,7 +4579,9 @@
     }
 
     if (word === 'SELECT' || word === 'WITH' || word === 'EXPLAIN') {
-      runSelect(sql);
+      runSelect(sql, false, visualize === true);
+    } else if (visualize === true) {
+      setMessage(els.message, 'Visualize a SELECT or WITH query. Use Run query for changes.', 'info');
     } else if (practiceData) {
       setMessage(els.message, 'Close the practice dataset before editing your own tables.', 'bad');
     } else {
@@ -4445,7 +4599,7 @@
     setMessage(els.message, notify ? 'Query cancelled.' : '', 'info');
   }
 
-  function runSelect(sql, initial) {
+  function runSelect(sql, initial, visualize) {
     function fail(message) {
       clearOutput();
       setMessage(els.message, message + unsupportedHint(sql), 'bad');
@@ -4461,13 +4615,14 @@
       workspace.flow(output.steps);
       tutor.ready(sql, output);
       els.resultFoot.hidden = !output.steps.length;
+      if (visualize && output.steps.length) { openViz(); }
     }
     try {
       if (initial || location.protocol === 'file:' || !window.Worker) {
         display(runWithData(sql, practiceData || {}));
         return;
       }
-      var worker = new Worker('runner.js?v=80');
+      var worker = new Worker('runner.js?v=82');
       activeWorker = worker;
       document.getElementById('cancel').hidden = false;
       els.run.disabled = true;
@@ -4985,6 +5140,8 @@
       rows: [[null, null], [null, null], [null, null]]
     };
     els.name.value = '';
+    els.name.removeAttribute('aria-invalid');
+    els.name.removeAttribute('aria-describedby');
     setMessage(els.formMessage, '');
     renderForm();
     showPanel('new');
@@ -5093,7 +5250,7 @@
     if (type === 'TEXT') { return raw; }
 
     var num = Number(raw);
-    if (isNaN(num)) {
+    if (!Number.isFinite(num)) {
       throw new Error('Row ' + rowLabel + ', column ' + colName + ' needs a number.');
     }
     if (type === 'INTEGER' && Math.floor(num) !== num) {
@@ -5107,37 +5264,53 @@
     syncRows();
     syncColumns();
 
+    function invalidField(input, message) {
+      var location = input.closest('.table-wrap') || input;
+      location.after(els.formMessage);
+      setMessage(els.formMessage, message, 'bad');
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', 'new-table-message');
+      input.focus();
+      input.addEventListener('input', function () {
+        input.removeAttribute('aria-invalid');
+        input.removeAttribute('aria-describedby');
+        setMessage(els.formMessage, '');
+      }, { once: true });
+    }
+
     var name = els.name.value.trim().toLowerCase();
     if (!name) {
-      setMessage(els.formMessage, 'Write a table name.', 'bad');
-      els.name.focus();
+      invalidField(els.name, 'Write a table name.');
       return;
     }
     if (!NAME_PATTERN.test(name)) {
-      setMessage(els.formMessage, 'Use letters, numbers and underscores only, and start with a letter.', 'bad');
-      els.name.focus();
+      invalidField(els.name, 'Use letters, numbers and underscores only, and start with a letter or underscore.');
       return;
     }
-    if (KEYWORDS.indexOf(name.toUpperCase()) !== -1 || SQL.tables[name]) {
-      setMessage(els.formMessage, 'A table called ' + name + ' already exists. Choose another name.', 'bad');
-      els.name.focus();
+    if (KEYWORDS.indexOf(name.toUpperCase()) !== -1) {
+      invalidField(els.name, 'Choose a table name that is not a SQL keyword.');
+      return;
+    }
+    if (SQL.tables[name]) {
+      invalidField(els.name, 'A table called ' + name + ' already exists. Choose another name.');
       return;
     }
 
     var columns = [];
-    var seen = {};
+    var seen = Object.create(null);
     for (var i = 0; i < draft.columns.length; i++) {
       var colName = String(draft.columns[i].name || '').trim().toLowerCase();
+      var field = els.columnRows.querySelector('[data-col-name="' + i + '"]');
       if (!colName) {
-        setMessage(els.formMessage, 'Every column needs a name.', 'bad');
+        invalidField(field, 'Column ' + (i + 1) + ' needs a name.');
         return;
       }
-      if (!NAME_PATTERN.test(colName)) {
-        setMessage(els.formMessage, 'Column names use letters, numbers and underscores only.', 'bad');
+      if (!NAME_PATTERN.test(colName) || KEYWORDS.indexOf(colName.toUpperCase()) !== -1) {
+        invalidField(field, 'Column ' + (i + 1) + ' needs a valid name. Avoid SQL keywords and leading digits.');
         return;
       }
       if (seen[colName]) {
-        setMessage(els.formMessage, 'There are two columns called ' + colName + '.', 'bad');
+        invalidField(field, 'There are two columns called ' + colName + '.');
         return;
       }
       seen[colName] = true;
@@ -5145,16 +5318,18 @@
     }
 
     var rows = [];
+    var cellSelector;
     try {
       draft.rows.forEach(function (row, index) {
         var values = columns.map(function (col, c) {
+          cellSelector = '[data-row="' + index + '"][data-col="' + c + '"]';
           return convertValue(row[c], col.type, index + 1, col.name);
         });
         var empty = values.every(function (value) { return value === null; });
         if (!empty) { rows.push(values); }
       });
     } catch (error) {
-      setMessage(els.formMessage, error.message, 'bad');
+      invalidField(els.dataRows.querySelector(cellSelector), error.message);
       return;
     }
 

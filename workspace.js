@@ -6,7 +6,7 @@
     terminal:'M4 5l7 7-7 7M13 19h7',book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
     calendar:'M3 5h18v16H3zM3 10h18M7 3v4m10-4v4M8 15h3',
     table:'M3 4h18v16H3zM3 10h18M3 15h18M10 10v10',
-    moon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z',
+    moon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z',sun:'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7m10 10 1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
     database:'M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0',
     plus:'M12 5v14M5 12h14',search:'M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6',
     upload:'M4 16v4h16v-4M12 15V3m-5 5 5-5 5 5',download:'M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5',
@@ -69,10 +69,21 @@
     document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
     if (/Mac/.test(navigator.platform)) byId('shortcut').textContent = '⌘ ↵';
     byId('home').onclick = byId('playground').onclick = actions.home;
-    byId('theme').onclick = () => {
-      const dark = getComputedStyle(document.documentElement).colorScheme === 'dark';
-      document.documentElement.dataset.theme = dark ? 'light' : 'dark';
-    };
+    const themeButton = byId('theme');
+    const themeKey = 'sql-visualizer-theme';
+    function applyTheme(theme, remember) {
+      const dark = theme !== 'light';
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      themeButton.setAttribute('aria-pressed', String(dark));
+      themeButton.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+      themeButton.setAttribute('aria-label', themeButton.title);
+      themeButton.innerHTML = icon(dark ? 'sun' : 'moon');
+      if (remember) { try { localStorage.setItem(themeKey, dark ? 'dark' : 'light'); } catch (_) {} }
+    }
+    let theme = 'dark';
+    try { if (localStorage.getItem(themeKey) === 'light') theme = 'light'; } catch (_) {}
+    applyTheme(theme, false);
+    themeButton.onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
     byId('import-csv').onclick = ()=>byId('csv-input').click();
     byId('import-progress').onclick = ()=>byId('import-progress-input').click();
     byId('cancel').onclick = actions.cancel;

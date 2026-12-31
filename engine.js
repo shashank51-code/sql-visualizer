@@ -354,7 +354,7 @@
         var start = i;
         while (i < len && /[A-Za-z0-9_]/.test(sql[i])) { i++; }
         var word = sql.slice(start, i);
-        tokens.push({ type: 'ident', value: word, upper: word.toUpperCase() });
+        tokens.push({ type: 'ident', start: start, value: word, upper: word.toUpperCase() });
         continue;
       }
 
@@ -411,6 +411,9 @@
         continue;
       }
 
+      if (ch === '|' && sql[i + 1] === '|') {
+        throw new SQLError('SQLite supports || for joining text. This SQL engine uses CONCAT instead. Try CONCAT(first_name, last_name).');
+      }
       throw new SQLError('The character "' + ch + '" is not part of SQL here. Check the query and try again.');
     }
 
@@ -1813,6 +1816,28 @@
     return expr;
   }
 
+  // Use the same tokens as the parser so strings and nested queries stay intact.
+  function describeSteps(output, sql, tokens, firstStep) {
+    var depth = 0;
+    var clauses = {};
+    var end = sql.length;
+    for (var i = tokens.length - 1; i >= 0; i--) {
+      var token = tokens[i];
+      if (token.type === 'punct' && token.value === ')') { depth++; }
+      if (token.type === 'punct' && token.value === '(') { depth--; }
+      if (depth || token.type !== 'ident') { continue; }
+      var key = token.upper;
+      if ((key === 'ORDER' || key === 'GROUP') && tokens[i + 1].upper === 'BY') { key += ' BY'; }
+      if (!['SELECT', 'FROM', 'WHERE', 'GROUP BY', 'HAVING', 'ORDER BY', 'LIMIT'].includes(key)) { continue; }
+      clauses[key] = sql.slice(token.start, end).trim();
+      end = token.start;
+    }
+    output.steps.slice(firstStep).forEach(function (step) {
+      step.clause = clauses[step.key === 'DISTINCT' ? 'SELECT' : step.key] || '';
+    });
+    return output;
+  }
+
   function run(sql, project, outer) {
     if (!String(sql || '').trim()) {
       throw new SQLError('Write a query first. For example: SELECT * FROM students;');
@@ -1859,10 +1884,13 @@
       var combinedRows = combined.map(function (values) {
         return { values: values, ctx: { values: [], schema: [] } };
       });
-      return finish(finalQuery, combinedRows, cols, combinedSteps);
+      step.clause = setOp.op;
+      var firstTailStep = combinedSteps.length;
+      return describeSteps(finish(finalQuery, combinedRows, cols, combinedSteps), tail, tokenize(tail), firstTailStep);
     }
 
-    var query = parseSQL(sql);
+    var tokens = tokenize(raw);
+    var query = new Parser(tokens).parseStatement();
 
     if (query.where && hasAggregate(query.where)) {
       throw new SQLError(findAggregate(query.where) + '() cannot go in WHERE. Use HAVING after GROUP BY.');
@@ -2038,7 +2066,7 @@
         outRows.length + ' row' + plural(outRows.length)));
     }
 
-    return finish(query, outRows, outLabels, steps);
+    return describeSteps(finish(query, outRows, outLabels, steps), raw, tokens, 0);
   }
 
   function finish(query, outRows, outLabels, steps) {

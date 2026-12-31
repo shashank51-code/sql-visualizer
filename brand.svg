@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <title>SQL Visualizer Studio</title>
+  <rect x="1" y="1" width="46" height="46" rx="12" fill="#122e3c" stroke="#2a5567" stroke-width="2"/>
+  <path d="M12 14h13M12 24h10M12 34h13" fill="none" stroke="#a5e4e4" stroke-linecap="round" stroke-width="3.4"/>
+  <path d="M27 16l7.5 8-7.5 8" fill="none" stroke="#58c9c0" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+  <circle cx="12" cy="14" r="2.8" fill="#58c9c0"/>
+  <circle cx="12" cy="24" r="2.8" fill="#58c9c0"/>
+  <circle cx="12" cy="34" r="2.8" fill="#58c9c0"/>
+</svg>

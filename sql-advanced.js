@@ -403,7 +403,7 @@
     });
     if (!computed.length) { return SQL.run(sql); }
     var query = 'SELECT ' + (distinct ? 'DISTINCT ' : '') + list.join(', ') + ' ' + parts.tail;
-    return SQL.run(query, function (rows, columns) {
+    var output = SQL.run(query, function (rows, columns) {
       var contexts = rows.map(function (row) {
         return Object.assign({}, row.ctx, {aliases: Object.create(null)});
       });
@@ -425,6 +425,11 @@
         rows.forEach(function (row, i) { row.values[position] = SQL.evaluate(item.expression, contexts[i]); });
       });
     });
+    // Show the user's window expression, never the projection placeholders.
+    output.steps.forEach(function (step) {
+      if (step.key === 'SELECT' || step.key === 'DISTINCT') { step.clause = 'SELECT ' + parts.list.trim(); }
+    });
+    return output;
   }
 
   /* ---------------- the public entry ---------------- */
@@ -447,6 +452,7 @@
       return {
         key: step.key,
         title: label + ' · ' + step.title,
+        clause: step.clause,
         explain: step.explain,
         columns: step.columns,
         rows: step.rows,

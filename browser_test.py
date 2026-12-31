@@ -42,6 +42,13 @@ def suite(browser, base):
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), page.viewport_size
 
     expect(at('#result-count')).to_have_text('3 rows')
+    click('#btn-visualize')
+    click('#btn-viz-next')
+    active = at('.viz-card.is-active')
+    expect(active.locator('.active-clause')).to_have_text('WHERE gpa >= 3.5')
+    expect(active.locator('.change-key')).to_contain_text('Red means removed')
+    expect(active.locator('.row-removed .change-label')).to_have_count(4)
+    click('#btn-viz-back')
     assert query('SELECT name, gpa FROM students ORDER BY 2 DESC LIMIT 3', keyboard=True) == [
         ['Ada', '3.9'], ['Eva', '3.75'], ['Dan', '3.6']]
     rank = 'SELECT name, ROW_NUMBER() OVER (ORDER BY gpa DESC) AS rn FROM students ORDER BY name LIMIT 3'
@@ -62,6 +69,8 @@ def suite(browser, base):
     print('PASS ordered results, keyboard, CSV, playback, timeline and Escape')
     for i in range(8):
         at('#sample-select').select_option(str(i))
+        expect(at('#preview-query')).to_be_visible()
+        click('#use-preview')
         assert query(at('#sql-input').input_value())
     at('#sql-input').fill("select 'FROM a, WHERE' as label from students limit 1")
     click('#btn-format')
@@ -143,6 +152,13 @@ def suite(browser, base):
     expect(at('#lesson-frame tbody tr')).to_have_count(8)
     click('#btn-item-done')
     click('#start-question')
+    click('#btn-practice-hint')
+    expect(at('#practice-hint')).to_contain_text('referee_id')
+    click('#practice-hint summary')
+    expect(at('#practice-hint')).to_contain_text('UNKNOWN')
+    at('#practice-answer').fill('SELECT name FROM customer WHERE referee_id <> 2;')
+    click('#btn-check-task')
+    expect(at('#practice-message')).to_contain_text('Expected 4 rows')
     at('#practice-answer').fill('SELECT name FROM customer WHERE referee_id IS NULL OR referee_id != 2;')
     at('#practice-answer').press('Control+Enter')
     expect(at('#practice-message')).to_contain_text('Correct')
@@ -177,8 +193,25 @@ def suite(browser, base):
             fits()
     assert not page.evaluate('document.getAnimations().length')
     click('#theme')
-    assert page.evaluate("getComputedStyle(document.documentElement).colorScheme")=='dark'
+    assert page.evaluate("getComputedStyle(document.documentElement).colorScheme")=='light'
     print('PASS five viewport widths, reduced motion and theme change')
+    # Exercise 1667 independently of the wall clock and the previous day's streak.
+    page.clock.set_fixed_time(datetime(2026, 12, 31, 12, tzinfo=timezone.utc))
+    page.reload()
+    click('#btn-daily-open')
+    expect(at('#daily-title')).to_contain_text('Fix Names')
+    at('#daily-answer').fill('SELECT user_id, UPPER(SUBSTR(name,1,1)) || LOWER(SUBSTR(name,2)) AS name FROM users ORDER BY user_id')
+    click('#btn-check-daily')
+    expect(at('#daily-message')).to_contain_text('SQLite')
+    expect(at('#daily-message')).to_contain_text('CONCAT')
+    at('#daily-answer').fill('SELECT user_id, CONCAT(UPPER(SUBSTR(name,1,1)), LOWER(SUBSTR(name,2))) AS name FROM users ORDER BY user_id')
+    click('#btn-check-daily')
+    expect(at('#daily-message')).to_contain_text('Correct')
+    page.reload()
+    click('#btn-daily-open')
+    expect(at('#daily-done-badge')).to_be_visible()
+    assert page.evaluate("document.documentElement.dataset.theme") == 'light'
+    print('PASS Daily 1667, SQLite operator guidance, persisted completion and theme')
     page.add_init_script("Storage.prototype.setItem = function(){throw new Error('full')}")
     page.reload()
     query('CREATE TABLE ephemeral (id INTEGER)')

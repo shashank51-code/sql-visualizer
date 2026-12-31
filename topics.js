@@ -111,7 +111,8 @@
         "lc": "LeetCode 584",
         "difficulty": "Easy",
         "task": "Find the names of customers whose referee_id is not 2, plus customers whose referee_id is NULL. Show only name.",
-        "hint": "id = 2 does not cover NULL. Use referee_id IS NULL OR referee_id != 2, or referee_id <> 2 OR referee_id IS NULL.",
+        "hint": "Look at referee_id. Which customers have a different referee, and which have no referee recorded?",
+        "moreHint": "When referee_id is NULL, referee_id <> 2 evaluates to UNKNOWN. WHERE keeps only TRUE rows. Use IS NULL to test for a missing value and OR to include either group.",
         "check": "SELECT name FROM customer WHERE referee_id IS NULL OR referee_id != 2;",
         "tables": [
           "customer"

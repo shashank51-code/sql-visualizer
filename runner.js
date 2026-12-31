@@ -1,5 +1,5 @@
 // Separate read-only execution lets the editor interrupt expensive queries.
-importScripts('engine.js?v=80', 'sql-advanced.js?v=80');
+importScripts('engine.js?v=82', 'sql-advanced.js?v=82');
 self.onmessage = function (event) {
   try {
     Object.assign(SQLVisualizer.tables, event.data.tables);

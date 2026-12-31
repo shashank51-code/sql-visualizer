@@ -1,24 +1,18 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SQL Visualizer — run a query in your browser</title>
+  <title>SQL Visualizer Studio — Learn by running SQL</title>
   <meta name="description" content="Write a SQL query and see the rows. Use the ready tables, create your own table, or change data with INSERT and UPDATE.">
-  <link rel="stylesheet" href="styles.css?v=81">
+  <meta name="color-scheme" content="dark light"><link rel="icon" type="image/svg+xml" href="brand.svg?v=1"><link rel="stylesheet" href="styles.css?v=82">
 </head>
 <body>
   <a href="#sql-input" class="skip">Skip to editor</a>
   <header class="site-header">
     <div class="header-inner">
       <button class="brand" id="home">
-        <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
-          <rect width="36" height="36" rx="10" fill="#345aee"/>
-          <g fill="none" stroke="white" stroke-linejoin="round" stroke-width="2.2">
-            <path d="m7 13 11-6 11 6-11 6z" fill="#97c2ff"/>
-            <path d="m7 18 11 6 11-6M7 23l11 6 11-6"/>
-          </g>
-        </svg>SQL Visualizer
+        <img class="brand-mark" src="brand.svg?v=1" width="34" height="34" alt="" aria-hidden="true"><span class="brand-wordmark">SQL Visualizer<span class="brand-kicker">Interactive query studio</span></span>
       </button>
       <nav aria-label="Main">
         <button id="playground" aria-current="page" data-icon="terminal">Playground</button>
@@ -28,7 +22,7 @@
       </nav>
       <div class="header-actions">
         <span class="local"><i></i>Local database</span>
-        <button id="theme" aria-label="Toggle dark mode" title="Toggle dark mode" data-icon="moon"></button>
+        <button id="theme" aria-label="Switch to light theme" aria-pressed="true" title="Switch to light theme" data-icon="moon"></button>
       </div>
     </div>
   </header>
@@ -44,6 +38,7 @@
             <button type="button" class="btn small primary" id="btn-tables-new">New table</button>
           </div>
         </div>
+        <p class="hint">Each enrollment links a student to a course. Join enrollments.student_id to students.id and enrollments.course_id to courses.id. INTEGER holds whole numbers, REAL allows decimals and TEXT stores strings.</p>
         <input type="search" class="text-input" id="browse-filter" aria-label="Filter tables" placeholder="Find a table…"><div id="tables-list"></div>
       </section>
 
@@ -61,7 +56,7 @@
           <label class="panel-label" for="new-table-name">Table name</label>
           <input type="text" class="text-input" id="new-table-name" autocomplete="off" spellcheck="false" placeholder="my_table">
 
-          <p class="hint">Define the columns and add optional rows here. You can also use CREATE TABLE in the playground.</p>
+          <p class="hint">Use unique names starting with a letter or underscore. Avoid SQL keywords. Choose INTEGER for whole numbers, REAL for decimals or TEXT for words and codes. You can also use CREATE TABLE in the playground.</p>
 
           <div class="section-head">
             <h3>Columns</h3>
@@ -80,7 +75,7 @@
             <h3>Rows</h3>
             <button type="button" class="btn small" id="btn-add-row">Add row</button>
           </div>
-          <p class="hint">Leave a cell empty to store NULL.</p>
+          <p class="hint">Empty cells become NULL. Completely empty rows are skipped. Create table adds it to Explorer and returns to Playground.</p>
           <div class="table-wrap small">
             <table class="rows-table form-table">
               <thead><tr id="row-head"></tr></thead>
@@ -132,10 +127,16 @@
                 <label class="panel-label" for="daily-answer">Your answer</label>
                 <span class="daily-editor-hint">Ctrl+Enter to check</span>
               </div>
+              <p class="hint">Check answer grades today’s result and records a correct answer for your streak. Visualize traces your SQL without grading. Try in playground opens your query with the question data when supplied.</p>
+              <div class="button-row review-links">
+                <button class="btn" data-review="daily-task">Task</button>
+                <button class="btn" data-review="daily-tables">Sample data</button>
+                <button class="btn" data-review="daily-expected">Expected result</button>
+              </div>
               <textarea id="daily-answer" class="sql-input daily-answer" rows="5" spellcheck="false" placeholder="SELECT ..."></textarea>
               <div class="button-row learn-action-row">
                 <button type="button" class="btn small primary" id="btn-check-daily">Check answer</button>
-                <button type="button" class="btn small primary" id="btn-daily-viz">Visualize</button>
+                <button type="button" class="btn small" id="btn-daily-viz">Visualize</button>
                 <button type="button" class="btn small" id="btn-daily-load">Try in playground</button>
               </div>
               <div class="message" id="daily-message" role="status" aria-live="polite"></div>
@@ -178,12 +179,16 @@
           <div class="schema-meta">Tables <span id="table-total"></span></div>
           <div id="tree"></div>
           <button class="btn" data-icon="upload" id="import-csv">Import CSV</button>
+          <details class="studio-help"><summary>CSV format and limits</summary>
+            <p id="csv-help">Use a header row and comma-separated values. Quote fields with commas. Blank or missing cells become NULL. Extra cells fail. Numeric values lose leading zeros even though columns are labeled TEXT.</p>
+            <p>Up to 2 MB, 10,000 data rows, 100 columns and 100,000 cells including headers. Import creates a table named after the file with cleaned, unique column names.</p>
+          </details>
           <input type="file" id="csv-input" accept=".csv,text/csv" hidden>
         </section>
         <section id="daily-teaser" class="panel">
           <h2 data-icon="calendar">Daily challenge</h2>
           <p id="daily-teaser-state"></p>
-          <button id="btn-daily-teaser-open">Start challenge</button>
+          <button class="daily-cta" id="btn-daily-teaser-open">Start challenge</button>
           <svg viewBox="0 0 300 108" preserveAspectRatio="none" aria-hidden="true">
             <circle cx="239" cy="38" r="20" fill="#ffcb76"/>
             <path fill="#bdceff" d="M0 76 53 54 98 65 166 34 195 47 260 20 300 42V108H0"/>
@@ -198,11 +203,33 @@
 
       <section class="panel" id="query-panel">
         <div class="panel-head">
-          <h1><label for="sql-input" data-icon="code">SQL editor</label></h1>
+          <div><h1><label for="sql-input" data-icon="code">SQL editor</label></h1><span class="panel-subtitle">Write, run &amp; inspect your query</span></div>
           <div class="button-row">
             <label class="picker" data-icon="layers">Examples<select id="sample-select" aria-label="Sample queries"></select></label>
             <label class="picker" data-icon="clock">History<select id="history-select" aria-label="Query history"></select></label>
           </div>
+        </div>
+        <details class="studio-help" id="guide">
+          <summary>Your first query</summary>
+          <p>Choose a table and load the query. Press <b>Run query</b> and read the rows under Results. Each heading names a column. Choose <b>Visualize</b> to see how the rows change, then try a lesson.</p>
+          <div class="button-row">
+            <select id="starter" class="text-input" aria-label="Sample table">
+              <option value="students">students · grades</option>
+              <option value="courses">courses · credits</option>
+            </select>
+            <button class="btn" id="load-starter">Load query</button>
+            <button class="btn" id="guide-lesson">Try a lesson</button>
+            <button class="btn" id="dismiss-guide">Dismiss</button>
+          </div>
+          <details><summary>Where to practice and what gets saved</summary>
+            <p>Playground runs SQL on sample tables or your own data. Explore columns in Tables. Learn &amp; practice combines lessons with graded questions. Daily changes at local midnight.</p>
+            <p>Ready tables reset on reload. This site uses browser storage for your own tables, progress and up to 20 recent Playground reads. Unrun drafts disappear on reload. Clearing site data removes local saves. Back up using Export progress in Learn &amp; practice.</p>
+          </details>
+        </details>
+        <div id="preview" class="studio-help" hidden>
+          <strong id="preview-name"></strong><pre id="preview-query"></pre>
+          <button class="btn" id="use-preview" aria-describedby="preview-name preview-query">Load into editor</button>
+          <button class="btn" id="cancel-preview">Cancel</button>
         </div>
         <button class="btn accent" id="practice-data" hidden></button><div class="editor">
           <pre id="numbers" aria-hidden="true"></pre>
@@ -211,6 +238,8 @@
         </div>
         <div class="editor-bottom">
           <button class="btn primary" id="btn-run" data-icon="run">Run query <kbd id="shortcut">Ctrl ↵</kbd></button>
+          <button class="btn" id="visualize-editor">Visualize</button>
+          <button class="btn" id="undo-load" hidden>Restore draft</button>
           <button class="btn danger" id="cancel" hidden>Cancel</button>
           <div class="button-row">
             <button class="btn" id="btn-format" data-icon="align">Format</button>
@@ -281,13 +310,13 @@
             <div>
               <h2 id="viz-title">Query execution flow</h2>
               <p class="viz-sub" id="viz-sub">The steps the database does, in real order.</p>
-              <p class="viz-query" id="viz-query"></p>
+              <details><summary>Full query</summary><pre class="viz-query" id="viz-query"></pre></details>
             </div>
           </div>
           <button type="button" class="btn small ghost" id="btn-viz-back">Back to playground</button>
         </div>
 
-        <div class="viz-toolbar">
+        <div class="viz-controls"><div class="viz-toolbar">
           <div class="viz-buttons">
             <button type="button" class="btn small" id="btn-viz-replay">Reset</button>
             <button type="button" class="btn small" id="btn-viz-prev">Previous</button>
@@ -308,11 +337,11 @@
           <input type="range" id="viz-scrub" class="viz-scrub" min="1" max="1" value="1">
         </div>
 
-        <div class="viz-progress" id="viz-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        </div><div class="viz-progress" id="viz-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <span class="viz-progress-fill" id="viz-progress-fill"></span>
         </div>
 
-        <p class="viz-map-label">Select a step to inspect the rows.</p>
+        <p class="viz-map-label">Execution timeline · select any step</p>
         <div class="viz-map" id="viz-map"></div>
 
         <div class="viz-track" id="viz-track"></div>
@@ -324,7 +353,7 @@
           <div>
             <p class="learn-eyebrow">Learn &amp; practice</p>
             <h2 id="learn-title">Learn SQL</h2>
-            <p class="learn-lead">Explore a topic, then test your query on sample data.</p>
+            <p class="learn-lead">Overall progress counts completed topics and solved Practice questions. Daily streaks are separate.</p>
           </div>
           <div class="subpage-actions learn-head-actions">
             <div class="learn-progress-pill" aria-live="polite">
@@ -438,16 +467,22 @@
               </div>
               <div class="practice-section">
                 <label class="panel-label" for="practice-answer">Your query</label>
-                <textarea id="practice-answer" class="sql-input practice-answer" rows="5" spellcheck="false" placeholder="SELECT ..."></textarea>
+                <p class="hint">Run query previews the sample result. Check answer grades it, including hidden tests when available. Visualize traces your SQL without grading. Try in playground opens your query with the question data when supplied.</p>
+              <div class="button-row review-links">
+                <button class="btn" data-review="practice-task">Task</button>
+                <button class="btn" data-review="practice-tables">Sample data</button>
+                <button class="btn" data-review="practice-expected">Expected result</button>
+              </div>
+              <textarea id="practice-answer" class="sql-input practice-answer" rows="5" spellcheck="false" placeholder="SELECT ..."></textarea>
                 <div class="learn-hint-box">
                   <button type="button" class="btn small ghost learn-hint-toggle" id="btn-practice-hint" aria-expanded="false" aria-controls="practice-hint">Show hint</button>
-                  <p class="learn-hint" id="practice-hint" hidden></p>
+                  <div class="learn-hint" id="practice-hint" hidden></div>
                 </div>
               </div>
               <div class="learn-detail-actions practice-actions">
                 <button type="button" class="btn small primary" id="btn-check-task">Check answer</button>
                 <button type="button" class="btn small" id="btn-practice-run">Run query</button>
-                <button type="button" class="btn small primary" id="btn-practice-viz">Visualize</button>
+                <button type="button" class="btn small" id="btn-practice-viz">Visualize</button>
                 <button type="button" class="btn small" id="btn-practice-reset">Clear</button>
                 <button type="button" class="btn small" id="btn-practice-load">Try in playground</button>
               </div>
@@ -478,11 +513,11 @@
     </div>
   </main>
 
-  <script src="engine.js?v=80"></script>
-  <script src="sql-advanced.js?v=80"></script>
-  <script src="topics.js?v=80"></script>
-  <script src="workspace.js?v=80"></script>
+  <script src="engine.js?v=82"></script>
+  <script src="sql-advanced.js?v=82"></script>
+  <script src="topics.js?v=82"></script>
+  <script src="workspace.js?v=dark-studio-1"></script>
   <script src="tutor.js?v=81"></script>
-  <script src="app.js?v=81"></script>
+  <script src="app.js?v=82"></script>
 </body>
 </html>
